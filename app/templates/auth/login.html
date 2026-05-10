@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login — Bro Dewata{% endblock %}
+{% block description %}Sign in to the Bro Dewata admin panel to manage vendors, products, and master data.{% endblock %}
+
+{% block head_extra %}
+<style>
+  /* Ensure full-viewport centering without the normal page padding */
+  main > div { padding-top: 0; padding-bottom: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Login page: centred single-column layout -->
+<div class="flex items-center justify-center min-h-[calc(100vh-4rem-80px)] py-stack-md">
+  <div class="w-full max-w-[440px] space-y-stack-lg">
+
+    <!-- ── Welcome header ─────────────────────────────────────────────── -->
+    <div class="text-center space-y-2">
+      <h2 class="text-display md:text-headline-lg text-on-surface font-bold tracking-tight">
+        Welcome back
+      </h2>
+      <p class="text-body-lg text-on-surface-variant opacity-70">
+        Sign in to your premium Bali experience.
+      </p>
+    </div>
+
+    <!-- ── Flash messages (FastAPI request.session or query params) ───── -->
+    {% if error %}
+    <div class="flex items-center gap-3 rounded-2xl border border-error/30
+                bg-error-container/30 px-5 py-4 text-body-md text-on-error-container">
+      <span class="material-symbols-outlined text-[18px] text-error">error</span>
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- ── Login form ─────────────────────────────────────────────────── -->
+    <form method="post" action="/admin/login" class="space-y-gutter" novalidate>
+
+      <div class="space-y-stack-sm">
+
+        <!-- Email -->
+        <div class="space-y-2">
+          <label for="email" class="input-label">Email Address</label>
+          <div class="relative group">
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              placeholder="name@luxury-stay.com"
+              class="input-field"
+            />
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="space-y-2">
+          <label for="password" class="input-label">Password</label>
+          <div class="relative group">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="••••••••"
+              class="input-field pr-14"
+            />
+            <!-- Show / hide password toggle -->
+            <button
+              type="button"
+              id="toggle-password"
+              aria-label="Toggle password visibility"
+              class="absolute right-4 top-1/2 -translate-y-1/2
+                     text-on-surface-variant hover:text-primary
+                     transition-colors duration-150"
+            >
+              <span class="material-symbols-outlined text-[22px]" id="pw-icon">
+                visibility
+              </span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sign in button -->
+      <button type="submit" class="btn-primary w-full">
+        Sign In
+      </button>
+
+    </form>
+
+    <!-- ── Decorative tropical accent (desktop only) ──────────────────── -->
+    <div class="relative h-[180px] w-full rounded-2xl overflow-hidden
+                hidden md:block border border-outline-variant/20 group">
+      <img
+        src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPqNC4lHpTjmuhzfrXZqTKFh3-UJKWQnVQ58Qow3pbLuSjrTMGi1X_66k2SKIqtrkv4SgLTndaMgYKPrkZAvqbFeZZO071aE0sSmC-Y7j5gFgiT7YFEMzvjooOThPfp5I7TK-Dy5_xPeciP1iLI_udf17L-wm-9Iy7qAKVJUGUOUYj3fFtWPRLtMFgh6ztZKP5DVJYkYFqAoCzfK1W72UFpQ-vFGfwRgWOL28kHyjIa6k3JyQyUO3XjLR-0PUQFBo0Bjzlqh0akg"
+        alt="Minimalist luxury villa in Ubud, Bali — golden hour"
+        class="w-full h-full object-cover
+               grayscale opacity-10
+               group-hover:grayscale-0 group-hover:opacity-30
+               transition-all duration-700"
+      />
+      <!-- Dark-mode overlay to dim the image further -->
+      <div class="absolute inset-0 bg-background/40 dark:bg-background/60
+                  pointer-events-none"></div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Password visibility toggle
+  const pwInput = document.getElementById('password');
+  const pwIcon  = document.getElementById('pw-icon');
+  document.getElementById('toggle-password').addEventListener('click', function () {
+    const isText = pwInput.type === 'text';
+    pwInput.type  = isText ? 'password' : 'text';
+    pwIcon.textContent = isText ? 'visibility' : 'visibility_off';
+  });
+</script>
+{% endblock %}

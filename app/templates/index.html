@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Bro Dewata — Boutique Tourism Marketplace Bali{% endblock %}
+{% block description %}Discover Bali's finest curated experiences — from sacred temple walks to secret surf breaks. Bro Dewata connects passionate local vendors with discerning travellers.{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ──────────────────────────────────────────────────────────────── -->
+<section class="pt-stack-lg pb-stack-md text-center">
+
+  <!-- Category badge -->
+  <div class="inline-flex items-center gap-2
+              rounded-full border border-outline-variant/40
+              bg-surface-container-low
+              px-4 py-1.5 mb-8">
+    <span class="text-base" aria-hidden="true">🌴</span>
+    <span class="text-label-sm text-on-surface-variant uppercase tracking-widest">
+      Boutique Tourism Marketplace
+    </span>
+  </div>
+
+  <!-- Headline -->
+  <h1 class="text-display font-bold tracking-tight text-on-surface mb-6 max-w-3xl mx-auto">
+    Discover Bali's<br />
+    <span class="text-secondary">Hidden Gems</span>
+  </h1>
+
+  <!-- Subtitle -->
+  <p class="text-body-lg text-on-surface-variant max-w-xl mx-auto mb-10 leading-relaxed">
+    Bro Dewata connects passionate local vendors with travellers seeking
+    authentic, curated experiences — from sacred temple walks to secret surf breaks.
+  </p>
+
+  <!-- CTA buttons -->
+  <div class="flex flex-wrap justify-center gap-4">
+    <a href="/admin/vendors" class="btn-primary">
+      Browse Vendors
+    </a>
+    <a href="/admin/master-data/categories" class="btn-secondary">
+      Explore Categories ↗
+    </a>
+  </div>
+</section>
+
+<!-- ── Divider ────────────────────────────────────────────────────────────── -->
+<div class="border-t border-outline-variant/20 my-stack-md"></div>
+
+<!-- ── Feature categories ─────────────────────────────────────────────────── -->
+<section class="pb-stack-lg">
+
+  <div class="text-center mb-stack-md">
+    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-3">
+      What We Offer
+    </p>
+    <h2 class="text-headline-md text-on-surface">
+      Curated Bali Experiences
+    </h2>
+  </div>
+
+  <div class="grid sm:grid-cols-3 gap-6">
+    {% for card in [
+      ("🏄", "Water Sports", "Surf breaks, dive sites, and paddleboard tours handpicked by locals."),
+      ("🌿", "Eco Trekking", "Guided hikes through rice terraces, volcanoes, and hidden waterfalls."),
+      ("🍜", "Culinary Tours", "Market visits, cooking classes, and secret warungs off the tourist trail."),
+    ] %}
+    <div class="card group hover:border-outline-variant/60 transition-all duration-200
+                hover:shadow-[0px_4px_20px_rgba(0,0,0,0.04)]">
+      <span class="text-4xl mb-4 block" aria-hidden="true">{{ card[0] }}</span>
+      <h3 class="text-headline-md text-on-surface mb-2">{{ card[1] }}</h3>
+      <p class="text-body-md text-on-surface-variant leading-relaxed">{{ card[2] }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ── Stats strip ────────────────────────────────────────────────────────── -->
+<section class="border-t border-outline-variant/20 py-stack-md">
+  <div class="grid grid-cols-3 gap-8 text-center">
+    {% for stat in [("50+", "Curated Vendors"), ("200+", "Unique Experiences"), ("4.9★", "Average Rating")] %}
+    <div>
+      <p class="text-headline-lg text-on-surface font-bold">{{ stat[0] }}</p>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mt-1">{{ stat[1] }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% endblock %}

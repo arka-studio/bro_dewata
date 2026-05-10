@@ -1,0 +1,14 @@
+<form hx-patch="/admin/vendors/{{ slug }}/email" 
+      hx-target="this" 
+      hx-swap="outerHTML" 
+      class="flex items-center gap-2">
+  <input type="email" name="email" value="{{ email }}" 
+         class="input-field !h-7 !px-2 !py-0 !text-[12px] !rounded-md w-48 border-primary" 
+         autofocus onfocus="this.select()">
+  <button type="submit" class="text-primary hover:text-primary-container">
+    <span class="material-symbols-outlined text-[16px]">check</span>
+  </button>
+  <button type="button" onclick="location.reload()" class="text-on-surface-variant opacity-50">
+    <span class="material-symbols-outlined text-[16px]">close</span>
+  </button>
+</form>

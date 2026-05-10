@@ -1,0 +1,13 @@
+{
+  "name": "bro-dewata",
+  "version": "1.0.0",
+  "description": "Bro Dewata – Boutique Tourism Marketplace frontend build pipeline",
+  "private": true,
+  "scripts": {
+    "tw:dev":   "tailwindcss -i static/css/input.css -o static/css/tailwind.min.css --watch",
+    "tw:build": "tailwindcss -i static/css/input.css -o static/css/tailwind.min.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.4"
+  }
+}

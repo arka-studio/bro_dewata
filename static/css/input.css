@@ -1,0 +1,264 @@
+/*
+ * Bro Dewata — Island Minimalist Design System
+ * CSS Custom Properties (light + dark) + Tailwind directives + Components
+ * ─────────────────────────────────────────────────────────────────────────
+ * Build:  npm run tw:build
+ * Watch:  npm run tw:dev
+ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. DESIGN TOKENS — CSS Custom Properties
+   All colors stored as "R G B" channels for Tailwind opacity modifier support
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Surfaces (light) ─────────────────────────────────────────────────── */
+  --ds-background:               255 255 255;   /* #ffffff */
+  --ds-surface:                  252 248 250;   /* #fcf8fa */
+  --ds-surface-dim:              220 217 219;   /* #dcd9db */
+  --ds-surface-container-lowest: 255 255 255;   /* #ffffff */
+  --ds-surface-container-low:    246 243 244;   /* #f6f3f4 */
+  --ds-surface-container:        240 237 238;   /* #f0edee */
+  --ds-surface-container-high:   234 231 233;   /* #eae7e9 */
+  --ds-surface-container-highest:229 226 227;   /* #e5e2e3 */
+
+  /* ── Text (light) ─────────────────────────────────────────────────────── */
+  --ds-on-surface:               27  27  29;    /* #1b1b1d */
+  --ds-on-surface-variant:       69  70  76;    /* #45464c */
+  --ds-inverse-surface:          48  48  49;    /* #303031 */
+  --ds-inverse-on-surface:       243 240 241;   /* #f3f0f1 */
+
+  /* ── Primary (light) ─────────────────────────────────────────────────── */
+  --ds-primary:                  17  24  39;    /* #111827 — Deep Slate */
+  --ds-on-primary:               255 255 255;   /* #ffffff */
+  --ds-primary-container:        20  27  43;    /* #141b2b */
+  --ds-on-primary-container:     125 132 151;   /* #7d8497 */
+  --ds-inverse-primary:          192 198 219;   /* #c0c6db */
+
+  /* ── Secondary (light) ───────────────────────────────────────────────── */
+  --ds-secondary:                88  95  108;   /* #585f6c */
+  --ds-on-secondary:             255 255 255;   /* #ffffff */
+  --ds-secondary-container:      220 226 243;   /* #dce2f3 */
+  --ds-on-secondary-container:   94  101 114;   /* #5e6572 */
+
+  /* ── Borders (light) ─────────────────────────────────────────────────── */
+  --ds-outline:                  118 119 125;   /* #76777d */
+  --ds-outline-variant:          229 231 235;   /* #e5e7eb — hairline gray */
+
+  /* ── Error ────────────────────────────────────────────────────────────── */
+  --ds-error:                    186 26  26;    /* #ba1a1a */
+  --ds-on-error:                 255 255 255;   /* #ffffff */
+  --ds-error-container:          255 218 214;   /* #ffdad6 */
+  --ds-on-error-container:       147 0   10;    /* #93000a */
+}
+
+/* ── Dark mode overrides ────────────────────────────────────────────────── */
+.dark {
+  /* Surfaces */
+  --ds-background:               18  18  20;    /* #121214 */
+  --ds-surface:                  27  27  29;    /* #1b1b1d */
+  --ds-surface-dim:              18  18  20;    /* #121214 */
+  --ds-surface-container-lowest: 13  13  15;    /* #0d0d0f */
+  --ds-surface-container-low:    23  23  25;    /* #171719 */
+  --ds-surface-container:        31  31  33;    /* #1f1f21 */
+  --ds-surface-container-high:   39  39  41;    /* #272729 */
+  --ds-surface-container-highest:48  48  49;    /* #303031 */
+
+  /* Text */
+  --ds-on-surface:               243 240 241;   /* #f3f0f1 */
+  --ds-on-surface-variant:       198 198 205;   /* #c6c6cd */
+  --ds-inverse-surface:          229 226 227;   /* #e5e2e3 */
+  --ds-inverse-on-surface:       48  48  49;    /* #303031 */
+
+  /* Primary */
+  --ds-primary:                  192 198 219;   /* #c0c6db — inverse-primary */
+  --ds-on-primary:               20  27  43;    /* #141b2b */
+  --ds-primary-container:        220 226 247;   /* #dce2f7 */
+  --ds-on-primary-container:     64  71  88;    /* #404758 */
+  --ds-inverse-primary:          64  71  88;    /* #404758 */
+
+  /* Secondary */
+  --ds-secondary:                192 199 214;   /* #c0c7d6 */
+  --ds-on-secondary:             21  28  39;    /* #151c27 */
+  --ds-secondary-container:      64  71  84;    /* #404754 */
+  --ds-on-secondary-container:   220 226 243;   /* #dce2f3 */
+
+  /* Borders */
+  --ds-outline:                  118 119 125;   /* #76777d */
+  --ds-outline-variant:          39  39  41;    /* #272729 */
+
+  /* Error */
+  --ds-error:                    255 180 171;   /* #ffb4ab */
+  --ds-on-error:                 105 0   5;     /* #690005 */
+  --ds-error-container:          147 0   10;    /* #93000a */
+  --ds-on-error-container:       255 218 214;   /* #ffdad6 */
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. TAILWIND BASE LAYER
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-on-surface font-sans;
+    min-height: 100dvh;
+  }
+
+  /* Material Symbols icon tweaks */
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3. COMPONENT LAYER
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@layer components {
+
+  /* ── Buttons ─────────────────────────────────────────────────────────── */
+
+  /* Primary: pill, Deep Slate bg, white text, 56px min height */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2
+           h-14 px-8 rounded-full
+           bg-primary text-on-primary
+           text-label-sm uppercase tracking-widest
+           font-semibold cursor-pointer
+           transition-all duration-200
+           hover:opacity-90 active:scale-[0.98]
+           disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  /* Secondary: pill, hairline border, Deep Slate text */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2
+           h-14 px-8 rounded-full
+           border border-outline-variant
+           bg-transparent text-primary
+           text-label-sm uppercase tracking-widest
+           font-semibold cursor-pointer
+           transition-all duration-200
+           hover:bg-surface-container-low active:scale-[0.98]
+           disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  /* Tertiary: text-only with arrow/underline */
+  .btn-tertiary {
+    @apply inline-flex items-center gap-1
+           text-body-md font-semibold text-primary
+           underline-offset-4 hover:underline
+           transition-colors duration-150 cursor-pointer;
+  }
+
+  /* ── Input Fields ────────────────────────────────────────────────────── */
+
+  .input-field {
+    @apply w-full h-14 px-6
+           rounded-2xl
+           bg-surface-container-low
+           border border-outline-variant/30
+           text-body-md text-on-surface
+           placeholder:text-on-surface-variant/40
+           transition-all duration-150
+           outline-none
+           focus:border-primary focus:ring-0;
+  }
+
+  .input-label {
+    @apply block text-label-sm text-on-surface-variant
+           uppercase tracking-widest mb-2 ml-1;
+  }
+
+  /* ── Cards ───────────────────────────────────────────────────────────── */
+
+  /* Standard card — no shadow, hairline border */
+  .card {
+    @apply rounded-2xl border border-outline-variant/30
+           bg-surface-container-low
+           p-6 md:p-8;
+  }
+
+  /* Elevated card — uses tonal surface offset */
+  .card-tonal {
+    @apply rounded-2xl
+           bg-surface-container
+           p-6 md:p-8;
+  }
+
+  /* ── Chips (filter pills) ────────────────────────────────────────────── */
+
+  .chip {
+    @apply inline-flex items-center gap-1
+           h-8 px-4 rounded-full
+           border border-outline-variant/30
+           bg-surface-container-low
+           text-label-sm text-on-surface-variant
+           cursor-pointer select-none
+           transition-all duration-150
+           hover:bg-surface-container hover:text-on-surface;
+  }
+
+  .chip-active {
+    @apply chip
+           bg-primary text-on-primary border-transparent
+           hover:bg-primary hover:text-on-primary;
+  }
+
+  /* ── Navigation ──────────────────────────────────────────────────────── */
+
+  .nav-link {
+    @apply text-body-md font-medium text-on-surface-variant
+           hover:text-primary transition-colors duration-150;
+  }
+
+  .nav-link-active {
+    @apply nav-link text-primary font-semibold;
+  }
+
+  /* ── Section spacing ─────────────────────────────────────────────────── */
+
+  .section-stack {
+    @apply py-stack-lg;
+  }
+
+  .container-main {
+    @apply max-w-container mx-auto px-margin-mobile md:px-margin-desktop;
+  }
+
+  /* ── Modals & Transitions ────────────────────────────────────────────── */
+  
+  .animate-fade-in {
+    animation: fadeIn 0.2s ease-out forwards;
+  }
+  
+  .animate-zoom-in {
+    animation: zoomIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes zoomIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes slideInUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}

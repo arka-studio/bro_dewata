@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+    
+    <!-- Hero/Header -->
+    <div class="space-y-4">
+        <div class="flex items-center gap-3">
+            <span class="p-2 rounded-xl bg-primary/10 text-primary">
+                <span class="material-symbols-outlined">explore</span>
+            </span>
+            <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">Marketplace</p>
+        </div>
+        <h1 class="text-display-sm text-on-surface font-bold tracking-tighter">Explore Experiences</h1>
+        <p class="text-body-lg text-on-surface-variant max-w-2xl">Discover the best tours, activities, and transport services in Bali. Hand-picked for quality and comfort.</p>
+    </div>
+
+    <!-- Filter Bar (Placeholder) -->
+    <div class="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-outline-variant/30">
+        <div class="flex items-center gap-2">
+            <button class="px-4 py-2 rounded-full bg-surface-container-high text-label-md border border-outline-variant/30 hover:bg-surface-container-highest transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">filter_list</span>
+                Filters
+            </button>
+            <div class="h-6 w-px bg-outline-variant/30 mx-2"></div>
+            <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                {% for cat in ["All", "Water Sports", "Adventure", "Transport"] %}
+                <button class="px-4 py-2 rounded-full text-label-md whitespace-nowrap transition-all {{ 'bg-primary text-on-primary' if loop.first else 'bg-surface hover:bg-surface-container border border-outline-variant/30' }}">
+                    {{ cat }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        <p class="text-label-sm text-on-surface-variant">{{ products|length }} experiences found</p>
+    </div>
+
+    <!-- Products Grid -->
+    {% if products %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {% for product in products %}
+        <div class="group card !p-0 overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+            <!-- Image Container -->
+            <div class="relative aspect-[4/3] bg-surface-container-highest overflow-hidden">
+                {% set display_img = product.cover_url or (product.transport.exterior_photo_url if product.transport else None) or (product.tier.cover_url if product.tier else None) or (product.category.cover_url if product.category else None) %}
+                {% if display_img %}
+                    <img src="/{{ display_img }}" alt="{{ product.name }}" 
+                         class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                {% else %}
+                    <div class="w-full h-full flex items-center justify-center">
+                        <span class="material-symbols-outlined text-on-surface-variant/20 text-[48px]">image</span>
+                    </div>
+                {% endif %}
+                
+                <!-- Category Badge -->
+                <div class="absolute top-4 left-4">
+                    <span class="px-3 py-1 rounded-full bg-surface/90 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-on-surface shadow-sm">
+                        {{ product.category_id|replace('-', ' ')|title }}
+                    </span>
+                </div>
+
+                <!-- Rating -->
+                <div class="absolute bottom-4 left-4">
+                    <div class="px-2 py-1 rounded-lg bg-surface/90 backdrop-blur-md flex items-center gap-1 shadow-sm">
+                        <span class="material-symbols-outlined text-primary text-[14px] fill-1">star</span>
+                        <span class="text-label-small font-bold text-on-surface">{{ product.rating|default(5.0) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-5 space-y-4">
+                <div class="space-y-1">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="text-title-medium text-on-surface font-bold leading-tight line-clamp-1">{{ product.name }}</h3>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-on-surface-variant">
+                        <span class="material-symbols-outlined text-[14px]">location_on</span>
+                        <span class="text-label-small">Bali</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-outline-variant/10 flex items-end justify-between">
+                    <div class="space-y-0.5">
+                        <p class="text-[10px] text-on-surface-variant uppercase tracking-widest">Mulai Dari</p>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-label-small text-on-surface-variant">{{ product.pricing.currency|default('IDR') }}</span>
+                            <span class="text-title-large font-black text-primary">{{ "{:,.0f}".format(product.pricing.min_charge or product.pricing.base_price) if product.pricing else "0" }}</span>
+                        </div>
+                    </div>
+                    
+                    <a href="/products/{{ product.slug }}" 
+                       class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-all">
+                        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="py-20 text-center space-y-4">
+        <div class="w-20 h-20 bg-surface-container rounded-full flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-on-surface-variant/40 text-[40px]">inventory_2</span>
+        </div>
+        <div class="space-y-1">
+            <h3 class="text-title-large text-on-surface font-bold">No experiences yet</h3>
+            <p class="text-body-md text-on-surface-variant">We're currently onboarding new partners. Check back soon!</p>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

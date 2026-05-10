@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Bro Dewata{% endblock %}</title>
+  <meta name="description" content="{% block description %}Bro Dewata – Bali's premier boutique tourism marketplace connecting curated vendors with discerning travellers.{% endblock %}" />
+
+  <!-- Island Minimalist Design System — compiled Tailwind CSS -->
+  <link rel="stylesheet" href="/static/css/tailwind.min.css" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Material Symbols Outlined (icon font) -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+
+  <!-- HTMX — for high-performance interactive interfaces -->
+  <script src="https://unpkg.com/htmx.org@1.9.10" integrity="sha384-D1Kt99CQMDuVetoL1lrYwg5t+9QdHe7NLX/SoJYkXDFfX37iInKRy5xLSi8nO7UC" crossorigin="anonymous"></script>
+
+  <!-- Dark / Light mode init — runs before first paint to prevent flash -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('brod-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const useDark = saved === 'dark' || (!saved && prefersDark);
+      document.documentElement.classList.toggle('dark', useDark);
+      document.documentElement.classList.toggle('light', !useDark);
+    })();
+  </script>
+
+  {% block head_extra %}{% endblock %}
+</head>
+
+<body class="bg-background text-on-surface font-sans antialiased flex flex-col min-h-screen transition-colors duration-300">
+
+  <!-- ── Navigation ───────────────────────────────────────────────────────── -->
+  <header class="fixed top-0 inset-x-0 z-50
+                 bg-surface/90 backdrop-blur-xl
+                 border-b border-outline-variant/30
+                 transition-colors duration-300">
+    <div class="container-main h-16 flex items-center justify-between">
+
+      <!-- Logo -->
+      <a href="/" class="flex items-center gap-2 group" aria-label="Bro Dewata home">
+        <span class="text-xl" aria-hidden="true">🌴</span>
+        <span class="text-headline-md font-bold tracking-tight text-primary select-none">
+          Bro Dewata
+        </span>
+      </a>
+
+      <!-- Desktop nav links -->
+      <nav class="hidden md:flex items-center gap-8" aria-label="Main navigation">
+        <a href="/admin/vendors"                  class="nav-link">Vendors</a>
+        <a href="/products"                 class="nav-link">Experiences</a>
+        <a href="/admin/master-data/categories"   class="nav-link">Categories</a>
+      </nav>
+
+      <!-- Right controls: theme toggle + CTA -->
+      <div class="flex items-center gap-3">
+
+        <!-- Dark / Light toggle button -->
+        <button id="theme-toggle"
+                aria-label="Toggle dark mode"
+                class="p-2 rounded-full text-on-surface-variant
+                       hover:bg-surface-container transition-all duration-200
+                       focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <!-- Sun icon (shown in dark mode) -->
+          <span id="icon-sun"
+                class="material-symbols-outlined text-[20px] hidden dark:block">
+            light_mode
+          </span>
+          <!-- Moon icon (shown in light mode) -->
+          <span id="icon-moon"
+                class="material-symbols-outlined text-[20px] block dark:hidden">
+            dark_mode
+          </span>
+        </button>
+
+        <!-- Admin login CTA -->
+        <a href="/admin/login"
+           class="hidden sm:inline-flex btn-primary !h-10 !px-5 !text-[11px]">
+          Admin →
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main content ──────────────────────────────────────────────────────── -->
+  <main class="flex-1 pt-16">
+    <div class="container-main py-stack-md">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <!-- ── Footer ────────────────────────────────────────────────────────────── -->
+  <footer class="border-t border-outline-variant/30 mt-auto py-8 transition-colors duration-300">
+    <div class="container-main flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex gap-8">
+        <a href="/admin/vendors"              class="nav-link text-label-sm">Vendors</a>
+        <a href="/products"             class="nav-link text-label-sm">Experiences</a>
+        <a href="/admin/master-data/regions"  class="nav-link text-label-sm">Regions</a>
+        <a href="/admin/master-data/tiers"    class="nav-link text-label-sm">Tiers</a>
+        <a href="/health"               class="nav-link text-label-sm">API Status</a>
+      </div>
+      <p class="text-label-xs text-outline/50">
+        &copy; {{ now.year if now else 2026 }} Bro Dewata. Crafted with ❤️ in Bali.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ── Theme toggle script ───────────────────────────────────────────────── -->
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      const html = document.documentElement;
+      const isDark = html.classList.contains('dark');
+      html.classList.toggle('dark', !isDark);
+      html.classList.toggle('light', isDark);
+      localStorage.setItem('brod-theme', isDark ? 'light' : 'dark');
+    });
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

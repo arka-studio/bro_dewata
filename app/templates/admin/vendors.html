@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Vendors — Bro Dewata Admin{% endblock %}
+{% block description %}Bro Dewata admin — Manage your curated list of local Balinese vendors.{% endblock %}
+
+{% block content %}
+
+<div class="space-y-stack-md">
+
+  <!-- ── Page header ────────────────────────────────────────────────────── -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
+              pb-stack-sm border-b border-outline-variant/30">
+    <div class="flex items-center gap-3">
+      <a href="/admin/dashboard" class="p-2 rounded-full hover:bg-surface-container transition-colors" aria-label="Back to dashboard">
+        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+      </a>
+      <div>
+        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
+          Admin Panel
+        </p>
+        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
+          Manage Vendors
+        </h1>
+      </div>
+    </div>
+    
+    <button class="btn-primary !h-10 !px-5 !text-[11px] self-start sm:self-auto"
+            hx-get="/admin/vendors/add"
+            hx-target="body"
+            hx-swap="beforeend">
+      <span class="material-symbols-outlined text-[16px]">add</span>
+      Add Vendor
+    </button>
+  </div>
+
+  <!-- ── Filtering Tabs ──────────────────────────────────────────────────── -->
+  <div class="flex items-center gap-1 p-1 bg-surface-container-low rounded-2xl w-fit border border-outline-variant/20">
+    {% for status in [("all", "All"), ("active", "Active"), ("pending", "Pending")] %}
+    <button hx-get="/admin/vendors/?status={{ status[0] }}"
+            hx-target="#vendor-list"
+            hx-push-url="true"
+            class="px-5 py-2 text-[11px] font-bold uppercase tracking-widest rounded-xl transition-all
+                   {% if current_status == status[0] %}
+                   bg-surface text-primary shadow-sm border border-outline-variant/30
+                   {% else %}
+                   text-on-surface-variant hover:bg-surface/50
+                   {% endif %}">
+      {{ status[1] }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- ── Vendors List ────────────────────────────────────────────────────── -->
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">
+        Vendors List
+      </p>
+      
+      <!-- Search/Filter stub -->
+      <div class="relative w-full max-w-[280px]">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant">search</span>
+        <input type="text" placeholder="Search vendors..." 
+               class="input-field !h-10 !px-10 !text-[13px] !rounded-full">
+      </div>
+    </div>
+
+    <!-- Tonal background container for the list -->
+    <div class="space-y-3" id="vendor-list" hx-get="/admin/vendors/?status={{ current_status }}" hx-trigger="vendorAdded from:body">
+      {% include "admin/partials/vendor_list.html" %}
+    </div>
+  </section>
+
+
+  <!-- ── Footer Info ────────────────────────────────────────────────────── -->
+  <div class="border-t border-outline-variant/20 pt-stack-sm">
+    <p class="text-label-xs text-on-surface-variant/50">
+      Last updated: {{ now.strftime('%Y-%m-%d %H:%M') if now else '2026-05-10' }}
+    </p>
+  </div>
+
+</div>
+
+{% endblock %}

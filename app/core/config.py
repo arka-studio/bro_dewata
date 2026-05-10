@@ -1,0 +1,37 @@
+"""
+Application configuration.
+All values are read from environment variables / .env file.
+"""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # ── MongoDB Atlas ────────────────────────────────────────────────────────
+    MONGO_URI: str = "mongodb://localhost:27017"
+    MONGO_DB_NAME: str = "bro_dewata"
+
+    # ── Application ──────────────────────────────────────────────────────────
+    APP_ENV: str = "development"
+    BASE_URL: str = "http://127.0.0.1:8000"
+    SECRET_KEY: str = "change-me-in-production"
+    DEBUG: bool = True
+
+    # ── Image Engine ─────────────────────────────────────────────────────────
+    UPLOAD_DIR: str = "static/uploads"
+    WEBP_QUALITY: int = 80
+    MAX_IMAGE_DIMENSION: int = 1920  # px – longest edge
+
+    # ── Brevo (Email) ────────────────────────────────────────────────────────
+    BREVO_API_KEY: str = ""
+    EMAIL_SENDER_NAME: str = "Bro Dewata"
+    EMAIL_SENDER_ADDRESS: str = "noreply@brodewata.com"
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+    )
+
+
+settings = Settings()

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Bro Dewata Admin{% endblock %}
+{% block description %}Bro Dewata admin dashboard — manage vendors, products, and master data.{% endblock %}
+
+{% block content %}
+
+<div class="space-y-stack-md">
+
+  <!-- ── Page header ────────────────────────────────────────────────────── -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
+              pb-stack-sm border-b border-outline-variant/30">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
+        Admin Panel
+      </p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
+        Welcome, {{ admin.name }}
+      </h1>
+    </div>
+    <a href="/admin/logout"
+       class="btn-secondary !h-10 !px-5 !text-[11px] self-start sm:self-auto">
+      <span class="material-symbols-outlined text-[16px]">logout</span>
+      Sign out
+    </a>
+  </div>
+
+  <!-- ── Stats cards ────────────────────────────────────────────────────── -->
+  <section>
+    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-4">
+      Overview
+    </p>
+    <div class="grid sm:grid-cols-3 gap-6">
+
+      {% for stat in [
+        ("storefront",  vendor_count,  "Vendors",        "/admin/vendors"),
+        ("travel_explore", product_count, "Experiences", "/products"),
+        ("manage_accounts", admin_count,  "Admin Users",  "#"),
+      ] %}
+      <a href="{{ stat[3] }}"
+         class="card group hover:border-outline-variant/60 transition-all duration-200
+                hover:shadow-[0px_4px_20px_rgba(0,0,0,0.04)] block">
+        <span class="material-symbols-outlined text-[28px] text-on-surface-variant mb-3 block">
+          {{ stat[0] }}
+        </span>
+        <p class="text-headline-lg font-bold text-on-surface">{{ stat[1] }}</p>
+        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mt-1">
+          {{ stat[2] }}
+        </p>
+      </a>
+      {% endfor %}
+
+    </div>
+  </section>
+
+  <!-- ── Quick actions ──────────────────────────────────────────────────── -->
+  <section>
+    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-4">
+      Quick Actions
+    </p>
+    <div class="grid sm:grid-cols-2 gap-4">
+
+      <a href="/admin/vendors" class="card flex items-center gap-4 group
+                                hover:border-outline-variant/60 transition-all duration-200">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
+                     group-hover:text-primary transition-colors">storefront</span>
+        <div>
+          <p class="text-body-md font-semibold text-on-surface">Manage Vendors</p>
+          <p class="text-label-xs text-on-surface-variant">View, create, and update vendor listings</p>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
+          arrow_forward
+        </span>
+      </a>
+
+      <a href="/products" class="card flex items-center gap-4 group
+                                  hover:border-outline-variant/60 transition-all duration-200">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
+                     group-hover:text-primary transition-colors">travel_explore</span>
+        <div>
+          <p class="text-body-md font-semibold text-on-surface">Manage Experiences</p>
+          <p class="text-label-xs text-on-surface-variant">Compose and publish tour packages</p>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
+          arrow_forward
+        </span>
+      </a>
+
+      <a href="/admin/master-data/categories" class="card flex items-center gap-4 group
+                                                hover:border-outline-variant/60 transition-all duration-200">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
+                     group-hover:text-primary transition-colors">category</span>
+        <div>
+          <p class="text-body-md font-semibold text-on-surface">Categories</p>
+          <p class="text-label-xs text-on-surface-variant">Activity and experience categories</p>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
+          arrow_forward
+        </span>
+      </a>
+
+      <a href="/admin/master-data/regions" class="card flex items-center gap-4 group
+                                              hover:border-outline-variant/60 transition-all duration-200">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
+                     group-hover:text-primary transition-colors">location_on</span>
+        <div>
+          <p class="text-body-md font-semibold text-on-surface">Regions</p>
+          <p class="text-label-xs text-on-surface-variant">Bali geographical regions</p>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
+          arrow_forward
+        </span>
+      </a>
+
+      <a href="/admin/master-data/tiers" class="card flex items-center gap-4 group
+                                              hover:border-outline-variant/60 transition-all duration-200">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
+                     group-hover:text-primary transition-colors">directions_car</span>
+        <div>
+          <p class="text-body-md font-semibold text-on-surface">Service Tiers</p>
+          <p class="text-label-xs text-on-surface-variant">Transport class (Standard, Premium, Luxury)</p>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
+          arrow_forward
+        </span>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- ── Session info ────────────────────────────────────────────────────── -->
+  <div class="border-t border-outline-variant/20 pt-stack-sm">
+    <p class="text-label-xs text-on-surface-variant/50">
+      Signed in as <strong>{{ admin.sub }}</strong> &nbsp;·&nbsp; Role: {{ admin.role }}
+    </p>
+  </div>
+
+</div>
+
+{% endblock %}

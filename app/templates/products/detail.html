@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} — Bro Dewata{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-stack-md px-4 sm:px-6 lg:px-8 space-y-stack-lg animate-fade-in">
+    
+    <!-- Breadcrumbs -->
+    <nav class="flex text-label-sm text-on-surface-variant uppercase tracking-widest gap-2">
+        <a href="/products" class="hover:text-primary transition-colors">Experiences</a>
+        <span>/</span>
+        <span class="text-on-surface font-bold">{{ product.category_id | replace('-', ' ') }}</span>
+    </nav>
+
+    <div class="grid lg:grid-cols-3 gap-10 items-start">
+        
+        <!-- ── Left Column: Media & Info ─────────────────────────────────── -->
+        <div class="lg:col-span-2 space-y-stack-md">
+            
+            <!-- Main Gallery -->
+            <div class="space-y-4">
+                <div class="relative aspect-video rounded-[32px] overflow-hidden bg-surface-container-highest shadow-2xl border border-outline-variant/20">
+                    {% set display_img = product.cover_url or (product.transport.exterior_photo_url if product.transport else None) or (product.tier.cover_url if product.tier else None) or (product.category.cover_url if product.category else None) %}
+                    <img id="main-gallery-image" 
+                         src="/{{ display_img }}" 
+                         alt="{{ product.name }}"
+                         class="w-full h-full object-cover transition-all duration-700">
+                    
+                    <div class="absolute top-6 left-6">
+                        <span class="px-4 py-2 rounded-full bg-surface/90 backdrop-blur-xl text-label-xs font-black uppercase tracking-[0.2em] text-primary shadow-lg border border-primary/10">
+                            {{ product.transport.tier if product.transport else 'Premium' }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Thumbnails -->
+                <div class="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
+                    {% if product.transport %}
+                        {% if product.transport.exterior_photo_url %}
+                        <button onclick="changeMainImage('/{{ product.transport.exterior_photo_url }}')" 
+                                class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-primary shrink-0 transition-all hover:scale-105 active:scale-95">
+                            <img src="/{{ product.transport.exterior_photo_url }}" class="w-full h-full object-cover">
+                        </button>
+                        {% endif %}
+                        {% if product.transport.interior_photo_url %}
+                        <button onclick="changeMainImage('/{{ product.transport.interior_photo_url }}')" 
+                                class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-transparent hover:border-outline-variant shrink-0 transition-all hover:scale-105 active:scale-95">
+                            <img src="/{{ product.transport.interior_photo_url }}" class="w-full h-full object-cover">
+                        </button>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Content Tabs / Sections -->
+            <div class="card space-y-8">
+                <div class="space-y-4">
+                    <h1 class="text-display-md text-on-surface font-bold tracking-tight">{{ product.name }}</h1>
+                    <p class="text-body-lg text-on-surface-variant leading-relaxed">
+                        {{ product.description }}
+                    </p>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-8 pt-8 border-t border-outline-variant/20">
+                    <!-- Amenities -->
+                    <div class="space-y-4">
+                        <h3 class="text-title-medium font-bold text-on-surface flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">verified_user</span>
+                            Inclusions & Amenities
+                        </h3>
+                        <div class="flex flex-wrap gap-2">
+                            {% for amenity in product.amenities %}
+                            <span class="chip-tonal !px-3 !py-1.5 !text-[11px] !font-medium">
+                                {{ amenity }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Vehicle Specs -->
+                    {% if product.transport %}
+                    <div class="space-y-4">
+                        <h3 class="text-title-medium font-bold text-on-surface flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">directions_car</span>
+                            Vehicle Specifications
+                        </h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-body-sm">
+                                <span class="text-on-surface-variant">Unit Type</span>
+                                <span class="font-bold text-on-surface">{{ product.transport.unit_type }}</span>
+                            </div>
+                            <div class="flex justify-between text-body-sm">
+                                <span class="text-on-surface-variant">Brand / Model</span>
+                                <span class="font-bold text-on-surface">{{ product.transport.brand }} {{ product.transport.model }}</span>
+                            </div>
+                            <div class="flex justify-between text-body-sm">
+                                <span class="text-on-surface-variant">Plate Number</span>
+                                <span class="font-bold text-on-surface">{{ product.transport.plate_number }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Right Column: Pricing & Booking ─────────────────────────── -->
+        <div class="lg:col-span-1 space-y-6">
+            <div class="card sticky top-24 border-2 border-primary/10 shadow-2xl">
+                <div class="space-y-6">
+                    <div>
+                        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Mulai Dari</p>
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-headline-sm text-on-surface-variant font-medium">{{ product.pricing.currency }}</span>
+                            <span class="text-display-sm font-black text-primary">{{ "{:,.0f}".format(product.pricing.min_charge or product.pricing.base_price) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Pricing Engine Details -->
+                    <div class="bg-surface-container rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[18px] text-primary">add_road</span>
+                                <span class="text-label-md text-on-surface-variant">Extra Distance</span>
+                            </div>
+                            <span class="text-body-sm font-bold text-on-surface">{{ product.pricing.currency }} {{ "{:,.0f}".format(product.pricing.price_per_km) }}/KM</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[18px] text-primary">payments</span>
+                                <span class="text-label-md text-on-surface-variant">Min. Charge</span>
+                            </div>
+                            <span class="text-body-sm font-bold text-on-surface">{{ product.pricing.currency }} {{ "{:,.0f}".format(product.pricing.min_charge) }}</span>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary w-full !h-14 !text-label-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
+                        Book This Experience
+                    </button>
+                    
+                    <p class="text-center text-label-xs text-on-surface-variant opacity-60">
+                        *Instant confirmation available
+                    </p>
+
+                    <div class="border-t border-outline-variant/20 pt-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-primary">shield_check</span>
+                            </div>
+                            <div>
+                                <p class="text-label-md font-bold text-on-surface">Secure Booking</p>
+                                <p class="text-label-xs text-on-surface-variant">Your data is always protected</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function changeMainImage(url) {
+    const mainImg = document.getElementById('main-gallery-image');
+    mainImg.style.opacity = '0';
+    setTimeout(() => {
+        mainImg.src = url;
+        mainImg.style.opacity = '1';
+    }, 300);
+}
+</script>
+{% endblock %}

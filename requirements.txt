@@ -1,0 +1,31 @@
+# Bro Dewata – Boutique Tourism Marketplace
+
+# ── Core framework ────────────────────────────────────────────────────────────
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+python-multipart==0.0.20         # multipart/form-data (file uploads)
+
+# ── Database ──────────────────────────────────────────────────────────────────
+motor==3.7.0                     # async MongoDB driver (wraps pymongo)
+pymongo==4.12.1
+dnspython==2.7.0                 # required for mongodb+srv:// URIs
+
+# ── Templates ─────────────────────────────────────────────────────────────────
+jinja2==3.1.6
+
+# ── Settings ──────────────────────────────────────────────────────────────────
+pydantic==2.11.4
+pydantic-settings==2.9.1
+email-validator==2.3.0           # required by pydantic EmailStr (VendorModel)
+
+# ── Image processing ─────────────────────────────────────────────────────────
+Pillow==11.2.1
+
+# ── Security ─────────────────────────────────────────────────────────────────
+python-jose[cryptography]==3.5.0
+pwdlib[argon2]==0.2.1
+
+# ── Dev / Testing ─────────────────────────────────────────────────────────────
+httpx==0.28.1                    # async test client for FastAPI
+pytest==8.3.5
+pytest-asyncio==0.26.0

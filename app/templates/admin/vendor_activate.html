@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Activate Your Account — Bro Dewata{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto py-stack-xl px-4 text-center">
+  <div class="mb-8 inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-primary text-on-primary shadow-xl">
+    <span class="material-symbols-outlined text-[40px]">key</span>
+  </div>
+
+  <h1 class="text-headline-lg font-bold text-on-surface tracking-tight mb-4">
+    Ready to join Bro Dewata?
+  </h1>
+  
+  <p class="text-body-lg text-on-surface-variant mb-12">
+    Hi <strong>{{ vendor.name }}</strong>, you've been invited as a <strong>{{ vendor.vendor_type }}</strong> partner. 
+    Click the button below to activate your account and join our curated marketplace.
+  </p>
+
+  <form action="/admin/vendors/activate" method="POST" class="space-y-6 text-left">
+    <input type="hidden" name="token" value="{{ token }}">
+    
+    <div class="space-y-2">
+      <label for="password" class="input-label">Set Your Password</label>
+      <input type="password" id="password" name="password" required minlength="8"
+             placeholder="••••••••"
+             class="input-field w-full">
+    </div>
+
+    <div class="space-y-2">
+      <label for="confirm_password" class="input-label">Confirm Password</label>
+      <input type="password" id="confirm_password" name="confirm_password" required minlength="8"
+             placeholder="••••••••"
+             class="input-field w-full">
+    </div>
+    
+    <div class="pt-4">
+      <button type="submit" class="btn-primary w-full shadow-lg hover:shadow-xl transition-all">
+        Set Password & Activate
+      </button>
+    </div>
+  </form>
+
+  <p class="mt-8 text-label-xs text-on-surface-variant opacity-50">
+    By activating, you agree to our Vendor Terms of Service and PKS guidelines.
+  </p>
+</div>
+{% endblock %}

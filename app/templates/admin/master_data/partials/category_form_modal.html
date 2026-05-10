@@ -1,0 +1,62 @@
+<div id="category-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+  <!-- Backdrop -->
+  <div class="absolute inset-0 bg-surface-container-highest/60 backdrop-blur-sm" 
+       onclick="this.parentElement.remove()"></div>
+  
+  <!-- Modal Content -->
+  <div class="relative w-full max-w-lg bg-surface rounded-3xl shadow-2xl border border-outline-variant/30 overflow-hidden animate-fade-in animate-zoom-in">
+    
+    <div class="p-8 space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-headline-md font-bold text-on-surface tracking-tight">
+            {{ "Edit Category" if category else "Add New Category" }}
+        </h2>
+        <button onclick="document.getElementById('category-modal').remove()" 
+                class="p-2 rounded-full hover:bg-surface-container transition-colors">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form hx-post="{{ '/admin/master-data/categories/' + category.id + '/update' if category else '/admin/master-data/categories/register' }}" 
+            hx-swap="none" 
+            hx-on::after-request="if(event.detail.successful) { document.getElementById('category-modal').remove(); window.location.reload(); }"
+            class="space-y-5">
+        
+        <div class="space-y-2">
+          <label for="id" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Category ID (Slug)</label>
+          <input type="text" id="id" name="id" required 
+                 value="{{ category.id if category else '' }}"
+                 {{ 'readonly bg-surface-container-low opacity-60' if category else '' }}
+                 placeholder="e.g. water-sports"
+                 class="input-field w-full">
+          {% if not category %}
+          <p class="text-[10px] text-on-surface-variant px-1 italic">Lowercase, no spaces. e.g. "adventure-tours"</p>
+          {% endif %}
+        </div>
+
+        <div class="space-y-2">
+          <label for="label" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Display Label</label>
+          <input type="text" id="label" name="label" required 
+                 value="{{ category.label if category else '' }}"
+                 placeholder="e.g. Water Sports"
+                 class="input-field w-full">
+        </div>
+
+        <div class="space-y-2">
+          <label for="description" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Description</label>
+          <textarea id="description" name="description" placeholder="Short description of this category..."
+                    class="input-field w-full min-h-[100px] py-3">{{ category.description if category else '' }}</textarea>
+        </div>
+
+        <div class="pt-4 flex gap-3">
+          <button type="button" onclick="document.getElementById('category-modal').remove()"
+                  class="btn-secondary flex-1">Cancel</button>
+          <button type="submit" class="btn-primary flex-1">
+            <span class="material-symbols-outlined text-[18px]">save</span>
+            {{ "Update Category" if category else "Save Category" }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

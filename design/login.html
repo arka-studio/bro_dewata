@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#c0c6db",
+            "surface-tint": "#575e70",
+            "background": "#fcf8fa",
+            "on-background": "#1b1b1d",
+            "surface-container-highest": "#e5e2e3",
+            "tertiary": "#000000",
+            "outline": "#76777d",
+            "tertiary-container": "#261906",
+            "on-surface-variant": "#45464c",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#261906",
+            "on-primary-fixed": "#141b2b",
+            "on-secondary-container": "#5e6572",
+            "error-container": "#ffdad6",
+            "primary-container": "#141b2b",
+            "secondary-fixed": "#dce2f3",
+            "surface": "#fcf8fa",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#fcf8fa",
+            "surface-dim": "#dcd9db",
+            "on-primary-container": "#7d8497",
+            "surface-variant": "#e5e2e3",
+            "outline-variant": "#c6c6cd",
+            "secondary": "#585f6c",
+            "on-tertiary-container": "#968065",
+            "on-secondary-fixed-variant": "#404754",
+            "tertiary-fixed-dim": "#dcc2a4",
+            "on-secondary-fixed": "#151c27",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#404758",
+            "on-error-container": "#93000a",
+            "surface-container-low": "#f6f3f4",
+            "inverse-on-surface": "#f3f0f1",
+            "on-tertiary-fixed-variant": "#55442d",
+            "surface-container": "#f0edee",
+            "secondary-fixed-dim": "#c0c7d6",
+            "secondary-container": "#dce2f3",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#f9debf",
+            "inverse-surface": "#303031",
+            "primary": "#000000",
+            "error": "#ba1a1a",
+            "primary-fixed": "#dce2f7",
+            "primary-fixed-dim": "#c0c6db",
+            "on-surface": "#1b1b1d",
+            "surface-container-high": "#eae7e9",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-mobile": "20px",
+            "unit": "8px",
+            "margin-desktop": "40px",
+            "container-max": "1200px",
+            "stack-sm": "16px",
+            "gutter": "24px",
+            "stack-lg": "64px",
+            "stack-md": "32px"
+          },
+          "fontFamily": {
+            "display": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-xs": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "display": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+            "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+            "headline-md": ["24px", {"lineHeight": "1.3", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "headline-lg-mobile": ["28px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+            "body-lg": ["18px", {"lineHeight": "1.6", "letterSpacing": "0", "fontWeight": "400"}],
+            "label-xs": ["11px", {"lineHeight": "1", "letterSpacing": "0", "fontWeight": "500"}],
+            "body-md": ["16px", {"lineHeight": "1.5", "letterSpacing": "0", "fontWeight": "400"}],
+            "label-sm": ["12px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "600"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen flex flex-col">
+<!-- TopAppBar: Identity defined in JSON -->
+<header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/30">
+<div class="flex justify-center items-center h-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+<h1 class="font-display text-headline-md font-bold tracking-tight text-primary">Bro Dewata</h1>
+</div>
+</header>
+<!-- Main Content: Task-Focused suppressed Nav Shell as per instructions -->
+<main class="flex-grow flex items-center justify-center px-margin-mobile pt-16 pb-24">
+<div class="w-full max-w-[440px] space-y-stack-lg">
+<!-- Welcome Header -->
+<div class="text-center space-y-2">
+<h2 class="font-display text-display md:text-headline-lg text-on-surface">Welcome back</h2>
+<p class="font-body-lg text-on-surface-variant opacity-70">Sign in to your premium Bali experience.</p>
+</div>
+<!-- Login Form -->
+<form class="space-y-gutter">
+<div class="space-y-stack-sm">
+<!-- Email Input -->
+<div class="space-y-2">
+<label class="font-label-sm text-on-surface-variant uppercase tracking-widest ml-1">Email Address</label>
+<div class="relative group">
+<input class="w-full h-14 px-6 rounded-2xl bg-surface-container-low border border-outline-variant/30 focus:border-primary focus:ring-0 transition-all font-body-md text-on-surface placeholder:text-on-surface-variant/40 outline-none" placeholder="name@luxury-stay.com" type="email"/>
+</div>
+</div>
+<!-- Password Input -->
+<div class="space-y-2">
+<label class="font-label-sm text-on-surface-variant uppercase tracking-widest ml-1">Password</label>
+<div class="relative group">
+<input class="w-full h-14 px-6 rounded-2xl bg-surface-container-low border border-outline-variant/30 focus:border-primary focus:ring-0 transition-all font-body-md text-on-surface placeholder:text-on-surface-variant/40 outline-none" placeholder="••••••••" type="password"/>
+<button class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Sign In Button -->
+<button class="w-full h-14 rounded-2xl bg-primary text-on-primary font-label-sm uppercase tracking-widest hover:opacity-90 active:scale-[0.98] transition-all duration-200" type="submit">
+          Sign In
+        </button>
+</form>
+<!-- Visual Element: Subtle Tropical Accent -->
+<div class="relative h-[200px] w-full rounded-2xl overflow-hidden hidden md:block border border-outline-variant/20">
+<img alt="Premium Bali Atmosphere" class="w-full h-full object-cover grayscale opacity-10 hover:grayscale-0 hover:opacity-30 transition-all duration-700" data-alt="A cinematic, high-key photograph of a minimalist luxury villa in Ubud, Bali, during the golden hour. The architecture features clean white lines and natural stone textures, surrounded by lush, dark green tropical foliage. The lighting is soft and diffused, creating an atmosphere of serene elegance and modern tropical minimalism. The overall aesthetic is ultra-clean and high-end, aligning with a premium travel brand identity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPqNC4lHpTjmuhzfrXZqTKFh3-UJKWQnVQ58Qow3pbLuSjrTMGi1X_66k2SKIqtrkv4SgLTndaMgYKPrkZAvqbFeZZO071aE0sSmC-Y7j5gFgiT7YFEMzvjooOThPfp5I7TK-Dy5_xPeciP1iLI_udf17L-wm-9Iy7qAKVJUGUOUYj3fFtWPRLtMFgh6ztZKP5DVJYkYFqAoCzfK1W72UFpQ-vFGfwRgWOL28kHyjIa6k3JyQyUO3XjLR-0PUQFBo0Bjzlqh0akg"/>
+</div>
+</div>
+</main>
+<!-- Footer Links -->
+<footer class="w-full py-8 mt-auto px-margin-mobile border-t border-outline-variant/10">
+<div class="max-w-container-max mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+<div class="flex gap-8">
+<a class="font-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Forgot Password?</a>
+<a class="font-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Join as Partner</a>
+</div>
+<p class="font-label-xs text-outline opacity-50">© 2024 Bro Dewata. All rights reserved.</p>
+</div>
+</footer>
+</body></html>

@@ -1,0 +1,71 @@
+<div class="card animate-fade-in shadow-2xl border-primary/20">
+    <div class="flex items-center justify-between border-b border-outline-variant/30 pb-4 mb-6">
+        <h2 class="text-headline-sm font-bold text-on-surface">Edit Business Profile</h2>
+        <button type="button" 
+                onclick="window.location.reload()" 
+                class="text-on-surface-variant hover:text-primary transition-colors">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+    </div>
+
+    <form hx-post="/admin/vendor/profile/update" 
+          hx-encoding="multipart/form-data"
+          hx-target="body" 
+          hx-push-url="true"
+          class="space-y-6">
+        
+        <!-- Logo Upload -->
+        <div class="space-y-2">
+            <label class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Business Logo</label>
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-surface-container flex items-center justify-center overflow-hidden border border-outline-variant">
+                    {% if vendor.logo_url %}
+                        <img src="/{{ vendor.logo_url }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <span class="material-symbols-outlined text-on-surface-variant/30">image</span>
+                    {% endif %}
+                </div>
+                <input type="file" name="logo" accept="image/*"
+                       class="block w-full text-sm text-on-surface-variant
+                              file:mr-4 file:py-2 file:px-4
+                              file:rounded-full file:border-0
+                              file:text-sm file:font-semibold
+                              file:bg-primary/10 file:text-primary
+                              hover:file:bg-primary/20 transition-all">
+            </div>
+            <p class="text-[10px] text-on-surface-variant/60 px-1 italic">Recommended: Square image, will be converted to WebP.</p>
+        </div>
+
+        <!-- Business Name -->
+        <div class="space-y-2">
+            <label class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Business Name</label>
+            <input type="text" name="name" value="{{ vendor.name }}" required
+                   class="w-full bg-surface-container-highest border-none rounded-2xl px-5 py-4 text-on-surface focus:ring-2 focus:ring-primary/30 transition-all outline-none">
+        </div>
+
+        <!-- Phone Number -->
+        <div class="space-y-2">
+            <label class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">WhatsApp / Phone Number</label>
+            <input type="tel" name="phone" value="{{ vendor.phone or '' }}" placeholder="+62 812 ..."
+                   class="w-full bg-surface-container-highest border-none rounded-2xl px-5 py-4 text-on-surface focus:ring-2 focus:ring-primary/30 transition-all outline-none">
+        </div>
+
+        <!-- Description -->
+        <div class="space-y-2">
+            <label class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">About Your Business</label>
+            <textarea name="description" rows="5"
+                      placeholder="Describe your services, history, and what makes you unique..."
+                      class="w-full bg-surface-container-highest border-none rounded-2xl px-5 py-4 text-on-surface focus:ring-2 focus:ring-primary/30 transition-all outline-none resize-none">{{ vendor.description or '' }}</textarea>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex items-center gap-4 pt-4">
+            <button type="submit" class="btn-primary !h-12 flex-1 shadow-lg shadow-primary/20">
+                Save Changes
+            </button>
+            <button type="button" onclick="window.location.reload()" class="btn-secondary !h-12 !px-8">
+                Cancel
+            </button>
+        </div>
+    </form>
+</div>

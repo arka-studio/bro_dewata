@@ -1,0 +1,24 @@
+# Bro Dewata – Boutique Tourism Marketplace
+
+# ── project ignores ───────────────────────────────────────────────────────────
+.env
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+
+# ── uploads (user content, not committed) ────────────────────────────────────
+static/uploads/*.webp
+static/uploads/*.jpg
+static/uploads/*.png
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
