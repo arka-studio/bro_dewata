@@ -20,57 +20,68 @@
         hx-target="#experience-list"
         hx-swap="beforeend"
         hx-on::after-request="if(event.detail.successful) document.getElementById('activity-modal').remove()"
-        class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        class="flex flex-col gap-8">
         
         <input type="hidden" name="vendor_id" value="{{ vendor_id }}">
 
-        <div class="space-y-2 col-span-full">
-          <label for="name" class="input-label">Experience Name</label>
+        <!-- Row 1: Full Width Name -->
+        <div class="w-full">
+          <label for="name" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Experience Name</label>
           <input type="text" id="name" name="name" required placeholder="e.g. White Water Rafting"
-            class="input-field">
+            class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
         </div>
 
-        <div class="space-y-2">
-          <label for="price_adult" class="input-label">Adult Price (Rp)</label>
-          <input type="number" id="price_adult" name="price_adult" required placeholder="500000"
-            class="input-field">
+        <!-- Row 2: Two Columns -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="flex flex-col">
+            <label for="price_adult" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Adult Price (Rp)</label>
+            <input type="number" id="price_adult" name="price_adult" required placeholder="500000"
+              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+          </div>
+
+          <div class="flex flex-col">
+            <label for="price_child" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Child Price (Rp)</label>
+            <input type="number" id="price_child" name="price_child" required placeholder="350000"
+              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+          </div>
         </div>
 
-        <div class="space-y-2">
-          <label for="price_child" class="input-label">Child Price (Rp)</label>
-          <input type="number" id="price_child" name="price_child" required placeholder="350000"
-            class="input-field">
+        <!-- Row 3: Two Columns -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="flex flex-col">
+            <label for="min_pax" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Minimum Pax</label>
+            <input type="number" id="min_pax" name="min_pax" required value="2"
+              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+          </div>
+
+          <div class="flex flex-col">
+            <label for="sessions" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Available Sessions</label>
+            <input type="text" id="sessions" name="sessions" required placeholder="08:00, 14:00"
+              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+          </div>
         </div>
 
-        <div class="space-y-2">
-          <label for="min_pax" class="input-label">Minimum Pax</label>
-          <input type="number" id="min_pax" name="min_pax" required value="2"
-            class="input-field">
+        <!-- Row 4: Two Columns -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="flex flex-col">
+            <label for="meeting_point_lat" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Latitude</label>
+            <input type="number" step="any" id="meeting_point_lat" name="meeting_point_lat" required placeholder="-8.4095"
+              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+          </div>
+
+          <div class="flex flex-col">
+            <label for="meeting_point_lng" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Longitude</label>
+            <input type="number" step="any" id="meeting_point_lng" name="meeting_point_lng" required placeholder="115.1889"
+              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+          </div>
         </div>
 
-        <div class="space-y-2">
-          <label for="sessions" class="input-label">Available Sessions</label>
-          <input type="text" id="sessions" name="sessions" required placeholder="08:00, 14:00"
-            class="input-field">
-        </div>
-
-        <div class="space-y-2">
-          <label for="meeting_point_lat" class="input-label">Latitude</label>
-          <input type="number" step="any" id="meeting_point_lat" name="meeting_point_lat" required placeholder="-8.4095"
-            class="input-field">
-        </div>
-
-        <div class="space-y-2">
-          <label for="meeting_point_lng" class="input-label">Longitude</label>
-          <input type="number" step="any" id="meeting_point_lng" name="meeting_point_lng" required placeholder="115.1889"
-            class="input-field">
-        </div>
-
-        <div class="pt-4 flex gap-3 col-span-full">
+        <!-- Actions -->
+        <div class="pt-4 flex gap-4">
           <button type="button" onclick="document.getElementById('activity-modal').remove()"
-            class="btn-secondary flex-1">Cancel</button>
-          <button type="submit" class="btn-primary flex-1">
-            <span class="material-symbols-outlined text-[18px]">add</span>
+            class="btn-secondary flex-1 !h-14 font-bold">Cancel</button>
+          <button type="submit" class="btn-primary flex-1 !h-14 font-bold">
+            <span class="material-symbols-outlined text-[20px]">add</span>
             Add Experience
           </button>
         </div>
