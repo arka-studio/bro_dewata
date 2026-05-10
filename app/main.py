@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.core.database import connect_to_mongo, close_mongo_connection
-from app.routes import vendors, master_data, product_factory, admin, vendor_portal
+from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences
 from app.core.auth import require_admin, RedirectException
 
 
@@ -61,6 +61,7 @@ app.include_router(master_data.router, prefix="/admin/master-data", tags=["Maste
 app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(vendor_portal.router, prefix="/admin/vendor", tags=["Vendor Portal"])
+app.include_router(admin_experiences.router, prefix="/admin/experiences", tags=["Admin Experiences"])
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,30 @@
+<div class="card-tonal flex flex-col sm:flex-row items-start sm:items-center gap-4 group hover:bg-surface-container-highest transition-colors cursor-pointer animate-fade-in">
+  <!-- Experience Image (Placeholder for now) -->
+  <div class="w-full sm:w-16 h-32 sm:h-16 rounded-xl bg-surface-container-lowest border border-outline-variant/20 overflow-hidden shrink-0">
+    <div class="w-full h-full flex items-center justify-center bg-surface-container">
+      <span class="material-symbols-outlined text-[32px] sm:text-[24px] text-on-surface-variant opacity-30">local_activity</span>
+    </div>
+  </div>
+  
+  <!-- Info -->
+  <div class="flex-1 min-w-0 w-full">
+    <div class="flex items-center gap-2">
+        <h3 class="text-body-md font-semibold text-on-surface truncate sm:whitespace-normal">{{ experience.name }}</h3>
+        <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-surface-container-highest text-on-surface-variant uppercase tracking-tighter font-bold">Draft</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+      <span class="text-label-xs text-on-surface-variant opacity-70">Activity</span>
+      <span class="hidden sm:inline w-1 h-1 rounded-full bg-outline-variant"></span>
+      <span class="text-label-xs font-bold text-primary">
+        Mulai Dari Rp {{ "{:,.0f}".format(experience.activity_details.price_adult) }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="flex items-center gap-2">
+    <button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant transition-colors">
+        <span class="material-symbols-outlined text-[20px]">edit</span>
+    </button>
+  </div>
+</div>

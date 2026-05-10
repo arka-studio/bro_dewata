@@ -28,10 +28,13 @@
         <span class="material-symbols-outlined text-[16px]">edit</span>
         Edit
       </button>
-      <a href="/admin/vendor/experiences/add?vendor_slug={{ vendor.slug }}" class="btn-primary flex-1 sm:flex-none !h-10 !px-5 !text-[11px] !justify-center shadow-md">
+      <button hx-get="/admin/experiences/activity/modal?vendor_id={{ vendor._id }}" 
+              hx-target="body" 
+              hx-swap="beforeend" 
+              class="btn-primary flex-1 sm:flex-none !h-10 !px-5 !text-[11px] !justify-center shadow-md">
         <span class="material-symbols-outlined text-[16px]">add</span>
         Add Experience
-      </a>
+      </button>
     </div>
   </div>
 
@@ -118,7 +121,7 @@
         </p>
       </div>
 
-      <div class="space-y-6">
+      <div id="experience-list" class="space-y-6">
         {% for product in products %}
         <div class="card-tonal flex flex-col sm:flex-row items-start sm:items-center gap-4 group hover:bg-surface-container-highest transition-colors cursor-pointer">
           <!-- Product Image -->

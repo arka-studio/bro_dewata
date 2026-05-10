@@ -27,10 +27,14 @@ class Settings(BaseSettings):
     EMAIL_SENDER_NAME: str = "Bro Dewata"
     EMAIL_SENDER_ADDRESS: str = "noreply@brodewata.com"
 
+    # ── External APIs ────────────────────────────────────────────────────────
+    MAPBOX_API: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        extra="ignore",
     )
 
 
