@@ -19,17 +19,25 @@
 
     <!-- Filter Bar (Placeholder) -->
     <div class="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-outline-variant/30">
-        <div class="flex items-center gap-2">
-            <button class="px-4 py-2 rounded-full bg-surface-container-high text-label-md border border-outline-variant/30 hover:bg-surface-container-highest transition-colors flex items-center gap-2">
+        <div class="flex items-center gap-2 max-w-full">
+            <button class="px-4 py-2 rounded-xl bg-surface-container-high text-label-md border border-outline-variant/30 hover:bg-surface-container-highest transition-colors flex items-center gap-2">
                 <span class="material-symbols-outlined text-[18px]">filter_list</span>
                 Filters
             </button>
-            <div class="h-6 w-px bg-outline-variant/30 mx-2"></div>
-            <div class="flex gap-2 overflow-x-auto no-scrollbar">
-                {% for cat in ["All", "Water Sports", "Adventure", "Transport"] %}
-                <button class="px-4 py-2 rounded-full text-label-md whitespace-nowrap transition-all {{ 'bg-primary text-on-primary' if loop.first else 'bg-surface hover:bg-surface-container border border-outline-variant/30' }}">
-                    {{ cat }}
-                </button>
+            <div class="h-6 w-px bg-outline-variant/30 mx-2 shrink-0"></div>
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- All Filter -->
+                <a href="/products/?category_id=all" 
+                   class="px-5 py-2.5 rounded-xl text-label-md whitespace-nowrap transition-all {{ 'bg-primary text-on-primary shadow-lg shadow-primary/20' if active_category == 'all' else 'bg-surface hover:bg-surface-container border border-outline-variant/30' }}">
+                    All
+                </a>
+                
+                {% for cat in categories %}
+                {% set cat_id = cat.id or cat.id_slug %}
+                <a href="/products/?category_id={{ cat_id }}" 
+                   class="px-5 py-2.5 rounded-xl text-label-md whitespace-nowrap transition-all {{ 'bg-primary text-on-primary shadow-lg shadow-primary/20' if active_category == cat_id else 'bg-surface hover:bg-surface-container border border-outline-variant/30' }}">
+                    {{ cat.label }}
+                </a>
                 {% endfor %}
             </div>
         </div>

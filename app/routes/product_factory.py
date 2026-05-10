@@ -6,7 +6,7 @@ base activities + add-ons + pricing rules.
 All data is stored in and served from the MongoDB `products` collection.
 """
 
-from fastapi import APIRouter, Form, HTTPException, status, UploadFile, File, Request
+from fastapi import APIRouter, Form, HTTPException, status, UploadFile, File, Request, Query
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from typing import List, Optional
@@ -30,16 +30,22 @@ def _coerce_id(doc: dict) -> dict:
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.get("/", response_class=HTMLResponse, summary="List published products")
-async def list_products(request: Request, published_only: bool = True):
+async def list_products(request: Request, category_id: Optional[str] = Query(None), published_only: bool = True):
     """Return all (optionally only published) tour packages."""
     col = get_collection("products")
     query = {"is_published": True} if published_only else {}
+    
+    if category_id and category_id != "all":
+        query["category_id"] = category_id
+
     docs = await col.find(query).to_list(length=200)
     products = [_coerce_id(d) for d in docs]
     
     # Fetch categories and tiers for cover fallback
     cats_col = get_collection("master_categories")
     cats = await cats_col.find({}).to_list(length=100)
+    # Coerce IDs for categories too
+    cats = [_coerce_id(c) for c in cats]
     cat_map = {c.get("id") or c.get("id_slug"): c for c in cats}
     
     tiers_col = get_collection("master_tiers")
@@ -60,6 +66,8 @@ async def list_products(request: Request, published_only: bool = True):
     return templates.TemplateResponse("products/list.html", {
         "request": request,
         "products": products,
+        "categories": cats,
+        "active_category": category_id or "all",
         "title": "Explore Experiences — Bro Dewata"
     })
 
