@@ -1,0 +1,7 @@
+tourist_attraction
+water_sport
+jeep_tour
+hiking_trail
+temple
+seafood_restaurant
+restaurant
