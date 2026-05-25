@@ -35,10 +35,18 @@
 
   <!-- ── Categories List ────────────────────────────────────────────────── -->
   <section class="space-y-4">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">
         Available Categories ({{ categories|length }})
       </p>
+      <div class="flex flex-wrap gap-2">
+        {% for filter in [("all", "All"), ("popular", "Popular"), ("not_popular", "Not Popular")] %}
+        <a href="/admin/master-data/categories?popular={{ filter[0] }}"
+           class="px-4 h-10 rounded-lg text-label-md flex items-center transition-all {{ 'bg-primary text-on-primary shadow-lg shadow-primary/20' if current_popular == filter[0] else 'bg-surface-container-high border border-outline-variant/30 hover:bg-surface-container-highest' }}">
+          {{ filter[1] }}
+        </a>
+        {% endfor %}
+      </div>
     </div>
 
     <div class="grid gap-3">
@@ -50,7 +58,12 @@
             <span class="material-symbols-outlined text-[20px]">category</span>
           </div>
           <div>
-            <p class="text-body-md font-semibold text-on-surface">{{ cat.label }}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-body-md font-semibold text-on-surface">{{ cat.label }}</p>
+              {% if cat.is_popular %}
+              <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest bg-emerald-500/10 text-emerald-400">Popular</span>
+              {% endif %}
+            </div>
             <p class="text-label-xs text-on-surface-variant">ID: {{ cat.id }}</p>
           </div>
         </div>

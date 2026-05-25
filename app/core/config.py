@@ -29,6 +29,10 @@ class Settings(BaseSettings):
 
     # ── External APIs ────────────────────────────────────────────────────────
     MAPBOX_API: str = ""
+    MAPBOX_ACCESS_TOKEN: str = ""
+    GEMINI_API_KEY: str = ""
+    GENAI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
     model_config = SettingsConfigDict(
         env_file=".env",

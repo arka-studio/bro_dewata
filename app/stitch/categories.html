@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Temple Destinations in Bali | BaliTravel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "error": "#ba1a1a",
+                        "surface-dim": "#d9dadb",
+                        "background": "#f8f9fa",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#191c1d",
+                        "tertiary-container": "#939aa9",
+                        "outline-variant": "#bccbb9",
+                        "primary-fixed-dim": "#52e078",
+                        "primary-container": "#00b14f",
+                        "surface-bright": "#f8f9fa",
+                        "on-secondary-fixed": "#141b2b",
+                        "surface-container": "#edeeef",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-fixed-dim": "#c0c7d6",
+                        "surface-container-high": "#e7e8e9",
+                        "surface": "#f8f9fa",
+                        "surface-variant": "#e1e3e4",
+                        "inverse-on-surface": "#f0f1f2",
+                        "on-surface-variant": "#3d4a3d",
+                        "inverse-surface": "#2e3132",
+                        "tertiary-fixed": "#dce2f3",
+                        "on-tertiary-container": "#2b323e",
+                        "on-primary-container": "#003a15",
+                        "secondary-fixed": "#dce2f7",
+                        "primary-fixed": "#71fe91",
+                        "surface-tint": "#006e2e",
+                        "surface-container-highest": "#e1e3e4",
+                        "inverse-primary": "#52e078",
+                        "on-background": "#191c1d",
+                        "outline": "#6d7b6c",
+                        "secondary-fixed-dim": "#c0c6db",
+                        "primary": "#006e2e",
+                        "on-secondary-fixed-variant": "#404758",
+                        "on-error-container": "#93000a",
+                        "tertiary": "#585f6c",
+                        "on-primary-fixed-variant": "#005321",
+                        "on-primary-fixed": "#002109",
+                        "on-tertiary-fixed-variant": "#404754",
+                        "error-container": "#ffdad6",
+                        "surface-container-low": "#f3f4f5",
+                        "on-primary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary": "#575e70",
+                        "secondary-container": "#d9dff5",
+                        "on-tertiary-fixed": "#151c27",
+                        "on-secondary-container": "#5c6274"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "gutter": "24px",
+                        "container-max": "1280px",
+                        "unit": "8px"
+                    },
+                    "fontFamily": {
+                        "caption": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "caption": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .soft-shadow {
+            box-shadow: 0px 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopNavBar -->
+<nav class="bg-surface/90 dark:bg-on-surface/90 backdrop-blur-xl sticky top-0 w-full z-50 border-b border-outline-variant/30 dark:border-outline/20 shadow-sm dark:shadow-none">
+<div class="flex items-center justify-between px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
+<a class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed" href="#">
+                BaliTravel
+            </a>
+<div class="hidden md:flex items-center space-x-8">
+<a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-md text-label-md" href="#">Stays</a>
+<a class="text-primary dark:text-primary-fixed border-b-2 border-primary dark:border-primary-fixed pb-2 font-label-md text-label-md" href="#">Tours</a>
+<a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-md text-label-md" href="#">Dining</a>
+<a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-md text-label-md" href="#">Guide</a>
+</div>
+<div class="flex items-center space-x-4">
+<button class="hidden md:block bg-primary text-on-primary px-6 py-2 rounded-full font-label-md text-label-md hover:bg-surface-tint active:scale-95 duration-200 transition-all">
+                    Explore Bali
+                </button>
+<button class="p-2 text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors hover:bg-surface-container dark:hover:bg-on-secondary-fixed-variant rounded-lg active:scale-95 duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">shopping_cart</span>
+</button>
+<button class="p-2 text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors hover:bg-surface-container dark:hover:bg-on-secondary-fixed-variant rounded-lg active:scale-95 duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">person</span>
+</button>
+</div>
+</div>
+</nav>
+<!-- Main Content -->
+<main class="w-full">
+<!-- Hero Section -->
+<section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-16 pb-8 md:pt-24 md:pb-12">
+<div class="max-w-3xl">
+<span class="block font-label-md text-label-md text-primary mb-4 tracking-widest uppercase">Explore Bali</span>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-display-lg md:text-display-lg text-on-surface mb-6">
+                    Temple Destinations in Bali
+                </h1>
+<div class="w-20 h-1 bg-primary rounded-full mb-6"></div>
+<p class="font-body-lg text-body-lg text-secondary">
+                    Discover curated places, activities, and experiences across Bali that match this category. Immerse yourself in the spiritual heart of the island with our handpicked selections.
+                </p>
+</div>
+</section>
+<!-- Search & Filter -->
+<section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 sticky top-[73px] bg-background/95 backdrop-blur-md z-40 border-b border-surface-container-high mb-12">
+<div class="flex flex-col md:flex-row md:items-center gap-6">
+<!-- Search -->
+<div class="relative w-full md:w-96">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary">search</span>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-full py-3 pl-12 pr-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm placeholder:text-tertiary" placeholder="Search places in this category" type="text"/>
+</div>
+<!-- Filters -->
+<div class="flex items-center gap-3 overflow-x-auto hide-scrollbar pb-2 md:pb-0">
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md transition-colors border border-transparent">All</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-surface-container-lowest text-secondary border border-outline-variant hover:bg-surface-container transition-colors font-label-md text-label-md">Popular</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-surface-container-lowest text-secondary border border-outline-variant hover:bg-surface-container transition-colors font-label-md text-label-md">Nearby</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-surface-container-lowest text-secondary border border-outline-variant hover:bg-surface-container transition-colors font-label-md text-label-md">With Pricing</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-surface-container-lowest text-secondary border border-outline-variant hover:bg-surface-container transition-colors font-label-md text-label-md">Family Friendly</button>
+</div>
+</div>
+<!-- Summary -->
+<div class="flex items-center gap-3 mt-6">
+<span class="font-body-md text-body-md text-on-surface font-medium">24 Temple destinations found</span>
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#E6F7ED] text-primary font-caption text-caption">
+<span class="material-symbols-outlined text-[16px] mr-1">temple_hindu</span> Temple
+                </span>
+</div>
+</section>
+<!-- Listing Grid -->
+<section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-24">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden soft-shadow group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer">
+<div class="relative aspect-[4/3] overflow-hidden">
+<img alt="Lempuyang Temple Gates of Heaven" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A stunning, high-quality photograph of the Lempuyang Temple 'Gates of Heaven' in Bali. The iconic split stone gate perfectly frames the majestic Mount Agung in the distance. The sky is a clear, vibrant blue, and the lighting is bright and natural, creating a serene and premium travel aesthetic. The overall mood is peaceful and culturally rich, fitting perfectly within a modern, minimalist island tourism interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJFGI5I0vWXhHTmYeQRMhp7aAAe9UcY71icE31SSnMsfAIlxV3jgQDJ2EprLit6WoM5PyDxxEui2jqBKswK8vCEkp4zQz4PjDjjv2lQtfl8qkLjlEGRhuguAAb8kxvS2LmAcbjveftPaj0UoGsP0O5b24hYdBtSzlsfzJ0LaDhlDhLhLfxJgfmUHPqOEKssATrc_w4oSo0aHPMufUczItl7BYR-kSAsWN_hkz0Jx3ZuEdhQUZmeJRYwo_LNlrGFRHObMthexHrcaza"/>
+<div class="absolute top-4 left-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-primary font-caption text-caption shadow-sm">
+                                Temple
+                            </span>
+</div>
+<button class="absolute top-4 right-4 p-2 rounded-full bg-surface-container-lowest/50 backdrop-blur-md text-on-surface hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">favorite</span>
+</button>
+</div>
+<div class="p-6 flex flex-col flex-grow">
+<div class="flex items-start justify-between mb-2">
+<h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">Pura Lempuyang</h3>
+<div class="flex items-center text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-[#F59E0B] mr-1" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md">4.8</span>
+</div>
+</div>
+<div class="flex items-center text-secondary mb-4 font-caption text-caption">
+<span class="material-symbols-outlined text-[16px] mr-1">location_on</span>
+                            Karangasem, East Bali
+                        </div>
+<p class="font-body-md text-body-md text-secondary line-clamp-2 mb-6 flex-grow">
+                            Known as the 'Gates of Heaven', offering iconic views of Mount Agung perfectly framed by traditional Balinese temple architecture.
+                        </p>
+<div class="flex items-center justify-between mt-auto pt-4 border-t border-surface-container">
+<div>
+<span class="block font-caption text-caption text-secondary">Starting from</span>
+<span class="font-label-md text-label-md text-on-surface">IDR 150k <span class="font-body-md text-body-md text-secondary font-normal">/person</span></span>
+</div>
+<span class="font-label-md text-label-md text-primary flex items-center group-hover:translate-x-1 transition-transform">
+                                View Details <span class="material-symbols-outlined ml-1 text-[18px]">arrow_forward</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden soft-shadow group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer">
+<div class="relative aspect-[4/3] overflow-hidden">
+<img alt="Besakih Mother Temple" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A sweeping, high-resolution view of Besakih Temple, known as the Mother Temple of Bali. The complex, multi-tiered pagodas cascade down the lush, green volcanic slopes. The scene is bathed in soft, early morning light, emphasizing the dark, ancient stone and the vibrant offerings. The image conveys a sense of grandeur and profound spirituality, tailored for a sophisticated, high-end travel platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDiRUispzZ6UKNCqVF9RzdCmWifaz5GZLv0dJMkIh-3PK22Zz2klJjga0sLOsH_F30IEb8wz6S61yzytxO3BDeA4PP__w6Bc4KGeZTapRPbEsvjpYAMPJluoYbpE1xWeXNiCXWNw4Su3sh04cM4yKWkFRZ2Wlg050nPYEMyUNR4lMepGBW0D4XbOSlclrKv0QYT33bXXe-LWJRnkzoykSNVNb2vyKAcZvP3r6Ws2NxXQdYM61F4eCkq0-GLCSnppFWLiWEj7QCjB80d"/>
+<div class="absolute top-4 left-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-primary font-caption text-caption shadow-sm">
+                                Temple
+                            </span>
+</div>
+<button class="absolute top-4 right-4 p-2 rounded-full bg-surface-container-lowest/50 backdrop-blur-md text-on-surface hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">favorite</span>
+</button>
+</div>
+<div class="p-6 flex flex-col flex-grow">
+<div class="flex items-start justify-between mb-2">
+<h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">Besakih Temple</h3>
+<div class="flex items-center text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-[#F59E0B] mr-1" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md">4.9</span>
+</div>
+</div>
+<div class="flex items-center text-secondary mb-4 font-caption text-caption">
+<span class="material-symbols-outlined text-[16px] mr-1">location_on</span>
+                            Mount Agung Slopes
+                        </div>
+<p class="font-body-md text-body-md text-secondary line-clamp-2 mb-6 flex-grow">
+                            The 'Mother Temple' of Bali, the largest and holiest complex of Hindu temples on the island, situated majestically on the slopes of Mount Agung.
+                        </p>
+<div class="flex items-center justify-between mt-auto pt-4 border-t border-surface-container">
+<div>
+<span class="block font-caption text-caption text-secondary">Starting from</span>
+<span class="font-label-md text-label-md text-on-surface">IDR 200k <span class="font-body-md text-body-md text-secondary font-normal">/person</span></span>
+</div>
+<span class="font-label-md text-label-md text-primary flex items-center group-hover:translate-x-1 transition-transform">
+                                View Details <span class="material-symbols-outlined ml-1 text-[18px]">arrow_forward</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden soft-shadow group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer">
+<div class="relative aspect-[4/3] overflow-hidden">
+<img alt="Tanah Lot Temple at Sunset" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A dramatic sunset photograph of Tanah Lot Temple in Bali. The ancient Hindu shrine sits proudly on a dark, rugged offshore rock formation as waves gently crash around its base. The sky behind is a vibrant gradient of warm orange and deep purple, casting a beautiful silhouette. The image is rich in contrast and evokes a premium, tranquil mood suitable for an upscale travel booking site." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMXWBXXBwv9VmjX_nIHRPHrGctVflS-w1wN5zTVKTYr4xfQbFGZkJjYZ79eaVbJ9q1IjtC-IDemoHmjodH9ePMuq1OSuUVOmt3do9FLR3o5A9Cbt0Hm_689V3zSysoFDZGR5kgAnXpYFYjSdI6xYCHQJY7uif3z77UVbBpkocE3L8MP7-BB1q6RMKMQH56wVHswY57TKJ6cODtyCRlmfUfvxP7sEJkSrB0gglBnMTO1IhDBwP12nbKsXEfCLZv_AdYnXvxsY4AcRy3"/>
+<div class="absolute top-4 left-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-primary font-caption text-caption shadow-sm">
+                                Temple
+                            </span>
+</div>
+<button class="absolute top-4 right-4 p-2 rounded-full bg-surface-container-lowest/50 backdrop-blur-md text-on-surface hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">favorite</span>
+</button>
+</div>
+<div class="p-6 flex flex-col flex-grow">
+<div class="flex items-start justify-between mb-2">
+<h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">Tanah Lot</h3>
+<div class="flex items-center text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-[#F59E0B] mr-1" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md">4.7</span>
+</div>
+</div>
+<div class="flex items-center text-secondary mb-4 font-caption text-caption">
+<span class="material-symbols-outlined text-[16px] mr-1">location_on</span>
+                            Tabanan, West Bali
+                        </div>
+<p class="font-body-md text-body-md text-secondary line-clamp-2 mb-6 flex-grow">
+                            An iconic offshore temple set on a rock formation in the sea, famed for its unique offshore setting and dramatic sunset backdrops.
+                        </p>
+<div class="flex items-center justify-between mt-auto pt-4 border-t border-surface-container">
+<div>
+<span class="block font-caption text-caption text-secondary">Starting from</span>
+<span class="font-label-md text-label-md text-on-surface">IDR 120k <span class="font-body-md text-body-md text-secondary font-normal">/person</span></span>
+</div>
+<span class="font-label-md text-label-md text-primary flex items-center group-hover:translate-x-1 transition-transform">
+                                View Details <span class="material-symbols-outlined ml-1 text-[18px]">arrow_forward</span>
+</span>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-12 text-center">
+<button class="px-8 py-3 rounded-full border-2 border-outline-variant text-on-surface font-label-md text-label-md hover:border-primary hover:text-primary transition-colors duration-300">
+                    Load More Destinations
+                </button>
+</div>
+</section>
+<!-- SEO Section -->
+<section class="bg-surface-container-low py-16 md:py-24">
+<div class="max-w-3xl mx-auto px-margin-mobile md:px-margin-desktop text-center">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface mb-6">
+                    About Temple Destinations in Bali
+                </h2>
+<p class="font-body-lg text-body-lg text-secondary mb-6 text-left md:text-center">
+                    Bali is affectionately known as the "Island of a Thousand Temples" (Pulau Seribu Pura). The spiritual heart of the island beats within these sacred spaces, which range from humble household shrines to grandiose complexes perched on volcanic slopes and rugged coastlines. 
+                </p>
+<p class="font-body-md text-body-md text-secondary text-left md:text-center">
+                    Balinese Hindu temples, or <em>Pura</em>, are distinctively designed as open-air places of worship within enclosed walls, connected by intricately carved gates. Visiting these destinations offers profound insight into local culture, architectural brilliance, and the serene daily rituals that define the Balinese way of life. When exploring, remember to embrace the tranquility and respect the sacred traditions that have been preserved for centuries.
+                </p>
+</div>
+</section>
+<!-- FAQ Section -->
+<section class="max-w-3xl mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-24">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-8 text-center">Frequently Asked Questions</h2>
+<div class="space-y-4">
+<!-- FAQ Item 1 -->
+<div class="border-b border-surface-container-high pb-4 group">
+<button class="w-full flex justify-between items-center py-2 text-left focus:outline-none" onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.icon').classList.toggle('rotate-180')">
+<span class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">What is the dress code for visiting temples in Bali?</span>
+<span class="material-symbols-outlined text-secondary transition-transform duration-300 icon">expand_more</span>
+</button>
+<div class="hidden pt-2 pb-4">
+<p class="font-body-md text-body-md text-secondary">
+                            Modesty is key. Both men and women are required to wear a sarong (kamen) and a sash (selendang) around the waist. Shoulders should also be covered. Many major temples provide sarongs for rent or included in the ticket price, but it's advisable to bring your own or buy one as a beautiful souvenir.
+                        </p>
+</div>
+</div>
+<!-- FAQ Item 2 -->
+<div class="border-b border-surface-container-high pb-4 group">
+<button class="w-full flex justify-between items-center py-2 text-left focus:outline-none" onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.icon').classList.toggle('rotate-180')">
+<span class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">Are there specific rules to follow inside the temple?</span>
+<span class="material-symbols-outlined text-secondary transition-transform duration-300 icon">expand_more</span>
+</button>
+<div class="hidden pt-2 pb-4">
+<p class="font-body-md text-body-md text-secondary">
+                            Yes. Always walk behind people who are praying, not in front of them. Never sit higher than the priest or the offerings. Do not point your feet towards the shrines. Also, menstruating women or those with open bleeding wounds are traditionally asked not to enter the temple precincts as it is considered ritually impure.
+                        </p>
+</div>
+</div>
+<!-- FAQ Item 3 -->
+<div class="border-b border-surface-container-high pb-4 group">
+<button class="w-full flex justify-between items-center py-2 text-left focus:outline-none" onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.icon').classList.toggle('rotate-180')">
+<span class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">When is the best time of day to visit?</span>
+<span class="material-symbols-outlined text-secondary transition-transform duration-300 icon">expand_more</span>
+</button>
+<div class="hidden pt-2 pb-4">
+<p class="font-body-md text-body-md text-secondary">
+                            Early morning is generally the best time. The weather is cooler, the light is beautiful for photography, and the temples are significantly less crowded, allowing for a more peaceful and spiritual experience. Certain coastal temples like Tanah Lot and Uluwatu are famous for their sunset views, making late afternoon ideal.
+                        </p>
+</div>
+</div>
+</div>
+</section>
+<!-- CTA Section -->
+<section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-24">
+<div class="bg-primary rounded-2xl p-8 md:p-16 text-center text-on-primary relative overflow-hidden shadow-lg">
+<!-- Abstract decorative shapes -->
+<div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none"></div>
+<div class="absolute bottom-0 left-0 w-48 h-48 bg-black/10 rounded-full blur-2xl translate-y-1/4 -translate-x-1/4 pointer-events-none"></div>
+<div class="relative z-10 max-w-2xl mx-auto">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg mb-4">
+                        Need help planning your Bali day?
+                    </h2>
+<p class="font-body-lg text-body-lg text-on-primary/90 mb-10">
+                        Let our local experts craft the perfect itinerary, combining temple visits with cultural experiences, dining, and seamless transport.
+                    </p>
+<div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+<button class="w-full sm:w-auto bg-surface-container-lowest text-primary px-8 py-3 rounded-full font-label-md text-label-md hover:bg-surface-container transition-colors shadow-sm">
+                            Explore Packages
+                        </button>
+<button class="w-full sm:w-auto flex items-center justify-center gap-2 bg-transparent border border-surface-container-lowest text-on-primary px-8 py-3 rounded-full font-label-md text-label-md hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+                            Contact via WhatsApp
+                        </button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-low dark:bg-on-surface w-full py-16 flat">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-gutter px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+<div class="col-span-2 md:col-span-1 mb-8 md:mb-0">
+<a class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed block mb-4" href="#">
+                    BaliTravel
+                </a>
+<p class="font-body-md text-body-md text-secondary dark:text-secondary-fixed-dim">
+                    © 2024 BaliTravel Marketplace. Effortless Discovery for your island escape.
+                </p>
+</div>
+<div class="flex flex-col space-y-4">
+<a class="font-body-md text-body-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed hover:underline decoration-primary decoration-2 transition-all hover:opacity-80 duration-200" href="#">About Us</a>
+<a class="font-body-md text-body-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed hover:underline decoration-primary decoration-2 transition-all hover:opacity-80 duration-200" href="#">Careers</a>
+</div>
+<div class="flex flex-col space-y-4">
+<a class="font-body-md text-body-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed hover:underline decoration-primary decoration-2 transition-all hover:opacity-80 duration-200" href="#">Sustainability</a>
+<a class="font-body-md text-body-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed hover:underline decoration-primary decoration-2 transition-all hover:opacity-80 duration-200" href="#">Terms of Service</a>
+</div>
+<div class="flex flex-col space-y-4">
+<a class="font-body-md text-body-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed hover:underline decoration-primary decoration-2 transition-all hover:opacity-80 duration-200" href="#">Privacy Policy</a>
+<a class="font-body-md text-body-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed hover:underline decoration-primary decoration-2 transition-all hover:opacity-80 duration-200" href="#">Cookie Settings</a>
+</div>
+</div>
+</footer>
+</body></html>

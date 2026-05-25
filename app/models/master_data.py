@@ -17,6 +17,7 @@ class CategoryModel(MongoBaseModel):
     label: str = Field(..., min_length=2, max_length=80)
     description: Optional[str] = None
     is_active: bool = True
+    is_popular: bool = False
 
 
 class RegionModel(MongoBaseModel):

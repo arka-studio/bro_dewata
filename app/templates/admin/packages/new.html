@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="border-b border-outline-variant/30 pb-stack-md">
+    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Packages</p>
+    <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">New Package</h1>
+    <p class="text-body-sm text-on-surface-variant mt-1">Create the shell first, then continue to the package builder.</p>
+  </div>
+
+  <form id="new-package-form" class="card space-y-5">
+    <div class="grid sm:grid-cols-2 gap-4">
+      <label class="space-y-2">
+        <span class="input-label">Name</span>
+        <input name="name" class="input-field w-full" required placeholder="Uluwatu Sunset Tour">
+      </label>
+      <label class="space-y-2">
+        <span class="input-label">Slug</span>
+        <input name="slug" class="input-field w-full" placeholder="uluwatu-sunset-tour">
+      </label>
+      <label class="space-y-2">
+        <span class="input-label">Category</span>
+        <select name="category_id" class="input-field w-full">
+          {% for category in categories %}
+          <option value="{{ category.id }}" {{ 'selected' if category.id == 'tour-package' else '' }}>{{ category.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="space-y-2">
+        <span class="input-label">Package Area</span>
+        <select name="package_area" class="input-field w-full" required>
+          {% for value, label in package_areas.items() %}
+          <option value="{{ value }}" {{ 'selected' if value == 'custom' else '' }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="space-y-2">
+        <span class="input-label">Vendor Slug</span>
+        <input name="vendor_slug" value="bro-dewata" class="input-field w-full">
+      </label>
+    </div>
+    <label class="space-y-2 block">
+      <span class="input-label">Cover URL</span>
+      <input name="cover_url" class="input-field w-full">
+    </label>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <label class="flex items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-low p-4">
+        <input type="checkbox" name="is_popular" class="w-4 h-4 mt-1">
+        <span><span class="text-label-md text-on-surface block">Popular</span><span class="text-label-xs text-on-surface-variant">Show this package in popular sections.</span></span>
+      </label>
+      <label class="flex items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-low p-4">
+        <input type="checkbox" name="is_published" class="w-4 h-4 mt-1">
+        <span><span class="text-label-md text-on-surface block">Published</span><span class="text-label-xs text-on-surface-variant">Publishing is enabled only after builder checks pass.</span></span>
+      </label>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+      <a href="/admin/packages" class="btn-secondary flex-1">Cancel</a>
+      <button type="submit" class="btn-primary flex-1"><span class="material-symbols-outlined text-[18px]">arrow_forward</span>Create & Open Builder</button>
+    </div>
+    <p id="new-package-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById("new-package-form");
+const slugify = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+form.elements.name.addEventListener("input", () => {
+  if (!form.elements.slug.dataset.touched) form.elements.slug.value = slugify(form.elements.name.value);
+});
+form.elements.slug.addEventListener("input", () => form.elements.slug.dataset.touched = "1");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("new-package-status");
+  status.textContent = "Creating package...";
+  const payload = {
+    name: form.elements.name.value,
+    slug: form.elements.slug.value,
+    category_id: form.elements.category_id.value,
+    package_area: form.elements.package_area.value,
+    vendor_slug: form.elements.vendor_slug.value,
+    cover_url: form.elements.cover_url.value,
+    is_popular: form.elements.is_popular.checked,
+    is_published: form.elements.is_published.checked
+  };
+  try {
+    const response = await fetch("/api/admin/packages", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Create failed");
+    window.location.href = `/admin/packages/${data.slug}/builder`;
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
+</script>
+{% endblock %}

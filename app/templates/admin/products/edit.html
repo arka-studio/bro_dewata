@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+        <div>
+            <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
+                Admin Editor
+            </p>
+            <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
+                {{ "Edit Product" if source == "products" else "Edit Property" }}
+            </h1>
+            <p class="text-body-sm text-on-surface-variant mt-1">
+                {{ item.name if source == "products" else item.nama_tempat }} / {{ item.slug }}
+            </p>
+            <div id="listing-status-badge" class="mt-3 inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {{ 'bg-primary/10 text-primary' if item.is_listing_published else 'bg-error/10 text-error' }}">
+                {{ "Published" if item.is_listing_published else "Hidden" }}
+            </div>
+        </div>
+        <a href="/products?category_id=all"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn-secondary !h-10 !px-5 !text-[11px] self-start sm:self-auto">
+            <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+            View listing
+        </a>
+    </div>
+
+    <form id="admin-product-form" class="grid lg:grid-cols-3 gap-6 items-start">
+        <div class="lg:col-span-2 space-y-6">
+            <section class="card space-y-5">
+                <h2 class="text-title-medium font-bold text-on-surface">Basic Info</h2>
+
+                {% if source == "products" %}
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <label class="space-y-2">
+                        <span class="input-label">Name</span>
+                        <input name="name" value="{{ item.name or '' }}" class="input-field w-full">
+                    </label>
+                    <label class="space-y-2">
+                        <span class="input-label">Category ID</span>
+                        <input name="category_id" value="{{ item.category_id or '' }}" class="input-field w-full">
+                    </label>
+                    <label class="space-y-2">
+                        <span class="input-label">Vendor Slug</span>
+                        <input name="vendor_slug" value="{{ item.vendor_slug or '' }}" class="input-field w-full">
+                    </label>
+                    <label class="flex items-center gap-3 pt-8">
+                        <input type="checkbox" name="is_published" class="w-4 h-4" {{ 'checked' if item.is_listing_published else '' }}>
+                        <span class="text-label-md text-on-surface">Published</span>
+                    </label>
+                    <label class="flex items-start gap-3 sm:col-span-2">
+                        <input type="checkbox" name="is_popular" class="w-4 h-4 mt-1" {{ 'checked' if item.is_popular else '' }}>
+                        <span>
+                            <span class="text-label-md text-on-surface block">Popular</span>
+                            <span class="text-label-xs text-on-surface-variant">Show this product in popular sections.</span>
+                        </span>
+                    </label>
+                </div>
+                <label class="space-y-2 block">
+                    <span class="input-label">Description</span>
+                    <textarea name="description" rows="5" class="input-field w-full py-4">{{ item.description or '' }}</textarea>
+                </label>
+                {% else %}
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <label class="space-y-2">
+                        <span class="input-label">Nama Tempat</span>
+                        <input name="nama_tempat" value="{{ item.nama_tempat or '' }}" class="input-field w-full">
+                    </label>
+                    <label class="space-y-2">
+                        <span class="input-label">Tipe Produk</span>
+                        <input name="tipe_produk" value="{{ item.tipe_produk or '' }}" class="input-field w-full">
+                    </label>
+                    <label class="space-y-2">
+                        <span class="input-label">No. Telp</span>
+                        <input name="no_telp" value="{{ item.no_telp or '' }}" class="input-field w-full">
+                    </label>
+                    <label class="space-y-2">
+                        <span class="input-label">Website</span>
+                        <input name="url_website" value="{{ item.url_website or '' }}" class="input-field w-full">
+                    </label>
+                </div>
+                <label class="space-y-2 block">
+                    <span class="input-label">Alamat Lengkap</span>
+                    <textarea name="alamat_lengkap" rows="4" class="input-field w-full resize-y text-body-md" style="height: 110px; min-height: 110px; padding-top: 1rem; padding-bottom: 1rem; line-height: 1.7;">{{ item.alamat.alamat_lengkap if item.alamat else '' }}</textarea>
+                </label>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    {% for address_field in [
+                        ("detail_jalan", "Detail Jalan"),
+                        ("kecamatan", "Kecamatan"),
+                        ("kabupaten", "Kabupaten"),
+                        ("provinsi", "Provinsi"),
+                        ("kode_pos", "Kode Pos")
+                    ] %}
+                    <label class="space-y-2">
+                        <span class="input-label">{{ address_field[1] }}</span>
+                        <input name="{{ address_field[0] }}" value="{{ item.alamat[address_field[0]] if item.alamat and address_field[0] in item.alamat else '' }}" class="input-field w-full">
+                    </label>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+
+            {% if source == "products" %}
+            <section class="card space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-title-medium font-bold text-on-surface">Pricing Summary</h2>
+                        <p class="text-label-sm text-on-surface-variant mt-1">Pricing is managed on a dedicated page.</p>
+                    </div>
+                    <a href="/admin/products/{{ item.slug }}/pricing" class="btn-primary !h-11 !px-5 self-start sm:self-auto">
+                        <span class="material-symbols-outlined text-[18px]">payments</span>
+                        Manage Pricing
+                    </a>
+                </div>
+                <div class="grid sm:grid-cols-4 gap-4 text-body-sm">
+                    <div class="rounded-lg bg-surface-container p-4">
+                        <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">Currency</p>
+                        <p class="font-bold text-on-surface mt-1">{{ item.pricing.currency if item.pricing else '-' }}</p>
+                    </div>
+                    <div class="rounded-lg bg-surface-container p-4">
+                        <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">Base Price</p>
+                        <p class="font-bold text-on-surface mt-1">{{ item.pricing.base_price if item.pricing else '-' }}</p>
+                    </div>
+                    <div class="rounded-lg bg-surface-container p-4">
+                        <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">Min Charge</p>
+                        <p class="font-bold text-on-surface mt-1">{{ item.pricing.min_charge if item.pricing else '-' }}</p>
+                    </div>
+                    <div class="rounded-lg bg-surface-container p-4">
+                        <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">6h / 10h / 12h</p>
+                        <p class="font-bold text-on-surface mt-1">
+                            {{ item.pricing.price_6h if item.pricing and item.pricing.price_6h else '-' }} /
+                            {{ item.pricing.price_10h if item.pricing and item.pricing.price_10h else '-' }} /
+                            {{ item.pricing.price_12h if item.pricing and item.pricing.price_12h else '-' }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+            {% else %}
+            <section class="card space-y-5">
+                <h2 class="text-title-medium font-bold text-on-surface">SEO / Content</h2>
+                <label class="space-y-2 block">
+                    <span class="input-label">Meta Title</span>
+                    <input name="meta_title" value="{{ item.meta_data.title if item.meta_data else '' }}" class="input-field w-full">
+                </label>
+                <label class="space-y-2 block">
+                    <span class="input-label">Meta Description</span>
+                    <textarea name="meta_description" rows="5" class="input-field w-full resize-y text-body-md" style="height: 140px; min-height: 130px; padding-top: 1rem; padding-bottom: 1rem; line-height: 1.7;">{{ item.meta_data.description if item.meta_data else '' }}</textarea>
+                </label>
+                <label class="space-y-2 block">
+                    <span class="input-label">Jalur Wisata</span>
+                    <input name="jalur_wisata" value="{{ item.jalur_wisata or '' }}" class="input-field w-full">
+                </label>
+                <label class="space-y-2 block">
+                    <span class="input-label">Konten Halaman Website</span>
+                    <textarea name="konten_halaman_website" rows="16" class="input-field w-full resize-y text-body-md" style="height: 340px; min-height: 320px; padding-top: 1rem; padding-bottom: 1rem; line-height: 1.7;">{{ item.konten_halaman_website or '' }}</textarea>
+                </label>
+            </section>
+            {% endif %}
+        </div>
+
+        <aside class="lg:col-span-1 space-y-6">
+            <section class="card space-y-5 sticky top-24">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-title-medium font-bold text-on-surface">Management</h2>
+                    <span class="material-symbols-outlined text-primary">settings</span>
+                </div>
+                <div class="grid gap-3">
+                    <a href="{{ '/admin/products/' + item.slug + '/images' if source == 'products' else '/admin/properties/' + item.slug + '/images' }}" class="btn-secondary w-full !h-11">
+                        <span class="material-symbols-outlined text-[18px]">image</span>
+                        Manage Images
+                    </a>
+                    {% if source == "properties" %}
+                    <a href="/admin/properties/{{ item.slug }}/faqs" class="btn-secondary w-full !h-11">
+                        <span class="material-symbols-outlined text-[18px]">quiz</span>
+                        Manage FAQ
+                    </a>
+                    {% endif %}
+                    <a href="{{ '/admin/products/' + item.slug + '/pricing' if source == 'products' else '/admin/properties/' + item.slug + '/pricing' }}" class="btn-secondary w-full !h-11">
+                        <span class="material-symbols-outlined text-[18px]">payments</span>
+                        Manage Pricing
+                    </a>
+                </div>
+            </section>
+
+            <section class="card space-y-4">
+                <div class="space-y-2">
+                    <button type="button"
+                            id="hide-listing-btn"
+                            class="btn-secondary w-full !h-11 {{ 'hidden' if not item.is_listing_published else '' }}">
+                        <span class="material-symbols-outlined text-[18px]">visibility_off</span>
+                        Hide from Listing
+                    </button>
+                    <button type="button"
+                            id="show-listing-btn"
+                            class="btn-secondary w-full !h-11 {{ 'hidden' if item.is_listing_published else '' }}">
+                        <span class="material-symbols-outlined text-[18px]">visibility</span>
+                        Show in Listing
+                    </button>
+                </div>
+                <button type="submit" class="btn-primary w-full !h-12">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    Save
+                </button>
+                <p id="save-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
+            </section>
+        </aside>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SOURCE = "{{ source }}";
+const SLUG = "{{ item.slug }}";
+const ITEM = {{ item_json | safe }};
+const API_BASE = SOURCE === "products" ? `/api/admin/products/${SLUG}` : `/api/admin/properties/${SLUG}`;
+let propertyImages = Array.isArray(ITEM.images) ? [...ITEM.images] : [];
+let isListingPublished = ITEM.is_listing_published !== false;
+
+function normalizeUrl(value) {
+    return (value || "").trim();
+}
+
+function imageSrc(value) {
+    const url = normalizeUrl(value);
+    if (!url || url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")) return url;
+    return `/${url}`;
+}
+
+function escapeHtml(value) {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+}
+
+function refreshPreview(field) {
+    const input = document.querySelector(`[name="${field}"]`);
+    const img = document.querySelector(`[data-preview="${field}"]`);
+    if (!input || !img) return;
+    const url = normalizeUrl(input.value);
+    img.style.display = url ? "block" : "none";
+    if (url) img.src = imageSrc(url);
+}
+
+document.querySelectorAll("[data-clear]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const field = button.dataset.clear;
+        const input = document.querySelector(`[name="${field}"]`);
+        if (input) input.value = "";
+        refreshPreview(field);
+    });
+});
+
+document.querySelectorAll("[data-set-cover]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const sourceField = button.dataset.setCover;
+        const sourceInput = document.querySelector(`[name="${sourceField}"]`);
+        const coverInput = document.querySelector('[name="cover_url"]');
+        if (sourceInput && coverInput && normalizeUrl(sourceInput.value)) {
+            coverInput.value = normalizeUrl(sourceInput.value);
+            refreshPreview("cover_url");
+        }
+    });
+});
+
+document.querySelectorAll("[data-preview]").forEach((img) => {
+    refreshPreview(img.dataset.preview);
+});
+
+document.querySelectorAll(".image-field input").forEach((input) => {
+    input.addEventListener("input", () => refreshPreview(input.name));
+});
+
+function renderPropertyImages() {
+    const container = document.getElementById("property-images");
+    if (!container) return;
+    container.innerHTML = "";
+
+    if (!propertyImages.length) {
+        container.innerHTML = '<div class="rounded-lg bg-surface-container p-4 text-label-sm text-on-surface-variant">No images yet.</div>';
+        return;
+    }
+
+    propertyImages.forEach((url, index) => {
+        const safeUrl = escapeHtml(url);
+        const previewUrl = escapeHtml(imageSrc(url));
+        const row = document.createElement("div");
+        row.className = "rounded-lg border border-outline-variant/30 bg-surface-container-low overflow-hidden";
+        row.innerHTML = `
+            <div class="relative w-full aspect-[4/3] bg-surface-container-highest overflow-hidden" style="aspect-ratio: 4 / 3;">
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-on-surface-variant/20 text-[40px]">image</span>
+                </div>
+                <img src="${previewUrl}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.style.display='none';">
+            </div>
+            <div class="p-3 space-y-3">
+                <p class="text-label-xs text-on-surface-variant break-all">${safeUrl}</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" data-action="thumb" data-index="${index}" class="btn-secondary !h-9 !px-3 !text-[10px]">${index === 0 ? "Thumbnail" : "Set as thumbnail"}</button>
+                    <button type="button" data-action="up" data-index="${index}" class="btn-secondary !h-9 !px-3 !text-[10px]">Up</button>
+                    <button type="button" data-action="down" data-index="${index}" class="btn-secondary !h-9 !px-3 !text-[10px]">Down</button>
+                    <button type="button" data-action="remove" data-index="${index}" class="btn-secondary !h-9 !px-3 !text-[10px]">Remove</button>
+                </div>
+            </div>
+        `;
+        container.appendChild(row);
+    });
+}
+
+document.getElementById("add-image-btn")?.addEventListener("click", () => {
+    const input = document.getElementById("new-image-url");
+    const url = normalizeUrl(input.value);
+    if (!url || propertyImages.includes(url)) return;
+    propertyImages.push(url);
+    input.value = "";
+    renderPropertyImages();
+});
+
+document.getElementById("property-images")?.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    const index = Number(button.dataset.index);
+    const action = button.dataset.action;
+
+    if (action === "remove") propertyImages.splice(index, 1);
+    if (action === "thumb" && index > 0) {
+        const [image] = propertyImages.splice(index, 1);
+        propertyImages.unshift(image);
+    }
+    if (action === "up" && index > 0) {
+        [propertyImages[index - 1], propertyImages[index]] = [propertyImages[index], propertyImages[index - 1]];
+    }
+    if (action === "down" && index < propertyImages.length - 1) {
+        [propertyImages[index + 1], propertyImages[index]] = [propertyImages[index], propertyImages[index + 1]];
+    }
+    renderPropertyImages();
+});
+
+renderPropertyImages();
+
+function updateListingControls() {
+    const badge = document.getElementById("listing-status-badge");
+    const hideButton = document.getElementById("hide-listing-btn");
+    const showButton = document.getElementById("show-listing-btn");
+    if (badge) {
+        badge.textContent = isListingPublished ? "Published" : "Hidden";
+        badge.className = `mt-3 inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${isListingPublished ? "bg-primary/10 text-primary" : "bg-error/10 text-error"}`;
+    }
+    hideButton?.classList.toggle("hidden", !isListingPublished);
+    showButton?.classList.toggle("hidden", isListingPublished);
+}
+
+async function updateListingVisibility(nextPublished) {
+    const status = document.getElementById("save-status");
+    if (!nextPublished) {
+        const confirmed = window.confirm("Are you sure you want to hide this item from the public listing? The data will remain in the database and can be restored later.");
+        if (!confirmed) return;
+    }
+
+    status.textContent = nextPublished ? "Showing item..." : "Hiding item...";
+    try {
+        const response = await fetch(API_BASE, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                is_published: nextPublished,
+                hidden_reason: nextPublished ? null : "duplicate_or_admin_hidden"
+            })
+        });
+        if (!response.ok) throw new Error(await response.text());
+        const updated = await response.json();
+        isListingPublished = updated.is_listing_published !== false;
+        updateListingControls();
+        status.textContent = nextPublished ? "Item is visible in listing." : "Item is hidden from listing.";
+    } catch (error) {
+        status.textContent = "Visibility update failed.";
+        console.error(error);
+    }
+}
+
+document.getElementById("hide-listing-btn")?.addEventListener("click", () => updateListingVisibility(false));
+document.getElementById("show-listing-btn")?.addEventListener("click", () => updateListingVisibility(true));
+updateListingControls();
+
+document.getElementById("admin-product-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const status = document.getElementById("save-status");
+    status.textContent = "Saving...";
+
+    let payload;
+    if (SOURCE === "products") {
+        const fields = form.elements;
+        payload = {
+            name: fields["name"].value,
+            description: fields["description"].value,
+            category_id: fields["category_id"].value,
+            vendor_slug: fields["vendor_slug"].value,
+            is_published: fields["is_published"].checked,
+            is_popular: fields["is_popular"].checked
+        };
+    } else {
+        const fields = form.elements;
+        payload = {
+            nama_tempat: fields["nama_tempat"].value,
+            tipe_produk: fields["tipe_produk"].value,
+            no_telp: fields["no_telp"].value,
+            url_website: fields["url_website"].value,
+            alamat: {
+                detail_jalan: fields["detail_jalan"].value,
+                kecamatan: fields["kecamatan"].value,
+                kabupaten: fields["kabupaten"].value,
+                provinsi: fields["provinsi"].value,
+                kode_pos: fields["kode_pos"].value,
+                alamat_lengkap: fields["alamat_lengkap"].value
+            },
+            meta_data: {
+                title: fields["meta_title"].value,
+                description: fields["meta_description"].value
+            },
+            jalur_wisata: fields["jalur_wisata"].value,
+            konten_halaman_website: fields["konten_halaman_website"].value,
+            images: propertyImages
+        };
+    }
+
+    try {
+        const response = await fetch(API_BASE, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error(await response.text());
+        status.textContent = "Saved.";
+    } catch (error) {
+        status.textContent = "Save failed.";
+        console.error(error);
+    }
+});
+</script>
+{% endblock %}

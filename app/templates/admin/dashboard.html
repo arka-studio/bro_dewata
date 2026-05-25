@@ -34,7 +34,7 @@
 
       {% for stat in [
         ("storefront",  vendor_count,  "Vendors",        "/admin/vendors"),
-        ("travel_explore", product_count, "Experiences", "/products"),
+        ("travel_explore", product_count, "Products", "/admin/products"),
         ("manage_accounts", admin_count,  "Admin Users",  "#"),
       ] %}
       <a href="{{ stat[3] }}"
@@ -73,7 +73,7 @@
         </span>
       </a>
 
-      <a href="/products" class="card flex items-center gap-4 group
+      <a href="/admin/experiences" class="card flex items-center gap-4 group
                                   hover:border-outline-variant/60 transition-all duration-200">
         <span class="material-symbols-outlined text-[24px] text-on-surface-variant
                      group-hover:text-primary transition-colors">travel_explore</span>
@@ -86,7 +86,33 @@
         </span>
       </a>
 
-      <a href="/admin/master-data/categories" class="card flex items-center gap-4 group
+      <a href="/admin/properties" class="card flex items-center gap-4 group
+                                  hover:border-outline-variant/60 transition-all duration-200">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
+                     group-hover:text-primary transition-colors">map</span>
+        <div>
+          <p class="text-body-md font-semibold text-on-surface">Manage Properties</p>
+          <p class="text-label-xs text-on-surface-variant">Edit destinations, images, FAQ, and pricing</p>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
+          arrow_forward
+        </span>
+      </a>
+
+      <a href="/admin/packages" class="card flex items-center gap-4 group
+                                  hover:border-outline-variant/60 transition-all duration-200">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
+                     group-hover:text-primary transition-colors">package_2</span>
+        <div>
+          <p class="text-body-md font-semibold text-on-surface">Manage Packages</p>
+          <p class="text-label-xs text-on-surface-variant">Build routes, pricing previews, and package copywriting</p>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
+          arrow_forward
+        </span>
+      </a>
+
+      <a href="/admin/categories" class="card flex items-center gap-4 group
                                                 hover:border-outline-variant/60 transition-all duration-200">
         <span class="material-symbols-outlined text-[24px] text-on-surface-variant
                      group-hover:text-primary transition-colors">category</span>

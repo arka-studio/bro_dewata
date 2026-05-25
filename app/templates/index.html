@@ -36,7 +36,7 @@
     <a href="/admin/vendors" class="btn-primary">
       Browse Vendors
     </a>
-    <a href="/admin/master-data/categories" class="btn-secondary">
+    <a href="/admin/categories" class="btn-secondary">
       Explore Categories ↗
     </a>
   </div>
@@ -57,7 +57,21 @@
     </h2>
   </div>
 
+  {% set popular_categories = request.state.popular_categories if request.state.popular_categories is defined else [] %}
   <div class="grid sm:grid-cols-3 gap-6">
+    {% if popular_categories %}
+    {% for card in popular_categories %}
+    <a href="/products/?category_id={{ card.id }}"
+       class="card group hover:border-outline-variant/60 transition-all duration-200 hover:shadow-[0px_4px_20px_rgba(0,0,0,0.04)] block">
+      <span class="material-symbols-outlined text-[32px] text-primary mb-4 block" aria-hidden="true">category</span>
+      <div class="flex items-center gap-2 mb-2">
+        <h3 class="text-headline-md text-on-surface">{{ card.label }}</h3>
+        <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest bg-emerald-500/10 text-emerald-400">Popular</span>
+      </div>
+      <p class="text-body-md text-on-surface-variant leading-relaxed">{{ card.description }}</p>
+    </a>
+    {% endfor %}
+    {% else %}
     {% for card in [
       ("🏄", "Water Sports", "Surf breaks, dive sites, and paddleboard tours handpicked by locals."),
       ("🌿", "Eco Trekking", "Guided hikes through rice terraces, volcanoes, and hidden waterfalls."),
@@ -70,10 +84,53 @@
       <p class="text-body-md text-on-surface-variant leading-relaxed">{{ card[2] }}</p>
     </div>
     {% endfor %}
+    {% endif %}
   </div>
 </section>
 
 <!-- ── Stats strip ────────────────────────────────────────────────────────── -->
+{% set popular_products = request.state.popular_products if request.state.popular_products is defined else [] %}
+{% if popular_products %}
+<section class="border-t border-outline-variant/20 py-stack-md">
+  <div class="flex items-end justify-between gap-4 mb-stack-sm">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-3">
+        Popular Experiences
+      </p>
+      <h2 class="text-headline-md text-on-surface">Admin Picks</h2>
+    </div>
+    <a href="/products/?category_id=all" class="btn-secondary !h-10 !px-5 !text-[11px]">
+      View All
+    </a>
+  </div>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for product in popular_products %}
+    <a href="/products/{{ product.slug }}" class="card !p-0 overflow-hidden group block">
+      <div class="relative aspect-[4/3] bg-surface-container-highest overflow-hidden">
+        {% if product.image %}
+        <img src="{{ product.image }}" alt="{{ product.name }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+        {% else %}
+        <div class="absolute inset-0 flex items-center justify-center">
+          <span class="material-symbols-outlined text-on-surface-variant/20 text-[48px]">image</span>
+        </div>
+        {% endif %}
+        <span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold uppercase tracking-widest">Popular</span>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-title-medium font-bold text-on-surface line-clamp-2">{{ product.name }}</p>
+        <div class="flex items-end justify-between gap-3 border-t border-outline-variant/10 pt-3">
+          <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">{{ product.category_id|replace('-', ' ')|title }}</p>
+          {% if product.price %}
+          <p class="text-title-medium font-black text-primary whitespace-nowrap">{{ product.currency }} {{ "{:,.0f}".format(product.price) }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="border-t border-outline-variant/20 py-stack-md">
   <div class="grid grid-cols-3 gap-8 text-center">
     {% for stat in [("50+", "Curated Vendors"), ("200+", "Unique Experiences"), ("4.9★", "Average Rating")] %}

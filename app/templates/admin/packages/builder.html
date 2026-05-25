@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Package Builder</p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">{{ package.name }}</h1>
+      <p class="text-body-sm text-on-surface-variant mt-1">{{ package.slug }}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="/admin/packages" class="btn-secondary !h-10 !px-5 !text-[11px]">Back</a>
+      <a href="/admin/packages/{{ package.slug }}/copywriting" class="btn-secondary !h-10 !px-5 !text-[11px]">Copywriting</a>
+      <a href="/products?category_id={{ package.category_id or 'tour-package' }}" target="_blank" rel="noopener noreferrer" class="btn-secondary !h-10 !px-5 !text-[11px]">View</a>
+    </div>
+  </div>
+
+  <div id="builder-error" class="hidden rounded-lg border border-error/30 bg-error-container/30 p-4 text-body-sm text-on-error-container"></div>
+  <p id="builder-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
+
+  <div class="grid lg:grid-cols-3 gap-6 items-start">
+    <div class="lg:col-span-2 space-y-6">
+      <section class="card space-y-5">
+        <h2 class="text-title-medium font-bold text-on-surface">1. Basic Package</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="space-y-2"><span class="input-label">Name</span><input id="pkg-name" value="{{ package.name or '' }}" class="input-field w-full"></label>
+          <label class="space-y-2"><span class="input-label">Category</span><select id="pkg-category" class="input-field w-full">{% for category in categories %}<option value="{{ category.id }}" {{ 'selected' if package.category_id == category.id else '' }}>{{ category.label }}</option>{% endfor %}</select></label>
+          <label class="space-y-2"><span class="input-label">Package Area</span><select id="pkg-area" class="input-field w-full" required>{% for value, label in package_areas.items() %}<option value="{{ value }}" {{ 'selected' if (package.package_area or package.route_area or 'custom') == value else '' }}>{{ label }}</option>{% endfor %}</select></label>
+          <label class="space-y-2"><span class="input-label">Vendor Slug</span><input id="pkg-vendor" value="{{ package.vendor_slug or 'bro-dewata' }}" class="input-field w-full"></label>
+          <label class="space-y-2 sm:col-span-2"><span class="input-label">Cover URL</span><input id="pkg-cover" value="{{ package.cover_url or '' }}" class="input-field w-full"></label>
+        </div>
+        <label class="space-y-2 block"><span class="input-label">Short Description</span><textarea id="pkg-short" class="input-field w-full min-h-[110px] py-3">{{ package.short_description or '' }}</textarea></label>
+        <div class="flex flex-wrap gap-4">
+          <label class="flex items-center gap-3"><input id="pkg-popular" type="checkbox" class="w-4 h-4" {{ 'checked' if package.is_popular else '' }}><span class="text-label-md">Popular</span></label>
+          <label class="flex items-center gap-3"><input id="pkg-published" type="checkbox" class="w-4 h-4" {{ 'checked' if package.is_published else '' }}><span class="text-label-md">Published</span></label>
+        </div>
+        <button type="button" id="save-basic" class="btn-primary !h-11 !px-5">Save Basic Info</button>
+      </section>
+
+      <section class="card space-y-5">
+        <h2 class="text-title-medium font-bold text-on-surface">2. Select Unit / Transport</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+          <label class="space-y-2"><span class="input-label">Unit Product</span><select id="unit-slug" class="input-field w-full"><option value="">Select unit</option>{% for product in products %}<option value="{{ product.slug }}">{{ product.name }} - {{ product.category_id }}</option>{% endfor %}</select></label>
+          <label class="space-y-2"><span class="input-label">Duration</span><select id="duration-key" class="input-field w-full"><option value="price_6h">6 hours</option><option value="price_10h">10 hours</option><option value="price_12h">12 hours</option></select></label>
+          <label class="space-y-2"><span class="input-label">Capacity</span><input id="unit-capacity" type="number" min="1" class="input-field w-full"></label>
+          <label class="space-y-2"><span class="input-label">Overtime / Hour</span><input id="unit-overtime" type="number" min="0" class="input-field w-full"></label>
+          <label class="space-y-2"><span class="input-label">Grace Minutes</span><input id="unit-grace" type="number" min="0" value="30" class="input-field w-full"></label>
+          <label class="space-y-2"><span class="input-label">Rounding</span><select id="unit-rounding" class="input-field w-full"><option value="per_started_hour">Per Started Hour</option><option value="nearest_hour">Nearest Hour</option></select></label>
+        </div>
+        <div id="unit-summary" class="rounded-lg bg-surface-container p-4 text-body-sm text-on-surface-variant"></div>
+        <button type="button" id="save-unit" class="btn-primary !h-11 !px-5">Save Unit</button>
+      </section>
+
+      <section class="card space-y-5">
+        <h2 class="text-title-medium font-bold text-on-surface">3. Select Destinations</h2>
+        <input id="destination-search" class="input-field w-full" placeholder="Search destinations by name, slug, kabupaten, type">
+        <div id="destination-results" class="grid md:grid-cols-2 gap-3 max-h-[360px] overflow-auto"></div>
+        <div class="border-t border-outline-variant/20 pt-4">
+          <h3 class="text-title-small font-bold mb-3">Selected Destinations</h3>
+          <div id="selected-destinations" class="space-y-3"></div>
+        </div>
+        <button type="button" id="save-destinations" class="btn-primary !h-11 !px-5">Save Destinations</button>
+      </section>
+
+      <section class="card space-y-5">
+        <h2 class="text-title-medium font-bold text-on-surface">4. Route Validation with Mapbox</h2>
+        <div id="route-box" class="rounded-lg bg-surface-container p-4 text-body-sm"></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="check-route" class="btn-primary !h-11 !px-5">Check Route</button>
+          <button type="button" id="apply-order" class="btn-secondary !h-11 !px-5">Apply Suggested Order</button>
+          <button type="button" id="confirm-warning" class="btn-secondary !h-11 !px-5">I understand this route warning</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="lg:col-span-1 space-y-6">
+      <section class="card space-y-5 sticky top-24">
+        <h2 class="text-title-medium font-bold text-on-surface">5. Pricing Preview</h2>
+        <div id="pricing-preview" class="space-y-3 text-body-sm"></div>
+        <a href="/admin/packages/{{ package.slug }}/pricing-preview" class="btn-secondary w-full !h-11">Open Pricing Preview</a>
+      </section>
+      <section class="card space-y-4">
+        <h2 class="text-title-medium font-bold text-on-surface">6. Copywriting</h2>
+        <a href="/admin/packages/{{ package.slug }}/copywriting" class="btn-secondary w-full !h-11">Manage Copywriting</a>
+      </section>
+      <section class="card space-y-4">
+        <h2 class="text-title-medium font-bold text-on-surface">7. Publish</h2>
+        <p class="text-label-sm text-on-surface-variant">Publish requires route valid, unit selected, at least two destinations, and complete required ticket pricing.</p>
+        <button type="button" id="save-all" class="btn-primary w-full !h-12">Save Package</button>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let pkg = {{ package_json | safe }};
+const PRODUCTS = {{ products | tojson }};
+const PROPERTIES = {{ properties | tojson }};
+const SLUG = "{{ package.slug }}";
+let destinations = Array.isArray(pkg.destinations) ? [...pkg.destinations] : [];
+let suggestedOrder = (pkg.route && pkg.route.optimized_order) || [];
+const money = (v, c="IDR") => `${c} ${Number(v || 0).toLocaleString("en-US")}`;
+const esc = (v) => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+function showError(message){const el=document.getElementById("builder-error"); el.textContent=message; el.classList.remove("hidden");}
+function clearError(){const el=document.getElementById("builder-error"); el.textContent=""; el.classList.add("hidden");}
+function status(message){document.getElementById("builder-status").textContent=message;}
+async function api(path, options={}){clearError(); const res=await fetch(path, {headers: {"Content-Type":"application/json"}, ...options}); const text=await res.text(); let data={}; try{data=text?JSON.parse(text):{};}catch(e){data={detail:text};} if(!res.ok) throw new Error(data.detail || text || "Request failed"); return data;}
+function selectedProduct(){return PRODUCTS.find(p=>p.slug===document.getElementById("unit-slug").value);}
+function hydrate(){
+  if(pkg.unit){document.getElementById("unit-slug").value=pkg.unit.slug||""; document.getElementById("duration-key").value=pkg.unit.duration_key||"price_10h"; document.getElementById("unit-capacity").value=pkg.unit.capacity||""; const snap=pkg.unit.snapshot_pricing||{}; document.getElementById("unit-overtime").value=snap.overtime_per_hour||""; document.getElementById("unit-grace").value=snap.overtime_grace_minutes||30; document.getElementById("unit-rounding").value=snap.overtime_rounding||"per_started_hour";}
+  renderUnit(); renderDestinationResults(); renderSelectedDestinations(); renderRoute(); refreshPreview();
+}
+function renderUnit(){const p=selectedProduct(); const key=document.getElementById("duration-key").value; const box=document.getElementById("unit-summary"); if(!p){box.textContent="No unit selected."; return;} const price=(p.pricing||{})[key]; box.innerHTML=`<strong>${esc(p.name)}</strong><br>${esc(p.slug)} · ${esc(p.category_id)}<br>Capacity: ${esc(p.capacity || "-")} · ${key}: ${money(price, (p.pricing||{}).currency || "IDR")}`; if(!document.getElementById("unit-capacity").value && p.capacity) document.getElementById("unit-capacity").value=p.capacity; if(!document.getElementById("unit-overtime").value && p.overtime_per_hour) document.getElementById("unit-overtime").value=p.overtime_per_hour;}
+document.getElementById("unit-slug").addEventListener("change", renderUnit); document.getElementById("duration-key").addEventListener("change", renderUnit);
+function propertyMatches(p, q){q=q.toLowerCase(); return [p.name,p.slug,p.kabupaten,p.provinsi,p.tipe_produk].some(v=>String(v||"").toLowerCase().includes(q));}
+function renderDestinationResults(){const q=document.getElementById("destination-search").value; const c=document.getElementById("destination-results"); c.innerHTML=""; PROPERTIES.filter(p=>!q||propertyMatches(p,q)).slice(0,80).forEach(p=>{const picked=destinations.some(d=>d.slug===p.slug); const row=document.createElement("div"); row.className="rounded-lg border border-outline-variant/30 bg-surface-container-low p-3 space-y-2"; row.innerHTML=`<div><p class="font-bold text-on-surface">${esc(p.name)}</p><p class="text-label-xs text-on-surface-variant break-all">${esc(p.slug)} · ${esc(p.kabupaten||"Bali")} · ${p.coordinates?.length===2?"Coordinates OK":"No coordinates"}</p><p class="text-label-xs ${p.has_ticket_pricing?"text-emerald-400":"text-error"}">${p.has_ticket_pricing?"Entrance pricing available":"Entrance pricing missing"} · ${p.image_count} images</p></div><button type="button" data-add="${esc(p.slug)}" class="btn-secondary !h-9 !px-3 !text-[10px]" ${picked?"disabled":""}>${picked?"Added":"Add Destination"}</button>`; c.appendChild(row);});}
+document.getElementById("destination-search").addEventListener("input", renderDestinationResults);
+document.getElementById("destination-results").addEventListener("click", e=>{const b=e.target.closest("[data-add]"); if(!b)return; const p=PROPERTIES.find(x=>x.slug===b.dataset.add); if(!p)return; destinations.push({source:"properties", id:p.id, slug:p.slug, name:p.name, coordinates:p.coordinates, ticket_required:true, sort_order:destinations.length+1}); renderDestinationResults(); renderSelectedDestinations();});
+function renderSelectedDestinations(){const c=document.getElementById("selected-destinations"); c.innerHTML=""; if(!destinations.length){c.innerHTML='<div class="rounded-lg bg-surface-container p-4 text-label-sm text-on-surface-variant">No destinations selected.</div>'; return;} destinations.sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).forEach((d,i)=>{d.sort_order=i+1; const row=document.createElement("div"); row.className="rounded-lg border border-outline-variant/30 bg-surface-container-low p-3"; row.innerHTML=`<div class="flex items-start justify-between gap-3"><div><p class="font-bold text-on-surface">${i+1}. ${esc(d.name)}</p><p class="text-label-xs text-on-surface-variant break-all">${esc(d.slug)} · ${d.coordinates?.length===2?"Coordinates OK":"No coordinates"}</p></div><label class="text-label-xs flex items-center gap-2"><input type="checkbox" data-ticket="${i}" ${d.ticket_required!==false?"checked":""}> Ticket</label></div><div class="flex flex-wrap gap-2 mt-3"><button data-up="${i}" class="btn-secondary !h-8 !px-3 !text-[10px]">Up</button><button data-down="${i}" class="btn-secondary !h-8 !px-3 !text-[10px]">Down</button><button data-remove="${i}" class="btn-secondary !h-8 !px-3 !text-[10px]">Remove</button></div>`; c.appendChild(row);});}
+document.getElementById("selected-destinations").addEventListener("click", e=>{const up=e.target.closest("[data-up]"), down=e.target.closest("[data-down]"), remove=e.target.closest("[data-remove]"); if(remove){destinations.splice(Number(remove.dataset.remove),1);} if(up){const i=Number(up.dataset.up); if(i>0)[destinations[i-1],destinations[i]]=[destinations[i],destinations[i-1]];} if(down){const i=Number(down.dataset.down); if(i<destinations.length-1)[destinations[i+1],destinations[i]]=[destinations[i],destinations[i+1]];} renderSelectedDestinations();});
+document.getElementById("selected-destinations").addEventListener("change", e=>{const t=e.target.closest("[data-ticket]"); if(t) destinations[Number(t.dataset.ticket)].ticket_required=t.checked;});
+async function savePayload(extra={}){const payload={...extra}; const data=await api(`/api/admin/packages/${SLUG}`, {method:"PATCH", body:JSON.stringify(payload)}); pkg=data; return data;}
+document.getElementById("save-basic").addEventListener("click", async()=>{try{status("Saving basic info..."); await savePayload({name:document.getElementById("pkg-name").value, category_id:document.getElementById("pkg-category").value, package_area:document.getElementById("pkg-area").value, vendor_slug:document.getElementById("pkg-vendor").value, cover_url:document.getElementById("pkg-cover").value, short_description:document.getElementById("pkg-short").value, is_popular:document.getElementById("pkg-popular").checked, is_published:document.getElementById("pkg-published").checked}); status("Basic info saved."); refreshPreview();}catch(e){showError(e.message); status("");}});
+document.getElementById("save-unit").addEventListener("click", async()=>{try{status("Saving unit..."); await savePayload({unit:{slug:document.getElementById("unit-slug").value, duration_key:document.getElementById("duration-key").value, capacity:document.getElementById("unit-capacity").value, overtime_per_hour:document.getElementById("unit-overtime").value, overtime_grace_minutes:document.getElementById("unit-grace").value, overtime_rounding:document.getElementById("unit-rounding").value}}); status("Unit saved."); refreshPreview();}catch(e){showError(e.message); status("");}});
+document.getElementById("save-destinations").addEventListener("click", async()=>{try{status("Saving destinations..."); await savePayload({destinations}); status("Destinations saved."); refreshPreview();}catch(e){showError(e.message); status("");}});
+function renderRoute(){const r=pkg.route||{}; const b=r.business_validation||{}; const box=document.getElementById("route-box"); suggestedOrder=r.optimized_order||[]; const color=r.status==="blocked"?"text-error":r.status==="warning"?"text-primary":"text-emerald-400"; box.innerHTML=`<div class="space-y-4"><div><p class="text-label-xs uppercase tracking-widest text-on-surface-variant">Mapbox technical result</p><p>Distance: <strong>${esc(r.estimated_distance_km||"-")} km</strong> · Driving: <strong>${esc(r.estimated_duration_minutes||"-")} minutes</strong></p>${suggestedOrder.length?`<p class="mt-2 text-label-sm">Suggested order: ${suggestedOrder.map(esc).join(" → ")}</p>`:""}</div><div><p class="text-label-xs uppercase tracking-widest text-on-surface-variant">Business validation result</p><p class="${color}">Status: <strong>${esc(r.status||"unchecked")}</strong></p><div class="grid sm:grid-cols-2 gap-2 mt-2 text-label-sm text-on-surface-variant"><p>Area: ${esc(b.package_area||"-")}</p><p>Area match: ${esc(b.area_match_score ?? "-")}</p><p>Activity: ${esc(b.estimated_activity_minutes ?? "-")} min</p><p>Buffer: ${esc(b.estimated_buffer_minutes ?? "-")} min</p><p>Total trip: ${esc(b.estimated_total_trip_minutes ?? "-")} min</p><p>Included: ${esc(b.included_duration_minutes ?? "-")} min</p><p>Driving ratio: ${b.driving_ratio != null ? Math.round(Number(b.driving_ratio)*100)+"%" : "-"}</p><p>Duplicate coords: ${b.duplicate_coordinates_found ? "Yes" : "No"}</p></div>${(r.warning_messages||[]).map(m=>`<p class="${color} mt-2">${esc(m)}</p>`).join("")}${(r.blocked_reasons||[]).length?`<p class="text-error mt-2">Publish disabled until blocked reasons are fixed.</p>`:""}${r.status==="warning" && !r.warning_acknowledged?`<p class="text-primary mt-2">Warning must be acknowledged before publish.</p>`:""}</div></div>`;}
+document.getElementById("check-route").addEventListener("click", async()=>{try{status("Checking route with Mapbox..."); const route=await api(`/api/admin/packages/${SLUG}/check-route`, {method:"POST", body:JSON.stringify({duration_key:document.getElementById("duration-key").value, destinations})}); pkg.route=route; pkg.is_route_valid=route.status==="good"; renderRoute(); status(route.status==="blocked"?"Route blocked. Package cannot be published.":"Route check completed.");}catch(e){showError(e.message); status("");}});
+document.getElementById("apply-order").addEventListener("click", ()=>{if(!suggestedOrder.length)return; destinations.sort((a,b)=>suggestedOrder.indexOf(a.slug)-suggestedOrder.indexOf(b.slug)); renderSelectedDestinations(); status("Suggested order applied. Save destinations to persist it.");});
+document.getElementById("confirm-warning").addEventListener("click", async()=>{try{if((pkg.route||{}).status!=="warning") return; pkg=await api(`/api/admin/packages/${SLUG}`, {method:"PATCH", body:JSON.stringify({is_route_valid:true})}); status("Route warning confirmed."); renderRoute();}catch(e){showError(e.message);}});
+async function refreshPreview(){try{const p=await api(`/api/admin/packages/${SLUG}/pricing-preview`); const c=p.currency||"IDR"; document.getElementById("pricing-preview").innerHTML=`<p>Unit price: <strong>${money(p.unit_price,c)}</strong></p><p>Adult ticket / person: <strong>${money(p.adult_ticket_total_per_person,c)}</strong></p><p>Child ticket / person: <strong>${money(p.child_ticket_total_per_person,c)}</strong></p><p>2 adults: <strong>${money(p.estimated_total_2_adults,c)}</strong></p>${p.estimated_total_2_adults_1_child?`<p>2 adults + 1 child: <strong>${money(p.estimated_total_2_adults_1_child,c)}</strong></p>`:""}${(p.missing_ticket_pricing||[]).map(m=>`<p class="text-error">Ticket pricing missing for ${esc(m)}.</p>`).join("")}<p class="text-label-xs text-on-surface-variant">Overtime is not included in initial package price.</p>`;}catch(e){document.getElementById("pricing-preview").textContent=e.message;}}
+document.getElementById("save-all").addEventListener("click", async()=>{try{status("Saving package..."); await savePayload({name:document.getElementById("pkg-name").value, category_id:document.getElementById("pkg-category").value, package_area:document.getElementById("pkg-area").value, vendor_slug:document.getElementById("pkg-vendor").value, cover_url:document.getElementById("pkg-cover").value, short_description:document.getElementById("pkg-short").value, is_popular:document.getElementById("pkg-popular").checked, is_published:document.getElementById("pkg-published").checked, destinations}); status("Package saved."); refreshPreview();}catch(e){showError(e.message); status("");}});
+hydrate();
+</script>
+{% endblock %}

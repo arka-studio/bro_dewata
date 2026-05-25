@@ -36,70 +36,94 @@
                 {% set cat_id = cat.id or cat.id_slug %}
                 <a href="/products/?category_id={{ cat_id }}" 
                    class="px-5 py-2.5 rounded-lg text-label-md whitespace-nowrap transition-all {{ 'bg-primary text-on-primary shadow-lg shadow-primary/20' if active_category == cat_id else 'bg-surface hover:bg-surface-container border border-outline-variant/30' }}">
-                    {{ cat.label }}
+                    {{ cat.display_label or cat.label or cat_id|replace('_', ' ')|replace('-', ' ')|title }}
                 </a>
                 {% endfor %}
             </div>
         </div>
-        <p class="text-label-sm text-on-surface-variant">{{ products|length }} experiences found</p>
+        <p class="text-label-sm text-on-surface-variant">{{ pagination.total_items }} experiences found</p>
     </div>
 
     <!-- Products Grid -->
     {% if products %}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div id="products-grid"
+         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch auto-rows-fr"
+         data-category="{{ active_category }}"
+         data-page="{{ pagination.page }}"
+         data-per-page="{{ pagination.per_page }}"
+         data-total-items="{{ pagination.total_items }}"
+         data-total-pages="{{ pagination.total_pages }}"
+         data-shown-items="{{ products|length }}">
         {% for product in products %}
-        <div class="group card !p-0 overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+        <div class="group card !p-0 overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 h-full min-h-[390px] flex flex-col">
             <!-- Image Container -->
-            <div class="relative aspect-[4/3] bg-surface-container-highest overflow-hidden">
-                {% set display_img = product.cover_url or (product.transport.exterior_photo_url if product.transport else None) or (product.tier.cover_url if product.tier else None) or (product.category.cover_url if product.category else None) %}
-                {% if display_img %}
-                    <img src="/{{ display_img }}" alt="{{ product.name }}" 
-                         class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
-                {% else %}
-                    <div class="w-full h-full flex items-center justify-center">
-                        <span class="material-symbols-outlined text-on-surface-variant/20 text-[48px]">image</span>
-                    </div>
+            {% set image_url = product.display_image or (product.images[0] if product.images else None) or product.image_url or product.image or product.thumbnail %}
+            <div class="relative w-full aspect-[4/3] bg-surface-container-highest overflow-hidden shrink-0" style="aspect-ratio: 4 / 3;">
+                <div class="absolute inset-0 w-full h-full flex items-center justify-center bg-surface-container-highest">
+                    <span class="material-symbols-outlined text-on-surface-variant/20 text-[48px]">image</span>
+                </div>
+                {% if image_url %}
+                    <img src="{{ image_url }}" alt="{{ product.display_name }}" 
+                         class="absolute inset-0 z-10 block w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-700"
+                         onerror="this.remove();">
                 {% endif %}
                 
                 <!-- Category Badge -->
-                <div class="absolute top-4 left-4">
+                <div class="absolute top-4 left-4 z-20">
                     <span class="px-3 py-1 rounded-full bg-surface/90 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-on-surface shadow-sm">
-                        {{ product.category_id|replace('-', ' ')|title }}
+                        {{ product.display_category }}
                     </span>
                 </div>
+                {% if product.display_popular %}
+                <div class="absolute top-4 right-4 z-20">
+                    <span class="px-3 py-1 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold uppercase tracking-widest shadow-sm">
+                        Popular
+                    </span>
+                </div>
+                {% endif %}
 
                 <!-- Rating -->
-                <div class="absolute bottom-4 left-4">
+                {% if product.display_rating is not none %}
+                <div class="absolute bottom-4 left-4 z-20">
                     <div class="px-2 py-1 rounded-lg bg-surface/90 backdrop-blur-md flex items-center gap-1 shadow-sm">
                         <span class="material-symbols-outlined text-primary text-[14px] fill-1">star</span>
-                        <span class="text-label-small font-bold text-on-surface">{{ product.rating|default(5.0) }}</span>
+                        <span class="text-label-small font-bold text-on-surface">{{ product.display_rating|default(5.0) }}</span>
                     </div>
                 </div>
+                {% endif %}
             </div>
 
             <!-- Content -->
-            <div class="p-5 space-y-4">
-                <div class="space-y-1">
+            <div class="p-5 flex flex-1 flex-col gap-4 min-h-0">
+                <div class="space-y-1 min-h-[76px]">
                     <div class="flex items-start justify-between gap-2">
-                        <h3 class="text-title-medium text-on-surface font-bold leading-tight line-clamp-1">{{ product.name }}</h3>
+                        <h3 class="text-title-medium text-on-surface font-bold leading-tight line-clamp-2">{{ product.display_name }}</h3>
                     </div>
                     <div class="flex items-center gap-1.5 text-on-surface-variant">
                         <span class="material-symbols-outlined text-[14px]">location_on</span>
-                        <span class="text-label-small">Bali</span>
+                        <span class="text-label-small line-clamp-1">{{ product.display_location }}</span>
                     </div>
                 </div>
 
-                <div class="pt-2 border-t border-outline-variant/10 flex items-end justify-between">
-                    <div class="space-y-0.5">
-                        <p class="text-[10px] text-on-surface-variant uppercase tracking-widest">Mulai Dari</p>
+                <div class="pt-3 border-t border-outline-variant/10 flex items-end justify-between gap-3 mt-auto min-h-[64px]">
+                    <div class="space-y-0.5 min-w-0">
+                        <p class="text-[10px] text-on-surface-variant uppercase tracking-widest">{{ product.display_price_caption }}</p>
                         <div class="flex items-baseline gap-1">
-                            <span class="text-label-small text-on-surface-variant">{{ product.pricing.currency|default('IDR') }}</span>
-                            <span class="text-title-large font-black text-primary">{{ "{:,.0f}".format(product.pricing.min_charge or product.pricing.base_price) if product.pricing else "0" }}</span>
+                            {% if product.display_price %}
+                            <span class="text-label-small text-on-surface-variant">{{ product.display_currency|default('IDR') }}</span>
+                            <span class="text-title-large font-black text-primary">{{ "{:,.0f}".format(product.display_price) }}</span>
+                            {% else %}
+                            <span class="text-title-medium font-bold text-primary line-clamp-1">{{ product.display_category }}</span>
+                            {% endif %}
                         </div>
                     </div>
                     
-                    <a href="/products/{{ product.slug }}" 
-                       class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-all">
+                    <a href="{{ product.admin_edit_href }}" 
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       onclick="event.stopPropagation();"
+                       title="Edit in admin"
+                       class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-all shrink-0">
                         <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
                     </a>
                 </div>
@@ -107,6 +131,57 @@
         </div>
         {% endfor %}
     </div>
+    {% if pagination.total_pages > 1 %}
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+        <p class="text-label-sm text-on-surface-variant">
+            Page {{ pagination.page }} of {{ pagination.total_pages }}
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            {% if pagination.has_prev %}
+            <a href="/products/?category_id={{ active_category }}&page={{ pagination.prev_page }}"
+               class="w-10 h-10 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant/30 hover:bg-surface-container-highest transition-colors flex items-center justify-center"
+               aria-label="Previous page">
+                <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+            </a>
+            {% else %}
+            <span class="w-10 h-10 rounded-lg bg-surface-container-low text-on-surface-variant/30 border border-outline-variant/20 flex items-center justify-center"
+                  aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+            </span>
+            {% endif %}
+
+            {% for item in pagination.page_items %}
+                {% if item == "..." %}
+                <span class="min-w-10 h-10 px-3 rounded-lg text-on-surface-variant/70 text-label-md flex items-center justify-center"
+                      aria-hidden="true">...</span>
+                {% elif item == pagination.page %}
+                <span class="min-w-10 h-10 px-3 rounded-lg bg-primary text-on-primary text-label-md shadow-lg shadow-primary/20 flex items-center justify-center"
+                      aria-current="page">
+                    {{ item }}
+                </span>
+                {% else %}
+                <a href="/products/?category_id={{ active_category }}&page={{ item }}"
+                   class="min-w-10 h-10 px-3 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant/30 hover:bg-surface-container-highest transition-colors text-label-md flex items-center justify-center">
+                    {{ item }}
+                </a>
+                {% endif %}
+            {% endfor %}
+
+            {% if pagination.has_next %}
+            <a href="/products/?category_id={{ active_category }}&page={{ pagination.next_page }}"
+               class="w-10 h-10 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant/30 hover:bg-surface-container-highest transition-colors flex items-center justify-center"
+               aria-label="Next page">
+                <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </a>
+            {% else %}
+            <span class="w-10 h-10 rounded-lg bg-surface-container-low text-on-surface-variant/30 border border-outline-variant/20 flex items-center justify-center"
+                  aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
     {% else %}
     <div class="py-20 text-center space-y-4">
         <div class="w-20 h-20 bg-surface-container rounded-full flex items-center justify-center mx-auto">
@@ -119,5 +194,15 @@
     </div>
     {% endif %}
 
+<script>
+    console.debug("Bro Dewata products grid", {
+        category: "{{ active_category }}",
+        page: {{ pagination.page }},
+        perPage: {{ pagination.per_page }},
+        totalItems: {{ pagination.total_items }},
+        totalPages: {{ pagination.total_pages }},
+        shownItems: {{ products|length }}
+    });
+</script>
 </div>
 {% endblock %}

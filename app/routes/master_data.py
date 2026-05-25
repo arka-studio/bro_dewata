@@ -6,7 +6,7 @@ All data is stored in and served from MongoDB collections.
 Collections auto-seed with default values on first access if empty.
 """
 
-from fastapi import APIRouter, HTTPException, status, Request, Form, UploadFile, File
+from fastapi import APIRouter, HTTPException, status, Request, Form, UploadFile, File, Query
 from app.core import image_engine
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -18,11 +18,11 @@ templates = Jinja2Templates(directory="app/templates")
 # ── Default seed data ─────────────────────────────────────────────────────────
 
 _DEFAULT_CATEGORIES = [
-    {"id": "water-sports",    "label": "Water Sports",         "is_active": True},
-    {"id": "cultural-tour",   "label": "Cultural Tour",        "is_active": True},
-    {"id": "eco-trekking",    "label": "Eco Trekking",         "is_active": True},
-    {"id": "culinary",        "label": "Culinary Experience",  "is_active": True},
-    {"id": "wellness",        "label": "Wellness & Spa",       "is_active": True},
+    {"id": "water-sports",    "label": "Water Sports",         "is_active": True, "is_popular": False},
+    {"id": "cultural-tour",   "label": "Cultural Tour",        "is_active": True, "is_popular": False},
+    {"id": "eco-trekking",    "label": "Eco Trekking",         "is_active": True, "is_popular": False},
+    {"id": "culinary",        "label": "Culinary Experience",  "is_active": True, "is_popular": False},
+    {"id": "wellness",        "label": "Wellness & Spa",       "is_active": True, "is_popular": False},
 ]
 
 _DEFAULT_REGIONS = [
@@ -58,16 +58,27 @@ def _strip_mongo_id(doc: dict) -> dict:
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.get("/categories", response_class=HTMLResponse, summary="List activity categories")
-async def list_categories(request: Request):
+async def list_categories(request: Request, popular: str = Query("all")):
     """Return all active activity categories from MongoDB."""
     await _seed_if_empty("master_categories", _DEFAULT_CATEGORIES)
     col = get_collection("master_categories")
-    docs = await col.find().to_list(length=200)
-    categories = [_strip_mongo_id(d) for d in docs]
+    query = {}
+    if popular == "popular":
+        query["is_popular"] = True
+    elif popular == "not_popular":
+        query["is_popular"] = {"$ne": True}
+    elif popular != "all":
+        raise HTTPException(status_code=400, detail="Invalid popular filter.")
+    docs = await col.find(query).to_list(length=200)
+    categories = []
+    for d in docs:
+        d["is_popular"] = d.get("is_popular") is True
+        categories.append(_strip_mongo_id(d))
     
     return templates.TemplateResponse("admin/master_data/categories.html", {
         "request": request,
         "categories": categories,
+        "current_popular": popular,
         "title": "Manage Categories — Bro Dewata"
     })
 
@@ -88,6 +99,7 @@ async def edit_category_form(request: Request, category_id: str):
     category = await col.find_one({"id": category_id})
     if not category:
         raise HTTPException(status_code=404, detail="Category not found.")
+    category["is_popular"] = category.get("is_popular") is True
         
     return templates.TemplateResponse("admin/master_data/partials/category_form_modal.html", {
         "request": request,
@@ -100,14 +112,16 @@ async def update_category(
     request: Request,
     category_id: str,
     label: str = Form(...),
-    description: str = Form(None)
+    description: str = Form(None),
+    is_popular: bool = Form(False)
 ):
     """Update an existing category in MongoDB."""
     col = get_collection("master_categories")
     
     update_data = {
         "label": label,
-        "description": description
+        "description": description,
+        "is_popular": bool(is_popular)
     }
     
     await col.update_one({"id": category_id}, {"$set": update_data})
@@ -122,7 +136,8 @@ async def create_category(
     request: Request,
     id: str = Form(...),
     label: str = Form(...),
-    description: str = Form(None)
+    description: str = Form(None),
+    is_popular: bool = Form(False)
 ):
     """Register a new category in MongoDB."""
     col = get_collection("master_categories")
@@ -136,7 +151,8 @@ async def create_category(
         "id": id,
         "label": label,
         "description": description,
-        "is_active": True
+        "is_active": True,
+        "is_popular": bool(is_popular)
     }
     
     await col.insert_one(new_cat)
@@ -155,6 +171,7 @@ async def get_category(category_id: str):
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail=f"Category '{category_id}' not found.")
+    doc["is_popular"] = doc.get("is_popular") is True
     return _strip_mongo_id(doc)
 
 

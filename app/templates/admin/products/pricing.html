@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+        <div>
+            <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Editor</p>
+            <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">Product Pricing</h1>
+            <p class="text-body-sm text-on-surface-variant mt-1">{{ product.name }} / {{ product.slug }}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="/admin/products/{{ product.slug }}/edit" class="btn-secondary !h-10 !px-5 !text-[11px]">
+                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+                Back to Edit Product
+            </a>
+            <a href="/products/{{ product.slug }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn-secondary !h-10 !px-5 !text-[11px]">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                View Listing
+            </a>
+        </div>
+    </div>
+
+    <form id="pricing-form" class="grid lg:grid-cols-3 gap-6 items-start">
+        <section class="lg:col-span-2 card space-y-6">
+            <h2 class="text-title-medium font-bold text-on-surface">Pricing Fields</h2>
+            <div class="grid sm:grid-cols-2 gap-5">
+                <label class="space-y-2">
+                    <span class="input-label">Currency</span>
+                    <select name="currency" class="input-field w-full">
+                        {% for currency in ["IDR", "USD"] %}
+                        <option value="{{ currency }}" {{ 'selected' if pricing.get('currency', 'IDR') == currency else '' }}>{{ currency }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="space-y-2">
+                    <span class="input-label">Base Price</span>
+                    <input type="number" name="base_price" value="{{ pricing.get('base_price', 0) }}" class="input-field w-full" min="0" step="1">
+                </label>
+                <label class="space-y-2">
+                    <span class="input-label">Discount %</span>
+                    <input type="number" name="discount_pct" value="{{ pricing.get('discount_pct', 0) }}" class="input-field w-full" min="0" max="100" step="0.01">
+                </label>
+                <label class="space-y-2">
+                    <span class="input-label">Price per KM</span>
+                    <input type="number" name="price_per_km" value="{{ pricing.get('price_per_km') or '' }}" class="input-field w-full" min="0" step="1">
+                </label>
+                <label class="space-y-2">
+                    <span class="input-label">Min Charge</span>
+                    <input type="number" name="min_charge" value="{{ pricing.get('min_charge') or '' }}" class="input-field w-full" min="0" step="1">
+                </label>
+                <label class="space-y-2">
+                    <span class="input-label">6 Hours Price</span>
+                    <input type="number" name="price_6h" value="{{ pricing.get('price_6h') or '' }}" class="input-field w-full" min="0" step="1">
+                </label>
+                <label class="space-y-2">
+                    <span class="input-label">10 Hours Price</span>
+                    <input type="number" name="price_10h" value="{{ pricing.get('price_10h') or '' }}" class="input-field w-full" min="0" step="1">
+                </label>
+                <label class="space-y-2">
+                    <span class="input-label">12 Hours Price</span>
+                    <input type="number" name="price_12h" value="{{ pricing.get('price_12h') or '' }}" class="input-field w-full" min="0" step="1">
+                </label>
+            </div>
+        </section>
+
+        <aside class="lg:col-span-1 space-y-6">
+            <section class="card space-y-5 sticky top-24">
+                <h2 class="text-title-medium font-bold text-on-surface">Preview</h2>
+                <div class="space-y-3">
+                    {% for preview in [
+                        ("Starting Price", "preview-starting"),
+                        ("6 Hours", "preview-6h"),
+                        ("10 Hours", "preview-10h"),
+                        ("12 Hours", "preview-12h")
+                    ] %}
+                    <div class="rounded-lg bg-surface-container p-4">
+                        <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">{{ preview[0] }}</p>
+                        <p id="{{ preview[1] }}" class="text-title-large font-black text-primary mt-1">-</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn-primary w-full !h-12">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    Save Pricing
+                </button>
+                <p id="pricing-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
+            </section>
+        </aside>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SLUG = "{{ product.slug }}";
+const form = document.getElementById("pricing-form");
+
+function fieldValue(name) {
+    const value = form.elements[name].value;
+    return value === "" ? null : Number(value);
+}
+
+function formatMoney(value) {
+    const currency = form.elements.currency.value || "IDR";
+    if (value === null || Number.isNaN(value)) return "-";
+    return `${currency} ${Number(value).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+}
+
+function updatePreview() {
+    const minCharge = fieldValue("min_charge");
+    const basePrice = fieldValue("base_price");
+    document.getElementById("preview-starting").textContent = formatMoney(minCharge ?? basePrice);
+    document.getElementById("preview-6h").textContent = formatMoney(fieldValue("price_6h"));
+    document.getElementById("preview-10h").textContent = formatMoney(fieldValue("price_10h"));
+    document.getElementById("preview-12h").textContent = formatMoney(fieldValue("price_12h"));
+}
+
+form.querySelectorAll("input, select").forEach((input) => {
+    input.addEventListener("input", updatePreview);
+    input.addEventListener("change", updatePreview);
+});
+updatePreview();
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("pricing-status");
+    status.textContent = "Saving pricing...";
+
+    const payload = {
+        pricing: {
+            currency: form.elements.currency.value,
+            base_price: fieldValue("base_price") ?? 0,
+            discount_pct: fieldValue("discount_pct") ?? 0,
+            price_per_km: fieldValue("price_per_km"),
+            min_charge: fieldValue("min_charge"),
+            price_6h: fieldValue("price_6h"),
+            price_10h: fieldValue("price_10h"),
+            price_12h: fieldValue("price_12h")
+        }
+    };
+
+    try {
+        const response = await fetch(`/api/admin/products/${SLUG}/pricing`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error(await response.text());
+        status.textContent = "Pricing saved.";
+    } catch (error) {
+        status.textContent = "Save failed.";
+        console.error(error);
+    }
+});
+</script>
+{% endblock %}

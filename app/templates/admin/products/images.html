@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Editor</p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">{{ "Product Images" if source == "products" else "Property Images" }}</h1>
+      <p class="text-body-sm text-on-surface-variant mt-1">{{ item.name if source == "products" else item.nama_tempat }} / {{ item.slug }}</p>
+    </div>
+    <a href="{{ '/admin/products/' + item.slug + '/edit' if source == 'products' else '/admin/properties/' + item.slug + '/edit' }}" class="btn-secondary !h-10 !px-5 !text-[11px]">Back to Edit</a>
+  </div>
+
+  <section class="card space-y-5">
+    {% if source == "products" %}
+    <div class="grid md:grid-cols-3 gap-5">
+      {% set exterior = item.transport.exterior_photo_url if item.transport else '' %}
+      {% set interior = item.transport.interior_photo_url if item.transport else '' %}
+      {% for photo in [("cover_url", "Cover URL", item.cover_url or ""), ("transport.exterior_photo_url", "Exterior Photo URL", exterior), ("transport.interior_photo_url", "Interior Photo URL", interior)] %}
+      <div class="space-y-3">
+        <label class="input-label">{{ photo[1] }}</label>
+        <div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container-highest" style="aspect-ratio: 4 / 3;">
+          <div class="absolute inset-0 flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant/20 text-[40px]">image</span></div>
+          <img data-preview="{{ photo[0] }}" src="{{ photo[2] if photo[2].startswith('http') or photo[2].startswith('/') else '/' + photo[2] }}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.style.display='none';">
+        </div>
+        <input name="{{ photo[0] }}" value="{{ photo[2] }}" class="input-field w-full">
+        <div class="flex gap-2">
+          <button type="button" data-clear="{{ photo[0] }}" class="btn-secondary !h-10 !px-3">Remove</button>
+          {% if photo[0] != "cover_url" %}
+          <button type="button" data-set-cover="{{ photo[0] }}" class="btn-secondary !h-10 !px-3">Set Cover</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="flex gap-2">
+      <input id="new-image-url" placeholder="Add image URL" class="input-field w-full">
+      <button type="button" id="add-image-btn" class="btn-primary !h-14 !px-5">Add</button>
+    </div>
+    <div id="property-images" class="grid md:grid-cols-2 gap-4"></div>
+    {% endif %}
+
+    <div class="pt-4 border-t border-outline-variant/20">
+      <button id="save-images-btn" class="btn-primary !h-12 !px-6">Save Images</button>
+      <span id="image-status" class="ml-3 text-label-sm text-on-surface-variant"></span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SOURCE = "{{ source }}";
+const SLUG = "{{ item.slug }}";
+const ITEM = {{ item_json | safe }};
+let propertyImages = Array.isArray(ITEM.images) ? [...ITEM.images] : [];
+const apiUrl = SOURCE === "products" ? `/api/admin/products/${SLUG}/images` : `/api/admin/properties/${SLUG}/images`;
+function clean(v){return (v||"").trim();}
+function src(v){v=clean(v); return (!v || v.startsWith("http") || v.startsWith("/")) ? v : `/${v}`;}
+function escapeHtml(v){return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");}
+function refreshPreview(field){const input=document.querySelector(`[name="${field}"]`); const img=document.querySelector(`[data-preview="${field}"]`); if(!input||!img)return; img.style.display=clean(input.value)?"block":"none"; if(clean(input.value)) img.src=src(input.value);}
+document.querySelectorAll("[data-clear]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelector(`[name="${btn.dataset.clear}"]`).value=""; refreshPreview(btn.dataset.clear);}));
+document.querySelectorAll("[data-set-cover]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelector('[name="cover_url"]').value=document.querySelector(`[name="${btn.dataset.setCover}"]`).value; refreshPreview("cover_url");}));
+document.querySelectorAll("[data-preview]").forEach(img=>refreshPreview(img.dataset.preview));
+document.querySelectorAll("input[name]").forEach(input=>input.addEventListener("input",()=>refreshPreview(input.name)));
+function renderPropertyImages(){const c=document.getElementById("property-images"); if(!c)return; c.innerHTML=""; propertyImages.forEach((url,i)=>{const row=document.createElement("div"); row.className="rounded-lg border border-outline-variant/30 bg-surface-container-low overflow-hidden"; row.innerHTML=`<div class="relative w-full aspect-[4/3] bg-surface-container-highest overflow-hidden" style="aspect-ratio:4/3"><div class="absolute inset-0 flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant/20 text-[40px]">image</span></div><img src="${escapeHtml(src(url))}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.style.display='none';"></div><div class="p-3 space-y-3"><p class="text-label-xs text-on-surface-variant break-all">${escapeHtml(url)}</p><div class="flex flex-wrap gap-2"><button type="button" data-action="thumb" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">${i===0?"Thumbnail":"Set thumbnail"}</button><button type="button" data-action="up" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Up</button><button type="button" data-action="down" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Down</button><button type="button" data-action="remove" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Remove</button></div></div>`; c.appendChild(row);});}
+document.getElementById("add-image-btn")?.addEventListener("click",()=>{const input=document.getElementById("new-image-url"); const url=clean(input.value); if(url&&!propertyImages.includes(url)){propertyImages.push(url); input.value=""; renderPropertyImages();}});
+document.getElementById("property-images")?.addEventListener("click",(e)=>{const b=e.target.closest("button[data-action]"); if(!b)return; const i=Number(b.dataset.index); if(b.dataset.action==="remove")propertyImages.splice(i,1); if(b.dataset.action==="thumb"&&i>0){const [x]=propertyImages.splice(i,1); propertyImages.unshift(x);} if(b.dataset.action==="up"&&i>0)[propertyImages[i-1],propertyImages[i]]=[propertyImages[i],propertyImages[i-1]]; if(b.dataset.action==="down"&&i<propertyImages.length-1)[propertyImages[i+1],propertyImages[i]]=[propertyImages[i],propertyImages[i+1]]; renderPropertyImages();});
+renderPropertyImages();
+document.getElementById("save-images-btn").addEventListener("click",async()=>{const status=document.getElementById("image-status"); status.textContent="Saving..."; let payload; if(SOURCE==="products"){payload={cover_url:document.querySelector('[name="cover_url"]').value,transport:{exterior_photo_url:document.querySelector('[name="transport.exterior_photo_url"]').value,interior_photo_url:document.querySelector('[name="transport.interior_photo_url"]').value}};}else{payload={images:propertyImages};} const res=await fetch(apiUrl,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}); status.textContent=res.ok?"Images saved.":"Save failed.";});
+</script>
+{% endblock %}

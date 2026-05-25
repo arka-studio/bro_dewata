@@ -48,6 +48,14 @@
                     class="input-field w-full min-h-[100px] py-3">{{ category.description if category else '' }}</textarea>
         </div>
 
+        <label class="flex items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-low p-4">
+          <input type="checkbox" name="is_popular" class="w-4 h-4 mt-1" {{ 'checked' if category and category.is_popular else '' }}>
+          <span>
+            <span class="text-label-md text-on-surface block">Popular</span>
+            <span class="text-label-xs text-on-surface-variant">Show this category as a popular category on the public website.</span>
+          </span>
+        </label>
+
         <div class="pt-4 flex gap-3">
           <button type="button" onclick="document.getElementById('category-modal').remove()"
                   class="btn-secondary flex-1">Cancel</button>

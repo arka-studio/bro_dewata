@@ -169,7 +169,34 @@ async def admin_dashboard(
     )
 
 
+@router.get("/experiences", response_class=HTMLResponse, summary="Admin experiences chooser")
+async def admin_experiences(
+    request: Request,
+    admin: dict = Depends(require_admin),
+):
+    return templates.TemplateResponse(
+        "admin/experiences.html",
+        {
+            "request": request,
+            "title": "Experiences - Bro Dewata Admin",
+            "admin": admin,
+        },
+    )
+
+
 # ── GET /admin/logout ─────────────────────────────────────────────────────────
+
+@router.get("/categories", include_in_schema=False)
+async def admin_categories_redirect(request: Request):
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(url=f"/admin/master-data/categories{query}", status_code=302)
+
+
+@router.get("/categories/{path:path}", include_in_schema=False)
+async def admin_categories_nested_redirect(request: Request, path: str):
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(url=f"/admin/master-data/categories/{path}{query}", status_code=302)
+
 
 @router.get("/logout", summary="Admin logout")
 async def admin_logout():

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Editor</p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">Property Pricing</h1>
+      <p class="text-body-sm text-on-surface-variant mt-1">{{ item.nama_tempat }} / {{ item.slug }}</p>
+    </div>
+    <a href="/admin/properties/{{ item.slug }}/edit" class="btn-secondary !h-10 !px-5 !text-[11px]">Back to Edit</a>
+  </div>
+
+  <section class="card space-y-5">
+    <div id="options-error" class="hidden rounded-lg border border-error/30 bg-error-container/30 p-4 text-body-sm text-on-error-container">
+      Pricing options failed to load.
+    </div>
+    <div class="grid md:grid-cols-3 gap-3">
+      <input id="price-name" placeholder="Name" class="input-field w-full">
+      <input id="price-slug" placeholder="Slug" class="input-field w-full">
+      <input id="price-amount" type="number" placeholder="Amount" min="0" class="input-field w-full">
+      <select id="price-pricing-type" class="input-field w-full"></select>
+      <select id="price-pricing-model" class="input-field w-full"></select>
+      <select id="price-unit" class="input-field w-full"></select>
+      <select id="price-visitor-type" class="input-field w-full"></select>
+      <select id="price-age-group" class="input-field w-full"></select>
+      <select id="price-currency" class="input-field w-full"></select>
+      <input id="price-discount" type="number" placeholder="Discount amount" min="0" class="input-field w-full">
+      <input id="price-min-pax" type="number" placeholder="Min pax" min="1" value="1" class="input-field w-full">
+      <input id="price-max-pax" type="number" placeholder="Max pax" min="1" class="input-field w-full">
+      <input id="price-sort-order" type="number" placeholder="Sort order" value="1" class="input-field w-full">
+      <label class="flex items-center gap-2 text-label-sm text-on-surface">
+        <input id="price-is-active" type="checkbox" checked> Active
+      </label>
+      <button id="add-pricing-btn" class="btn-primary !h-14 !px-5" type="button">Add Pricing</button>
+    </div>
+    <p class="text-label-xs text-on-surface-variant">Stored value follows the selected option value, for example <code>entrance_ticket</code>.</p>
+    <div id="pricing-form-error" class="hidden rounded-lg border border-error/30 bg-error-container/30 p-4 text-body-sm text-on-error-container"></div>
+    <div id="pricing-list" class="space-y-3"></div>
+    <p id="pricing-status" class="text-label-sm text-on-surface-variant"></p>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SLUG = "{{ item.slug }}";
+let pricing = {{ pricing_json | safe }};
+let options = {};
+const defaults = {
+  entrance_ticket: ["per_person", "per_person"],
+  activity: ["per_person", "per_person"],
+  tour_package: ["per_vehicle", "per_vehicle"],
+  transport: ["per_vehicle", "per_vehicle"],
+  parking: ["fixed", "per_car"],
+  guide: ["fixed", "per_day"],
+  addon: ["fixed", "per_package"],
+  meal: ["per_person", "per_person"]
+};
+const labels = {};
+function slugify(v){return (v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+function esc(v){return String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");}
+function value(id){return document.getElementById(id).value.trim();}
+function nullableNumber(id){const v=value(id); return v==="" ? null : Number(v);}
+function showError(message){const el=document.getElementById("pricing-form-error"); el.textContent=message; el.classList.remove("hidden"); document.getElementById("pricing-status").textContent="";}
+function clearError(){const el=document.getElementById("pricing-form-error"); el.textContent=""; el.classList.add("hidden");}
+function validatePayload(payload){
+  if(!payload.name) return "Name is required.";
+  if(!payload.slug) return "Slug is required.";
+  if(payload.amount === null || Number.isNaN(payload.amount) || payload.amount < 0) return "Amount must be a number greater than or equal to 0.";
+  if(!payload.currency) return "Currency is required.";
+  if(!payload.pricing_type) return "Pricing type is required.";
+  if(!payload.pricing_model) return "Pricing model is required.";
+  if(!payload.unit) return "Unit is required.";
+  if(!payload.visitor_type) return "Visitor type is required.";
+  if(!payload.age_group) return "Age group is required.";
+  if(payload.discount_amount !== null && (Number.isNaN(payload.discount_amount) || payload.discount_amount < 0)) return "Discount amount must be empty or greater than or equal to 0.";
+  if(payload.final_amount < 0) return "Final amount cannot be negative.";
+  if(Number.isNaN(payload.min_pax) || payload.min_pax < 1) return "Min pax must be at least 1.";
+  if(payload.max_pax !== null && (Number.isNaN(payload.max_pax) || payload.max_pax < payload.min_pax)) return "Max pax must be greater than or equal to min pax.";
+  if(Number.isNaN(payload.sort_order)) return "Sort order must be a number.";
+  return "";
+}
+function fillSelect(id, type, selected=""){const el=document.getElementById(id); el.innerHTML=""; (options[type]||[]).forEach(o=>{labels[`${type}:${o.value}`]=o.label; const opt=document.createElement("option"); opt.value=o.value; opt.textContent=o.label; if(o.value===selected) opt.selected=true; el.appendChild(opt);});}
+async function loadOptions(){try{const res=await fetch("/api/admin/pricing-options/grouped"); if(!res.ok) throw new Error(); options=await res.json(); ["pricing_type","pricing_model","unit","visitor_type","age_group","currency"].forEach(t=>(options[t]||[]).forEach(o=>labels[`${t}:${o.value}`]=o.label)); fillSelect("price-pricing-type","pricing_type","entrance_ticket"); fillSelect("price-pricing-model","pricing_model","per_person"); fillSelect("price-unit","unit","per_person"); fillSelect("price-visitor-type","visitor_type","all"); fillSelect("price-age-group","age_group","adult"); fillSelect("price-currency","currency","IDR");}catch(e){document.getElementById("options-error").classList.remove("hidden");}}
+function render(){const c=document.getElementById("pricing-list"); c.innerHTML=""; if(!pricing.length){c.innerHTML='<div class="rounded-lg bg-surface-container p-4 text-label-sm text-on-surface-variant">No pricing yet.</div>'; return;} pricing.forEach((p)=>{const valid = ["pricing_type","pricing_model","unit","visitor_type","age_group","currency"].every(t=>labels[`${t}:${p[t]}`]); const row=document.createElement("div"); row.className="rounded-lg border border-outline-variant/30 bg-surface-container-low p-4 space-y-3"; row.innerHTML=`<div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="text-title-medium font-bold text-on-surface">${esc(p.name)}</h3><p class="text-label-sm text-on-surface-variant">${esc(p.currency)} ${Number(p.final_amount ?? p.amount ?? 0).toLocaleString("en-US")} · ${esc(labels[`pricing_type:${p.pricing_type}`] || p.pricing_type)} · ${esc(labels[`unit:${p.unit}`] || p.unit)}</p>${valid?"":'<span class="inline-flex mt-2 rounded-full bg-error/10 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-error">Invalid option</span>'}</div><div class="flex gap-2"><label class="flex items-center gap-2 text-label-sm"><input data-id="${p._id}" data-field="is_active" type="checkbox" ${p.is_active!==false?"checked":""}> Active</label><button type="button" data-disable="${p._id}" class="btn-secondary !h-9 !px-3 !text-[10px]">Disable</button></div></div><div class="grid md:grid-cols-5 gap-2"><input data-id="${p._id}" data-field="name" value="${esc(p.name)}" class="input-field w-full md:col-span-2"><input data-id="${p._id}" data-field="amount" type="number" value="${p.amount||0}" class="input-field w-full"><input data-id="${p._id}" data-field="sort_order" type="number" value="${p.sort_order||0}" class="input-field w-full"><input data-id="${p._id}" data-field="slug" value="${esc(p.slug)}" class="input-field w-full"></div>`; c.appendChild(row);});}
+async function refresh(){const res=await fetch(`/api/admin/properties/${SLUG}/pricing`); const data=await res.json(); pricing=data.items||[]; render();}
+document.getElementById("price-name").addEventListener("input",(e)=>{const slug=document.getElementById("price-slug"); if(!slug.value) slug.value=slugify(e.target.value);});
+document.getElementById("price-pricing-type").addEventListener("change",(e)=>{const suggestion=defaults[e.target.value]; if(!suggestion)return; const model=document.getElementById("price-pricing-model"); const unit=document.getElementById("price-unit"); if(!model.dataset.touched){model.value=suggestion[0];} if(!unit.dataset.touched){unit.value=suggestion[1];}});
+document.getElementById("price-pricing-model").addEventListener("change",(e)=>e.target.dataset.touched="1");
+document.getElementById("price-unit").addEventListener("change",(e)=>e.target.dataset.touched="1");
+document.getElementById("add-pricing-btn").addEventListener("click", async () => {
+  console.log("Add pricing clicked");
+  clearError();
+  const button = document.getElementById("add-pricing-btn");
+  const amount = nullableNumber("price-amount");
+  const discountAmount = nullableNumber("price-discount");
+  const finalAmount = amount === null ? null : amount - (discountAmount || 0);
+  const payload = {
+    name: value("price-name"),
+    slug: value("price-slug"),
+    pricing_type: value("price-pricing-type"),
+    pricing_model: value("price-pricing-model"),
+    currency: value("price-currency"),
+    amount,
+    discount_amount: discountAmount,
+    final_amount: finalAmount,
+    unit: value("price-unit"),
+    visitor_type: value("price-visitor-type"),
+    age_group: value("price-age-group"),
+    min_pax: nullableNumber("price-min-pax"),
+    max_pax: nullableNumber("price-max-pax"),
+    includes: [],
+    excludes: [],
+    conditions: [],
+    is_active: document.getElementById("price-is-active").checked,
+    sort_order: nullableNumber("price-sort-order") ?? 1
+  };
+  console.log("Add pricing payload", payload);
+
+  const validationError = validatePayload(payload);
+  if (validationError) {
+    showError(validationError);
+    console.log("Add pricing validation error", validationError);
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Adding...";
+  document.getElementById("pricing-status").textContent = "Adding pricing...";
+  try {
+    const res = await fetch(`/api/admin/properties/${SLUG}/pricing`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) {}
+    console.log("Add pricing response", res.status, data || text);
+    if (!res.ok) {
+      const message = data?.detail || text || "Unknown error";
+      showError(`Failed to add pricing: ${message}`);
+      return;
+    }
+    document.getElementById("pricing-status").textContent = "Pricing added successfully.";
+    ["price-name","price-slug","price-amount","price-discount","price-max-pax"].forEach(id=>document.getElementById(id).value="");
+    document.getElementById("price-min-pax").value = "1";
+    document.getElementById("price-sort-order").value = "1";
+    await refresh();
+  } catch (error) {
+    console.log("Add pricing error", error);
+    showError(`Failed to add pricing: ${error.message}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Add Pricing";
+  }
+});
+document.getElementById("pricing-list").addEventListener("change",async(e)=>{const el=e.target.closest("[data-id]"); if(!el)return; const payload={}; payload[el.dataset.field]=el.type==="checkbox"?el.checked:el.value; const res=await fetch(`/api/admin/properties/${SLUG}/pricing/${el.dataset.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}); document.getElementById("pricing-status").textContent=res.ok?"Pricing saved.":await res.text(); await refresh();});
+document.getElementById("pricing-list").addEventListener("click",async(e)=>{const b=e.target.closest("[data-disable]"); if(!b)return; await fetch(`/api/admin/properties/${SLUG}/pricing/${b.dataset.disable}`,{method:"DELETE"}); await refresh();});
+loadOptions().then(render);
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Editor</p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">Property FAQ</h1>
+      <p class="text-body-sm text-on-surface-variant mt-1">{{ item.nama_tempat }} / {{ item.slug }}</p>
+    </div>
+    <a href="/admin/properties/{{ item.slug }}/edit" class="btn-secondary !h-10 !px-5 !text-[11px]">Back to Edit</a>
+  </div>
+
+  <section class="card space-y-5">
+    <div class="flex justify-between gap-3">
+      <h2 class="text-title-medium font-bold text-on-surface">FAQs</h2>
+      <button id="add-faq-btn" class="btn-primary !h-10 !px-4" type="button">Add FAQ</button>
+    </div>
+    <div id="faq-list" class="space-y-4"></div>
+    <div class="pt-4 border-t border-outline-variant/20">
+      <button id="save-faqs-btn" class="btn-primary !h-12 !px-6">Save FAQs</button>
+      <span id="faq-status" class="ml-3 text-label-sm text-on-surface-variant"></span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SLUG = "{{ item.slug }}";
+const ITEM = {{ item_json | safe }};
+let faqs = Array.isArray(ITEM.faqs) ? [...ITEM.faqs] : [];
+function renderFaqs(){const c=document.getElementById("faq-list"); c.innerHTML=""; faqs.forEach((faq,i)=>{const row=document.createElement("div"); row.className="rounded-lg border border-outline-variant/30 bg-surface-container-low p-4 space-y-3"; row.innerHTML=`<div class="flex justify-between gap-2"><p class="text-label-sm text-on-surface-variant uppercase tracking-widest">FAQ ${i+1}</p><div class="flex gap-2"><button type="button" data-action="up" data-index="${i}" class="btn-secondary !h-8 !px-2 !text-[10px]">Up</button><button type="button" data-action="down" data-index="${i}" class="btn-secondary !h-8 !px-2 !text-[10px]">Down</button><button type="button" data-action="remove" data-index="${i}" class="btn-secondary !h-8 !px-2 !text-[10px]">Remove</button></div></div><input data-field="question" data-index="${i}" value="${(faq.question||"").replaceAll('"',"&quot;")}" class="input-field w-full" placeholder="Question"><textarea data-field="answer" data-index="${i}" class="input-field w-full resize-y" style="height:150px;min-height:130px;padding-top:1rem;padding-bottom:1rem;line-height:1.7" placeholder="Answer">${faq.answer||""}</textarea>`; c.appendChild(row);});}
+document.getElementById("add-faq-btn").addEventListener("click",()=>{faqs.push({question:"",answer:""}); renderFaqs();});
+document.getElementById("faq-list").addEventListener("input",(e)=>{const el=e.target.closest("[data-field]"); if(!el)return; faqs[Number(el.dataset.index)][el.dataset.field]=el.value;});
+document.getElementById("faq-list").addEventListener("click",(e)=>{const b=e.target.closest("button[data-action]"); if(!b)return; const i=Number(b.dataset.index); if(b.dataset.action==="remove")faqs.splice(i,1); if(b.dataset.action==="up"&&i>0)[faqs[i-1],faqs[i]]=[faqs[i],faqs[i-1]]; if(b.dataset.action==="down"&&i<faqs.length-1)[faqs[i+1],faqs[i]]=[faqs[i],faqs[i+1]]; renderFaqs();});
+document.getElementById("save-faqs-btn").addEventListener("click",async()=>{const s=document.getElementById("faq-status"); s.textContent="Saving..."; const res=await fetch(`/api/admin/properties/${SLUG}/faqs`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({faqs})}); s.textContent=res.ok?"FAQs saved.":"Save failed.";});
+renderFaqs();
+</script>
+{% endblock %}

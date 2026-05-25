@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Master Data</p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">{{ "Edit Pricing Option" if option else "New Pricing Option" }}</h1>
+    </div>
+    <a href="/admin/pricing-options" class="btn-secondary !h-10 !px-5 !text-[11px]">Back</a>
+  </div>
+
+  <form id="pricing-option-form" class="card space-y-5">
+    <div class="grid md:grid-cols-2 gap-4">
+      <label class="space-y-2">
+        <span class="input-label">Type</span>
+        <select name="type" class="input-field w-full">
+          {% for option_type in option_types %}
+          <option value="{{ option_type }}" {{ 'selected' if option and option.type == option_type else '' }}>{{ option_type }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="space-y-2">
+        <span class="input-label">Value</span>
+        <input name="value" value="{{ option.value if option else '' }}" placeholder="lowercase_snake_case" class="input-field w-full">
+      </label>
+      <label class="space-y-2">
+        <span class="input-label">Label</span>
+        <input name="label" value="{{ option.label if option else '' }}" class="input-field w-full">
+      </label>
+      <label class="space-y-2">
+        <span class="input-label">Sort Order</span>
+        <input type="number" name="sort_order" value="{{ option.sort_order if option else 0 }}" class="input-field w-full">
+      </label>
+    </div>
+    <label class="space-y-2 block">
+      <span class="input-label">Description</span>
+      <textarea name="description" class="input-field w-full resize-y" style="height: 130px; min-height: 120px; padding-top: 1rem; padding-bottom: 1rem; line-height: 1.7;">{{ option.description if option else '' }}</textarea>
+    </label>
+    <label class="flex items-center gap-3">
+      <input type="checkbox" name="is_active" class="w-4 h-4" {{ 'checked' if not option or option.is_active else '' }}>
+      <span class="text-label-md text-on-surface">Active</span>
+    </label>
+    <button class="btn-primary !h-12 !px-6">Save Option</button>
+    <span id="option-status" class="text-label-sm text-on-surface-variant"></span>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const OPTION_ID = "{{ option._id if option else '' }}";
+const form = document.getElementById("pricing-option-form");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const fields = form.elements;
+  const payload = {
+    type: fields.type.value,
+    value: fields.value.value.trim(),
+    label: fields.label.value.trim(),
+    description: fields.description.value.trim(),
+    is_active: fields.is_active.checked,
+    sort_order: Number(fields.sort_order.value || 0)
+  };
+  const url = OPTION_ID ? `/api/admin/pricing-options/${OPTION_ID}` : "/api/admin/pricing-options";
+  const method = OPTION_ID ? "PATCH" : "POST";
+  const status = document.getElementById("option-status");
+  status.textContent = "Saving...";
+  const response = await fetch(url, {method, headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
+  if (response.ok) {
+    status.textContent = "Saved.";
+    if (!OPTION_ID) window.location.href = "/admin/pricing-options";
+  } else {
+    status.textContent = await response.text();
+  }
+});
+</script>
+{% endblock %}

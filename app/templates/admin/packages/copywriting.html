@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Package Copywriting</p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">{{ package.name }}</h1>
+      <p class="text-body-sm text-on-surface-variant mt-1">{{ package.slug }}</p>
+    </div>
+    <a href="/admin/packages/{{ package.slug }}/builder" class="btn-secondary !h-10 !px-5 !text-[11px]">Back to Builder</a>
+  </div>
+
+  <div id="copy-error" class="hidden rounded-lg border border-error/30 bg-error-container/30 p-4 text-body-sm text-on-error-container"></div>
+  <p id="copy-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
+
+  <section class="card space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-title-medium font-bold text-on-surface">Gemini Copywriting</h2>
+        <p class="text-label-sm text-on-surface-variant mt-1">Gemini writes copy only. It does not determine package prices.</p>
+      </div>
+      <button id="generate-copy" class="btn-primary !h-11 !px-5" type="button">Generate Copywriting with Gemini</button>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <label class="space-y-2"><span class="input-label">SEO Title</span><input id="seo-title" class="input-field w-full"></label>
+      <label class="space-y-2"><span class="input-label">SEO Description</span><input id="seo-description" class="input-field w-full"></label>
+    </div>
+    <label class="space-y-2 block"><span class="input-label">Short Description</span><textarea id="short-description" class="input-field w-full min-h-[120px] py-3"></textarea></label>
+    <label class="space-y-2 block"><span class="input-label">Long Description</span><textarea id="long-description" class="input-field w-full min-h-[320px] py-3 leading-relaxed"></textarea></label>
+    <div class="grid lg:grid-cols-3 gap-4">
+      <label class="space-y-2"><span class="input-label">Highlights, one per line</span><textarea id="highlights" class="input-field w-full min-h-[180px] py-3"></textarea></label>
+      <label class="space-y-2"><span class="input-label">Itinerary JSON</span><textarea id="itinerary" class="input-field w-full min-h-[180px] py-3 font-mono text-xs"></textarea></label>
+      <label class="space-y-2"><span class="input-label">FAQs JSON</span><textarea id="faqs" class="input-field w-full min-h-[180px] py-3 font-mono text-xs"></textarea></label>
+    </div>
+    <div class="flex flex-wrap gap-4">
+      <label class="flex items-center gap-2 text-label-sm"><input id="copy-short" type="checkbox" class="w-4 h-4"> Copy short description to package</label>
+      <label class="flex items-center gap-2 text-label-sm"><input id="copy-long" type="checkbox" class="w-4 h-4"> Copy long description to package</label>
+    </div>
+    <button id="save-copy" class="btn-primary !h-11 !px-5" type="button">Save Copywriting</button>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const SLUG = "{{ package.slug }}";
+let pkg = {{ package_json | safe }};
+let copy = pkg.copywriting || {};
+const status = (m) => document.getElementById("copy-status").textContent = m;
+const error = (m) => {const el=document.getElementById("copy-error"); el.textContent=m; el.classList.remove("hidden");};
+const clearError = () => {const el=document.getElementById("copy-error"); el.textContent=""; el.classList.add("hidden");};
+function fill(){
+  document.getElementById("seo-title").value = copy.seo_title || "";
+  document.getElementById("seo-description").value = copy.seo_description || "";
+  document.getElementById("short-description").value = copy.short_description || "";
+  document.getElementById("long-description").value = copy.long_description || "";
+  document.getElementById("highlights").value = (copy.highlights || []).join("\n");
+  document.getElementById("itinerary").value = JSON.stringify(copy.itinerary || [], null, 2);
+  document.getElementById("faqs").value = JSON.stringify(copy.faqs || [], null, 2);
+}
+function readCopy(){
+  let itinerary = [], faqs = [];
+  try { itinerary = JSON.parse(document.getElementById("itinerary").value || "[]"); } catch(e) { throw new Error("Itinerary JSON is invalid."); }
+  try { faqs = JSON.parse(document.getElementById("faqs").value || "[]"); } catch(e) { throw new Error("FAQ JSON is invalid."); }
+  return {
+    seo_title: document.getElementById("seo-title").value,
+    seo_description: document.getElementById("seo-description").value,
+    short_description: document.getElementById("short-description").value,
+    long_description: document.getElementById("long-description").value,
+    highlights: document.getElementById("highlights").value.split("\n").map(v=>v.trim()).filter(Boolean),
+    itinerary,
+    faqs
+  };
+}
+document.getElementById("generate-copy").addEventListener("click", async () => {
+  clearError(); status("Generating copywriting...");
+  try {
+    const response = await fetch(`/api/admin/packages/${SLUG}/generate-copywriting`, {method: "POST"});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Generate failed");
+    copy = data; fill(); status("Copywriting generated. Review and save it.");
+  } catch (e) { error(e.message); status(""); }
+});
+document.getElementById("save-copy").addEventListener("click", async () => {
+  clearError(); status("Saving copywriting...");
+  try {
+    copy = readCopy();
+    const response = await fetch(`/api/admin/packages/${SLUG}/copywriting`, {method: "PATCH", headers: {"Content-Type":"application/json"}, body: JSON.stringify({copywriting: copy, copy_short_description: document.getElementById("copy-short").checked, copy_long_description: document.getElementById("copy-long").checked})});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Save failed");
+    status("Copywriting saved.");
+  } catch (e) { error(e.message); status(""); }
+});
+fill();
+</script>
+{% endblock %}

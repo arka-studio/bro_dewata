@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div>
+      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Master Data</p>
+      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">Pricing Options</h1>
+      <p class="text-body-sm text-on-surface-variant mt-1">Controlled dropdown values for property pricing.</p>
+    </div>
+    <a href="/admin/pricing-options/new" class="btn-primary !h-10 !px-5 !text-[11px]">New Option</a>
+  </div>
+
+  <form method="GET" class="flex flex-col md:flex-row gap-3">
+    <select name="type" class="input-field md:w-64">
+      <option value="all">All Types</option>
+      {% for option_type in option_types %}
+      <option value="{{ option_type }}" {{ 'selected' if current_type == option_type else '' }}>{{ option_type }}</option>
+      {% endfor %}
+    </select>
+    <input name="search" value="{{ search or '' }}" placeholder="Search value or label" class="input-field w-full">
+    <button class="btn-secondary !h-14 !px-6">Filter</button>
+  </form>
+
+  <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+    {% for option in options %}
+    <div class="card !p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">{{ option.type }}</p>
+          <h2 class="text-title-medium font-bold text-on-surface mt-1">{{ option.label }}</h2>
+          <p class="text-label-sm text-on-surface-variant break-all mt-1">{{ option.value }}</p>
+        </div>
+        <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest {{ 'bg-primary/10 text-primary' if option.is_active else 'bg-error/10 text-error' }}">
+          {{ "Active" if option.is_active else "Inactive" }}
+        </span>
+      </div>
+      {% if option.description %}
+      <p class="text-body-sm text-on-surface-variant">{{ option.description }}</p>
+      {% endif %}
+      <div class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant/10">
+        <span class="text-label-xs text-on-surface-variant">Sort: {{ option.sort_order }}</span>
+        <a href="/admin/pricing-options/{{ option._id }}/edit" class="btn-secondary !h-9 !px-4 !text-[11px]">Edit</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
