@@ -3,6 +3,7 @@ Bro Dewata – Boutique Tourism Marketplace
 Main application entry point.
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends, Request
@@ -12,6 +13,8 @@ from fastapi.templating import Jinja2Templates
 
 from app.core.database import connect_to_mongo, close_mongo_connection, get_collection
 from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages
+
+logger = logging.getLogger(__name__)
 from app.core.auth import require_admin, RedirectException
 
 
@@ -56,6 +59,7 @@ async def redirect_exception_handler(request: Request, exc: RedirectException):
 
 from app.core.auth import require_admin
 
+from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, public_destinations
 app.include_router(vendors.router, prefix="/admin/vendors", tags=["Admin Vendors"])
 app.include_router(master_data.router, prefix="/admin/master-data", tags=["Master Data"])
 app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
@@ -64,6 +68,7 @@ app.include_router(admin_products.router, tags=["Admin Products"])
 app.include_router(admin_packages.router, tags=["Admin Packages"])
 app.include_router(vendor_portal.router, prefix="/admin/vendor", tags=["Vendor Portal"])
 app.include_router(admin_experiences.router, prefix="/admin/experiences", tags=["Admin Experiences"])
+app.include_router(public_destinations.router, prefix="/destinations", tags=["Public Destinations"])
 
 
 # ---------------------------------------------------------------------------
@@ -222,13 +227,18 @@ async def index(request: Request):
         address = prop.get("alamat") or {}
         images = prop.get("images") or []
         location = ", ".join(part for part in [address.get("kabupaten"), address.get("provinsi")] if part) or "Bali"
+        tipe_produk = prop.get("tipe_produk") or "destination"
+        category_slug = tipe_produk.replace("_", "-")
+        href = f"/destinations/{category_slug}"
+        nama = prop.get("nama_tempat") or prop.get("slug") or "Untitled Destination"
+        logger.info("[Home Destinations] %s tipe=%s href=%s", nama, tipe_produk, href)
         destination_cards.append({
-            "name": prop.get("nama_tempat") or prop.get("slug") or "Untitled Destination",
+            "name": nama,
             "slug": prop.get("slug"),
             "category": _home_label(prop.get("tipe_produk"), "Destination"),
             "location": location,
             "image": _home_image_url(images[0] if images else None),
-            "href": f"/products?category_id={prop.get('tipe_produk') or 'all'}",
+            "href": href,
         })
 
     packages = await packages_col.find({"is_published": {"$ne": False}, "is_route_valid": True}).sort("updated_at", -1).to_list(length=4)
@@ -276,8 +286,3 @@ async def index(request: Request):
         },
     }
     return templates.TemplateResponse("public/home.html", home_context)
-
-    return templates.TemplateResponse(
-        "public/home.html",
-        {"request": request, "title": "Bro Dewata – Boutique Tourism Marketplace"},
-    )
