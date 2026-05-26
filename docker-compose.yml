@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    container_name: bro_dewata_web
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./static/uploads:/app/static/uploads
+    depends_on:
+      - mongo
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:latest
+    container_name: bro_dewata_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
