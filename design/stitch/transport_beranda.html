@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bro Dewata - Transportation</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-highest": "#e1e3e4",
+                        "on-secondary-fixed": "#141b2b",
+                        "outline-variant": "#bccbb9",
+                        "on-error": "#ffffff",
+                        "tertiary-fixed": "#dce2f3",
+                        "surface-dim": "#d9dadb",
+                        "inverse-surface": "#2e3132",
+                        "surface-tint": "#006e2e",
+                        "secondary-container": "#d9dff5",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-container": "#2b323e",
+                        "surface": "#f8f9fa",
+                        "secondary-fixed-dim": "#c0c6db",
+                        "secondary-fixed": "#dce2f7",
+                        "on-primary-fixed-variant": "#005321",
+                        "error": "#ba1a1a",
+                        "surface-container-low": "#f3f4f5",
+                        "on-tertiary-fixed-variant": "#404754",
+                        "primary-container": "#00b14f",
+                        "on-surface": "#191c1d",
+                        "on-secondary-fixed-variant": "#404758",
+                        "inverse-on-surface": "#f0f1f2",
+                        "surface-bright": "#f8f9fa",
+                        "on-background": "#191c1d",
+                        "primary-fixed-dim": "#52e078",
+                        "on-tertiary-fixed": "#151c27",
+                        "on-surface-variant": "#3d4a3d",
+                        "tertiary-fixed-dim": "#c0c7d6",
+                        "inverse-primary": "#52e078",
+                        "tertiary": "#585f6c",
+                        "surface-container": "#edeeef",
+                        "tertiary-container": "#939aa9",
+                        "surface-variant": "#e1e3e4",
+                        "secondary": "#575e70",
+                        "error-container": "#ffdad6",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-container": "#003a15",
+                        "background": "#f8f9fa",
+                        "outline": "#6d7b6c",
+                        "surface-container-high": "#e7e8e9",
+                        "on-primary": "#ffffff",
+                        "primary": "#006e2e",
+                        "on-secondary-container": "#5c6274",
+                        "on-primary-fixed": "#002109",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-fixed": "#71fe91",
+                        "on-error-container": "#93000a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-desktop": "64px",
+                        "gutter": "24px",
+                        "container-max": "1280px",
+                        "margin-mobile": "20px",
+                        "unit": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "caption": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "caption": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased pt-20">
+<!-- Navigation -->
+<nav class="fixed top-0 w-full z-50 flex justify-between items-center px-margin-desktop h-20 bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md shadow-sm border-none">
+<div class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed">
+            Bro Dewata
+        </div>
+<div class="hidden md:flex space-x-gutter">
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">Experiences</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">Destinations</a>
+<a class="font-body-md text-body-md text-primary dark:text-primary-fixed border-b-2 border-primary dark:border-primary-fixed pb-1" href="#">Transport</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">Categories</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">About</a>
+</div>
+<button class="font-label-md text-label-md bg-primary-container text-on-primary-container px-6 py-2 rounded-full hover:opacity-90 transition-opacity">
+            Explore Bali
+        </button>
+</nav>
+<!-- Hero Section -->
+<section class="px-margin-desktop py-24 md:py-32 max-w-container-max mx-auto flex flex-col lg:flex-row items-center gap-16">
+<div class="flex-1 space-y-8">
+<h1 class="font-display-lg text-display-lg text-on-surface">Private Bali Transport, Made Simple.</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Choose airport transfers, point-to-point drop offs, or self-drive rentals with clear options and local support.</p>
+<div class="flex flex-col sm:flex-row gap-4">
+<button class="bg-primary-container text-on-primary-container px-8 py-3 rounded-full font-label-md text-label-md shadow-sm hover:bg-primary hover:text-on-primary transition-colors">Book Transportation</button>
+<button class="bg-surface text-on-surface border border-outline px-8 py-3 rounded-full font-label-md text-label-md hover:bg-surface-variant transition-colors">View Rental Units</button>
+</div>
+<div class="flex gap-4 pt-4">
+<div class="flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-full shadow-sm">
+<span class="material-symbols-outlined text-primary" data-icon="verified" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span class="font-caption text-caption text-on-surface-variant">Best Price Match</span>
+</div>
+<div class="flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-full shadow-sm">
+<span class="material-symbols-outlined text-primary" data-icon="support_agent" style="font-variation-settings: 'FILL' 1;">support_agent</span>
+<span class="font-caption text-caption text-on-surface-variant">Local Support</span>
+</div>
+</div>
+</div>
+<div class="flex-1 relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)]">
+<img alt="A premium modern SUV driving along a scenic coastal road in Bali, bathed in soft afternoon sunlight. The image captures a sense of effortless, high-end travel. The color palette features the vibrant green of tropical foliage, deep ocean blues, and the sleek dark tones of the vehicle, aligning with the brand's sophisticated and reliable aesthetic." class="object-cover w-full h-full" data-alt="A premium modern SUV driving along a scenic coastal road in Bali, bathed in soft afternoon sunlight. The image captures a sense of effortless, high-end travel. The color palette features the vibrant green of tropical foliage, deep ocean blues, and the sleek dark tones of the vehicle, aligning with the brand's sophisticated and reliable aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVWV8sHnkZ9jIaIaMmt1rE0xZUDZ1m82zHX-yL9EQ9qRa-bpnZmfW2qF4o2TM0kblUw-xvU1x8ZofbJjbycMWKlK2PfZ5wc14mj6Gt5q8Ec351NiPTfVM_U2Ea0Z_KPQnG7fW4mTq6EQQewuJ9RRm7zakv6GaiQLELNx91jaFLdGLJzNCtZo6avoLF922DjL9i6kzVdCG1TITmVvzXBF84mimeajrgYu6mX9uTRlqTtysKm6-lesEyiIclIWXPGGmpWrd2yV9C7sy7"/>
+<div class="absolute bottom-6 left-6 right-6 glass-card p-4 rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="bg-primary-container p-2 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary-container" data-icon="route">route</span>
+</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Ubud to Seminyak</div>
+<div class="font-caption text-caption text-on-surface-variant">Est. 1h 20m</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="arrow_forward">arrow_forward</span>
+</div>
+</div>
+</section>
+<!-- Main Services Section -->
+<section class="bg-surface-container-lowest py-24 px-margin-desktop">
+<div class="max-w-container-max mx-auto">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<!-- Service 1 -->
+<div class="bg-surface rounded-xl border border-surface-container-high p-8 flex flex-col shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+<div class="bg-secondary-container w-12 h-12 rounded-full flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-on-secondary-container" data-icon="flight_land">flight_land</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Airport Transfer</h3>
+<p class="font-body-md text-body-md text-on-surface-variant flex-grow mb-8">From Ngurah Rai Airport to your hotel, villa, or destination with the right car for your group.</p>
+<a class="font-label-md text-label-md text-primary flex items-center gap-2 hover:underline group" href="/transportation/airport-transfer">
+                        Check Airport Price
+                        <span class="material-symbols-outlined transition-transform group-hover:translate-x-1" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+<!-- Service 2 -->
+<div class="bg-surface rounded-xl border border-surface-container-high p-8 flex flex-col shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+<div class="bg-secondary-container w-12 h-12 rounded-full flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-on-secondary-container" data-icon="my_location">my_location</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Drop Off</h3>
+<p class="font-body-md text-body-md text-on-surface-variant flex-grow mb-8">Private point-to-point transport across Bali with route preview and vehicle recommendation.</p>
+<a class="font-label-md text-label-md text-primary flex items-center gap-2 hover:underline group" href="/transportation/drop-off">
+                        Check Drop Off Price
+                        <span class="material-symbols-outlined transition-transform group-hover:translate-x-1" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+<!-- Service 3 -->
+<div class="bg-surface rounded-xl border border-surface-container-high p-8 flex flex-col shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+<div class="bg-secondary-container w-12 h-12 rounded-full flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-on-secondary-container" data-icon="car_rental">car_rental</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Rental Lepas Kunci</h3>
+<p class="font-body-md text-body-md text-on-surface-variant flex-grow mb-8">Browse available self-drive rental units, compare features, and choose the car that fits your trip.</p>
+<a class="font-label-md text-label-md text-primary flex items-center gap-2 hover:underline group" href="/transportation/rental">
+                        View Rental Cars
+                        <span class="material-symbols-outlined transition-transform group-hover:translate-x-1" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- Popular Tiers Section -->
+<section class="py-24 px-margin-desktop bg-surface">
+<div class="max-w-container-max mx-auto">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-12">Popular Transport Tiers</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<!-- Tier 1 -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-surface-container-high shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)] flex flex-col">
+<div class="relative aspect-[4/3] w-full">
+<img alt="A sleek, black luxury minivan parked elegantly in front of a modern Bali villa. The lighting is bright and clean, emphasizing the polished exterior of the vehicle. The aesthetic represents the 'Premium' tier, communicating exclusivity, comfort, and high-end service for affluent travelers." class="w-full h-full object-cover rounded-t-xl" data-alt="A sleek, black luxury minivan parked elegantly in front of a modern Bali villa. The lighting is bright and clean, emphasizing the polished exterior of the vehicle. The aesthetic represents the 'Premium' tier, communicating exclusivity, comfort, and high-end service for affluent travelers." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCX2qjtJvoG8MBdzhU1cC3bLUs5hI_lN28rv1nKypZq-9Lka_TfDL-cd18gOwn1AMQiAkLkS0XkupTt8B98y77x_bw6qDHZQ6hAeoFWBkw3Iz_O7qxQ3jIr5RMv72jjjXqTYBQoLRYRQgfzaFEE84Sft1_DUghKP-dQGH_MPb-kFZvh4o8kB6zhkUGwspMqfMulqwTU1ZdoGf1t3sQKzTJ6zalyY9jzQ_q_Jl3m3ZGp037XuyAcos4VuMuD6JFAISkplCbmodKBQ5A_"/>
+<div class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full font-caption text-caption shadow-sm">Premium</div>
+</div>
+<div class="p-6 flex flex-col flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">Premium Van</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 flex-grow">Start from IDR 1,200,000</p>
+<a class="font-label-md text-label-md text-primary flex items-center gap-1 hover:underline self-start" href="/transportation?Tier=Premium">
+                            View <span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Tier 2 -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-surface-container-high shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)] flex flex-col">
+<div class="relative aspect-[4/3] w-full">
+<img alt="A modern, high-end white SUV shown on a coastal cliff edge in Bali, bathed in warm sunset lighting. The image conveys rugged luxury and adventure, fitting for the 'Luxury' tier. The scene is pristine, highlighting the car's bold design against a breathtaking tropical backdrop." class="w-full h-full object-cover rounded-t-xl" data-alt="A modern, high-end white SUV shown on a coastal cliff edge in Bali, bathed in warm sunset lighting. The image conveys rugged luxury and adventure, fitting for the 'Luxury' tier. The scene is pristine, highlighting the car's bold design against a breathtaking tropical backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdxFNJF2hZ7TINzG4P3F3z2f9xCnE_zPeoEXLxzcbPw_vOGu8Gislh344W71sw_8B9UKmSpCdr9z1hMt5JECH1p0Txw5ubN9jRsVZwkNNXerRD8iS6xETaDUQpSkepc-bUt8kEarv96OdlCfx_KokOMWL-DDjt_nu_TLUzlCNd_91lXHm9-n3BM1PXanBoRTnToHaM1DyMvvyIdtyMKPYtd2r4QIc8iFOlkEFC8hx5QpD-kw6Rk4j6TnSUs_lTyMmtgEKSHTUvvm08"/>
+<div class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full font-caption text-caption shadow-sm">Luxury</div>
+</div>
+<div class="p-6 flex flex-col flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">Luxury SUV</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 flex-grow">Start from IDR 2,500,000</p>
+<a class="font-label-md text-label-md text-primary flex items-center gap-1 hover:underline self-start" href="/transportation?Tier=Luxury">
+                            View <span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Tier 3 -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-surface-container-high shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)] flex flex-col">
+<div class="relative aspect-[4/3] w-full">
+<img alt="A clean, practical family MPV parked near a vibrant green rice terrace in Bali. The lighting is bright mid-day sun, presenting an accessible, friendly, and reliable image for the 'Standard' tier. The overall mood is bright, practical, and inviting for everyday travel." class="w-full h-full object-cover rounded-t-xl" data-alt="A clean, practical family MPV parked near a vibrant green rice terrace in Bali. The lighting is bright mid-day sun, presenting an accessible, friendly, and reliable image for the 'Standard' tier. The overall mood is bright, practical, and inviting for everyday travel." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAV4GnbjWvSmwW7RpFF8yzp4HB1oPDYrFmRMKrVZCKs7hDeb6315ykXuPjWavLBXnZNQ8QUM5wdcY8pOT1K9c4X4s5QLIvo_HJ4NQbdGj3srK9jTQ5w8uYm-3L7L28RnVYBJSOVJIJvMyFOtTegNpkxWOJZm04VOnpELKrbF_urfCBgxYHchIfFyHmK1bJNmWVSUE1ziKa9dM5Fb9CqklgkLARVxevtl9NvAIcz8u-JjKEyipicn3TEKyDqWo1OMVAQSZBK0JUOd0po"/>
+<div class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full font-caption text-caption shadow-sm">Standard</div>
+</div>
+<div class="p-6 flex flex-col flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">Standard MPV</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 flex-grow">Start from IDR 450,000</p>
+<a class="font-label-md text-label-md text-primary flex items-center gap-1 hover:underline self-start" href="/transportation?Tier=Standard">
+                            View <span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Comparison Section -->
+<section class="py-24 px-margin-desktop bg-surface-container-lowest">
+<div class="max-w-container-max mx-auto">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-12 text-center">Which transport service do you need?</h2>
+<div class="flex flex-col md:flex-row gap-6 justify-center">
+<div class="bg-surface p-6 rounded-xl border border-surface-container-high flex items-center gap-4 w-full md:w-1/3">
+<span class="material-symbols-outlined text-primary text-3xl" data-icon="flight_takeoff">flight_takeoff</span>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Airport Transfer</div>
+<div class="font-caption text-caption text-on-surface-variant">Best for arrival/departure</div>
+</div>
+</div>
+<div class="bg-surface p-6 rounded-xl border border-surface-container-high flex items-center gap-4 w-full md:w-1/3">
+<span class="material-symbols-outlined text-primary text-3xl" data-icon="location_on">location_on</span>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Drop Off</div>
+<div class="font-caption text-caption text-on-surface-variant">Best for point-to-point trips</div>
+</div>
+</div>
+<div class="bg-surface p-6 rounded-xl border border-surface-container-high flex items-center gap-4 w-full md:w-1/3">
+<span class="material-symbols-outlined text-primary text-3xl" data-icon="key">key</span>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Rental</div>
+<div class="font-caption text-caption text-on-surface-variant">Best for flexible self-drive</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Final CTA -->
+<section class="py-24 px-margin-desktop bg-surface">
+<div class="max-w-3xl mx-auto text-center space-y-8 bg-surface-container-lowest p-12 rounded-2xl border border-surface-container-high shadow-sm">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Need help choosing the right car?</h2>
+<div class="flex flex-col sm:flex-row gap-4 justify-center">
+<button class="bg-primary-container text-on-primary-container px-8 py-3 rounded-full font-label-md text-label-md shadow-sm hover:bg-primary hover:text-on-primary transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" data-icon="chat">chat</span>
+                    Contact via WhatsApp
+                </button>
+<button class="bg-surface text-on-surface border border-outline px-8 py-3 rounded-full font-label-md text-label-md hover:bg-surface-variant transition-colors">
+                    Explore Transport Options
+                </button>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="w-full py-20 px-margin-desktop grid grid-cols-1 md:grid-cols-4 gap-gutter bg-surface-container-lowest dark:bg-inverse-surface border-t border-surface-container-high">
+<div>
+<div class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed mb-4">Bro Dewata</div>
+<p class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant">© 2024 Bro Dewata. All rights reserved.</p>
+</div>
+<div class="flex flex-col space-y-2">
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:underline transition-all opacity-80 hover:opacity-100" href="#">Sitemap</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:underline transition-all opacity-80 hover:opacity-100" href="#">Contact Us</a>
+</div>
+<div class="flex flex-col space-y-2">
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:underline transition-all opacity-80 hover:opacity-100" href="#">Facebook</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:underline transition-all opacity-80 hover:opacity-100" href="#">Instagram</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-on-secondary-fixed-variant hover:underline transition-all opacity-80 hover:opacity-100" href="#">TikTok</a>
+</div>
+</footer>
+</body></html>

@@ -1,0 +1,39 @@
+<div id="itinerary-container" hx-swap-oob="true">
+  <h2 class="font-headline-md text-headline-md mb-6 text-on-surface font-extrabold tracking-tight">
+    Route Itinerary
+  </h2>
+  <div class="relative pl-8 border-l-2 border-outline-variant/30 ml-4 space-y-8">
+    <!-- Start Point -->
+    <div class="relative">
+      <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-primary border-4 border-surface-container-lowest"></div>
+      <div>
+        <h4 class="font-label-md text-label-md text-on-surface font-bold">{{ pickup_name }}</h4>
+        <p class="font-caption text-caption text-on-surface-variant">Pickup Location</p>
+      </div>
+    </div>
+    
+    <!-- Added Stops -->
+    {% for stop in stops %}
+      <div class="relative">
+        <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-secondary border-4 border-surface-container-lowest flex items-center justify-center">
+          <div class="w-1.5 h-1.5 rounded-full bg-primary"></div>
+        </div>
+        <div>
+          <h4 class="font-label-md text-label-md text-on-surface font-bold">Stop: {{ stop.name }}</h4>
+          <p class="font-caption text-caption text-on-surface-variant font-medium">
+            {{ stop.category | title | replace('_', ' ') }} / {{ stop.detour_duration_text or "+10 min from route" }}
+          </p>
+        </div>
+      </div>
+    {% endfor %}
+    
+    <!-- Destination Point -->
+    <div class="relative">
+      <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-inverse-surface border-4 border-surface-container-lowest"></div>
+      <div>
+        <h4 class="font-label-md text-label-md text-on-surface font-bold">{{ destination_name }}</h4>
+        <p class="font-caption text-caption text-on-surface-variant">Drop Off Point</p>
+      </div>
+    </div>
+  </div>
+</div>

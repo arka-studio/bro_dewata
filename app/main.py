@@ -220,7 +220,7 @@ async def index(request: Request):
             "image": _home_image_url(tier.get("cover_url")),
             "currency": currency,
             "price": starting_price,
-            "href": f"/products/?category_id=all&tier={tier_id}"
+            "href": f"/transportation?tier={tier_id}"
         })
 
     categories = await categories_col.find(
@@ -313,3 +313,379 @@ async def index(request: Request):
         },
     }
     return templates.TemplateResponse("public/home.html", home_context)
+
+
+@app.get("/transportation", response_class=HTMLResponse, tags=["Pages"])
+async def transportation(request: Request):
+    context = {
+        "request": request,
+        "title": "Bro Dewata - Private Bali Transport & Airport Transfers",
+        "description": "Premium and reliable private Bali transport, airport transfers, drop-offs, and self-drive rentals with local support.",
+    }
+    return templates.TemplateResponse("public/transportation.html", context)
+
+
+@app.get("/transportation/airport-transfer", response_class=HTMLResponse, tags=["Pages"])
+async def airport_transfer(request: Request):
+    context = {
+        "request": request,
+        "title": "Airport Transfer Bali - Bro Dewata",
+        "description": "Book private airport transfer from or to I Gusti Ngurah Rai International Airport with local support and clear transport options.",
+        "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+    }
+    return templates.TemplateResponse("public/airport_transfer.html", context)
+
+
+@app.get("/transportation/airport-transfer/result", response_class=HTMLResponse, tags=["Pages"])
+async def airport_transfer_result(request: Request):
+    context = {
+        "request": request,
+        "title": "Your Airport Transfer Options - Bro Dewata",
+        "description": "Select from standard, premium, or luxury private airport transfers in Bali with customizable detours.",
+        "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+    }
+    return templates.TemplateResponse("public/airport_transfer_result.html", context)
+
+
+# Pydantic schema for search request
+from pydantic import BaseModel, Field
+from typing import List, Optional
+
+class SearchRequest(BaseModel):
+    transfer_type: str
+    pickup_place_id: str
+    pickup_name: str
+    destination_place_id: str
+    destination_name: str
+    date: str
+    time: str
+    adults: int
+    luggage: int
+    selected_stop_place_ids: Optional[List[str]] = Field(default_factory=list)
+
+
+@app.post("/api/airport-transfer/search")
+async def api_airport_transfer_search(payload: SearchRequest):
+    from app.services.airport_transfer_search import AirportTransferSearchService
+    result = await AirportTransferSearchService.perform_search(
+        transfer_type=payload.transfer_type,
+        pickup_place_id=payload.pickup_place_id,
+        pickup_name=payload.pickup_name,
+        destination_place_id=payload.destination_place_id,
+        destination_name=payload.destination_name,
+        date=payload.date,
+        time=payload.time,
+        adults=payload.adults,
+        luggage=payload.luggage,
+        selected_stop_place_ids=payload.selected_stop_place_ids
+    )
+    return result
+
+
+import json
+
+def _render_combined_htmx_response(
+    request: Request,
+    search_response: dict,
+    selected_stop_ids: list[str],
+    active_vehicle_tier_id: str,
+    category: str,
+    error_message: str = None
+) -> HTMLResponse:
+    # 1. Resolve stop details to render Itinerary
+    stops_details = []
+    selected_stop_detail = None
+    
+    for stop_id in selected_stop_ids:
+        found_detail = None
+        for cat in search_response.get("optional_stops", {}):
+            for place in search_response["optional_stops"][cat]:
+                if place["place_id"] == stop_id:
+                    found_detail = place
+                    break
+            if found_detail:
+                break
+        
+        # Fallback for mock stops if the route hash changed
+        if not found_detail and stop_id.startswith("mock_"):
+            parts = stop_id.split("_")
+            if len(parts) >= 4:
+                cat = "_".join(parts[1:-2])
+                try:
+                    idx = int(parts[-1])
+                    from app.services.google_maps_cache import MOCK_PLACES
+                    if cat in MOCK_PLACES and 0 <= idx < len(MOCK_PLACES[cat]):
+                        mock_item = MOCK_PLACES[cat][idx]
+                        found_detail = {
+                            "place_id": stop_id,
+                            "name": mock_item["name"],
+                            "formatted_address": mock_item["formatted_address"],
+                            "category": cat,
+                            "rating": mock_item["rating"],
+                            "user_rating_count": mock_item["user_rating_count"],
+                            "detour_duration_text": "+10 min" if idx == 0 else ("+15 min" if idx == 1 else "+20 min")
+                        }
+                except (ValueError, IndexError):
+                    pass
+
+        if found_detail:
+            stops_details.append(found_detail)
+            selected_stop_detail = found_detail
+
+    if not selected_stop_detail and stops_details:
+        selected_stop_detail = stops_details[0]
+
+    # 2. Render stop cards for the current category
+    places = search_response.get("optional_stops", {}).get(category, [])
+    search_failed = search_response.get("search_failures", {}).get(category, False)
+    logger.info("[HTMX RENDER] Rendering _stop_cards.html. category=%s, stops_found=%d, search_failed=%s", category, len(places), search_failed)
+    stop_cards_html = templates.get_template("partials/transportation/_stop_cards.html").render(
+        request=request,
+        places=places,
+        selected_stop_ids=selected_stop_ids,
+        category=category,
+        error_message=error_message,
+        search_failed=search_failed
+    )
+
+    # 3. Render itinerary partial
+    logger.info("[HTMX RENDER] Rendering _route_itinerary.html. stops_details=%s", [s.get("name") for s in stops_details])
+    itinerary_html = templates.get_template("partials/transportation/_route_itinerary.html").render(
+        request=request,
+        pickup_name=search_response["route"]["pickup"]["name"],
+        destination_name=search_response["route"]["destination"]["name"],
+        stops=stops_details
+    )
+
+    # 4. Render estimated total partial
+    chosen_tier = next((v for v in search_response.get("vehicle_options", []) if v["id"] == active_vehicle_tier_id), None)
+    if not chosen_tier and search_response.get("vehicle_options"):
+        chosen_tier = search_response["vehicle_options"][0]
+
+    pricing_breakdown = chosen_tier["price_breakdown"] if chosen_tier else {}
+    base_price = pricing_breakdown.get("raw_price", 0.0)
+    stop_fee = pricing_breakdown.get("restaurant_stop_fee", 0.0)
+    total = pricing_breakdown.get("total", 0.0)
+
+    logger.info("[HTMX TOTAL] base=%s stop_fee=%s total=%s vehicle=%s",
+                base_price, stop_fee, total, chosen_tier.get("label") if chosen_tier else "None")
+
+    estimated_total_html = templates.get_template("partials/transportation/_estimated_total.html").render(
+        request=request,
+        vehicle_label=chosen_tier["label"] if chosen_tier else "Vehicle",
+        base_price=base_price,
+        restaurant_stop_fee=stop_fee,
+        total=total,
+        selected_stops=stops_details,
+        selected_stop=selected_stop_detail
+    )
+
+    # 5. Build client synchronization script
+    search_response_json = json.dumps(search_response)
+    selected_stop_ids_json = json.dumps(selected_stop_ids)
+    
+    sync_script_html = f"""
+    <script>
+      (function() {{
+        // Update client searchResponse state
+        window.searchResponse = {search_response_json};
+        
+        // Sync sessionStorage
+        sessionStorage.setItem("last_search_response", JSON.stringify(window.searchResponse));
+        
+        // Sync hidden input stops IDs
+        const formInput = document.getElementById("form-selected-stop-place-ids");
+        if (formInput) {{
+          formInput.value = {selected_stop_ids_json}.join(",");
+        }}
+        
+        // Redraw Google Route and markers
+        if (typeof window.drawGoogleRoute === "function") {{
+          window.drawGoogleRoute();
+        }}
+
+        // Run direct client-side dynamic renders immediately to prevent lag
+        if (typeof window.renderItineraryClientSide === "function") {{
+          window.renderItineraryClientSide();
+        }}
+        if (typeof window.renderEstimatedTotalClientSide === "function") {{
+          window.renderEstimatedTotalClientSide();
+        }}
+        if (typeof window.updateVehicleDisplayVisuals === "function") {{
+          window.updateVehicleDisplayVisuals();
+        }}
+      }})();
+    </script>
+    """
+
+    # Combine all together
+    combined_html = f"""
+    {stop_cards_html}
+    {itinerary_html}
+    {estimated_total_html}
+    {sync_script_html}
+    """
+
+    return HTMLResponse(content=combined_html)
+
+
+@app.get("/transportation/airport-transfer/stops", response_class=HTMLResponse)
+async def get_airport_transfer_stops(request: Request, category: str = "restaurant"):
+    logger.info("[HTMX STOPS] Endpoint called: GET /transportation/airport-transfer/stops")
+    try:
+        params = request.query_params
+        pickup_place_id = params.get("pickup_place_id")
+        pickup_name = params.get("pickup_name", "")
+        destination_place_id = params.get("destination_place_id")
+        destination_name = params.get("destination_name", "")
+        selected_stops_str = params.get("selected_stop_place_ids") or ""
+        selected_stop_ids = [s.strip() for s in selected_stops_str.split(",") if s.strip()]
+
+        logger.info("[HTMX STOPS] category=%s, pickup_place_id=%s, destination_place_id=%s, selected_stop_ids=%s",
+                    category, pickup_place_id, destination_place_id, selected_stop_ids)
+
+        from app.services.google_maps_cache import GoogleMapsCacheService
+        route_doc, _ = await GoogleMapsCacheService.get_route(
+            pickup_place_id=pickup_place_id,
+            pickup_name=pickup_name,
+            destination_place_id=destination_place_id,
+            destination_name=destination_name,
+            intermediate_stops=[]
+        )
+        encoded_polyline = route_doc.get("encoded_polyline", "")
+        route_hash = route_doc.get("route_hash", "")
+
+        stops_doc, _ = await GoogleMapsCacheService.search_along_route(
+            route_hash=route_hash,
+            encoded_polyline=encoded_polyline,
+            category=category
+        )
+        places = stops_doc.get("places", [])
+        search_failed = stops_doc.get("search_failed", False)
+        logger.info("[HTMX STOPS] Stops found count=%d, search_failed=%s", len(places), search_failed)
+
+        return templates.TemplateResponse(
+            "partials/transportation/_stop_cards.html",
+            {
+                "request": request,
+                "places": places,
+                "selected_stop_ids": selected_stop_ids,
+                "category": category,
+                "search_failed": search_failed
+            }
+        )
+    except Exception as e:
+        logger.error("[HTMX STOPS] Exception occurred in get_airport_transfer_stops", exc_info=True)
+        raise e
+
+
+@app.post("/transportation/airport-transfer/stops/add", response_class=HTMLResponse)
+async def add_airport_transfer_stop(request: Request, stop_id: str):
+    logger.info("[HTMX ADD STOP] Endpoint called: POST /transportation/airport-transfer/stops/add?stop_id=%s", stop_id)
+    try:
+        form_data = await request.form()
+        pickup_place_id = form_data.get("pickup_place_id")
+        pickup_name = form_data.get("pickup_name", "")
+        destination_place_id = form_data.get("destination_place_id")
+        destination_name = form_data.get("destination_name", "")
+        date = form_data.get("date", "")
+        time = form_data.get("time", "")
+        adults = int(form_data.get("adults") or 2)
+        luggage = int(form_data.get("luggage") or 2)
+        active_vehicle_tier_id = form_data.get("active_vehicle_tier_id")
+        transfer_type = form_data.get("transfer_type", "Arrival")
+        category = form_data.get("category", "restaurant")
+
+        selected_stops_str = form_data.get("selected_stop_place_ids") or ""
+        selected_stop_ids = [s.strip() for s in selected_stops_str.split(",") if s.strip()]
+
+        logger.info("[HTMX ADD STOP] Input state: stop_id=%s, category=%s, pickup=%s, destination=%s, current_stops=%s",
+                    stop_id, category, pickup_name, destination_name, selected_stop_ids)
+
+        error_message = None
+        if stop_id not in selected_stop_ids:
+            if len(selected_stop_ids) >= 3:
+                error_message = "Maximum 3 stops allowed."
+                logger.warning("[HTMX ADD STOP] Stop limit exceeded: len=%d", len(selected_stop_ids))
+            else:
+                selected_stop_ids.append(stop_id)
+                logger.info("[HTMX ADD STOP] Stop added to selection: current_stops=%s", selected_stop_ids)
+
+        from app.services.airport_transfer_search import AirportTransferSearchService
+        search_response = await AirportTransferSearchService.perform_search(
+            transfer_type=transfer_type,
+            pickup_place_id=pickup_place_id,
+            pickup_name=pickup_name,
+            destination_place_id=destination_place_id,
+            destination_name=destination_name,
+            date=date,
+            time=time,
+            adults=adults,
+            luggage=luggage,
+            selected_stop_place_ids=selected_stop_ids
+        )
+
+        return _render_combined_htmx_response(
+            request=request,
+            search_response=search_response,
+            selected_stop_ids=selected_stop_ids,
+            active_vehicle_tier_id=active_vehicle_tier_id,
+            category=category,
+            error_message=error_message
+        )
+    except Exception as e:
+        logger.error("[HTMX ADD STOP] Exception occurred in add_airport_transfer_stop", exc_info=True)
+        raise e
+
+
+@app.post("/transportation/airport-transfer/stops/remove", response_class=HTMLResponse)
+async def remove_airport_transfer_stop(request: Request, stop_id: str):
+    logger.info("[HTMX REMOVE STOP] Endpoint called: POST /transportation/airport-transfer/stops/remove?stop_id=%s", stop_id)
+    try:
+        form_data = await request.form()
+        pickup_place_id = form_data.get("pickup_place_id")
+        pickup_name = form_data.get("pickup_name", "")
+        destination_place_id = form_data.get("destination_place_id")
+        destination_name = form_data.get("destination_name", "")
+        date = form_data.get("date", "")
+        time = form_data.get("time", "")
+        adults = int(form_data.get("adults") or 2)
+        luggage = int(form_data.get("luggage") or 2)
+        active_vehicle_tier_id = form_data.get("active_vehicle_tier_id")
+        transfer_type = form_data.get("transfer_type", "Arrival")
+        category = form_data.get("category", "restaurant")
+
+        selected_stops_str = form_data.get("selected_stop_place_ids") or ""
+        selected_stop_ids = [s.strip() for s in selected_stops_str.split(",") if s.strip()]
+
+        logger.info("[HTMX REMOVE STOP] Input state: stop_id=%s, category=%s, pickup=%s, destination=%s, current_stops=%s",
+                    stop_id, category, pickup_name, destination_name, selected_stop_ids)
+
+        if stop_id in selected_stop_ids:
+            selected_stop_ids.remove(stop_id)
+            logger.info("[HTMX REMOVE STOP] Stop removed from selection: current_stops=%s", selected_stop_ids)
+
+        from app.services.airport_transfer_search import AirportTransferSearchService
+        search_response = await AirportTransferSearchService.perform_search(
+            transfer_type=transfer_type,
+            pickup_place_id=pickup_place_id,
+            pickup_name=pickup_name,
+            destination_place_id=destination_place_id,
+            destination_name=destination_name,
+            date=date,
+            time=time,
+            adults=adults,
+            luggage=luggage,
+            selected_stop_place_ids=selected_stop_ids
+        )
+
+        return _render_combined_htmx_response(
+            request=request,
+            search_response=search_response,
+            selected_stop_ids=selected_stop_ids,
+            active_vehicle_tier_id=active_vehicle_tier_id,
+            category=category
+        )
+    except Exception as e:
+        logger.error("[HTMX REMOVE STOP] Exception occurred in remove_airport_transfer_stop", exc_info=True)
+        raise e

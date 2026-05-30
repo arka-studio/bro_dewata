@@ -1,0 +1,44 @@
+<div id="estimated-total-container" hx-swap-oob="true">
+  <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-ambient">
+    <h3 class="font-headline-md text-headline-md text-on-surface mb-4 font-extrabold tracking-tight">
+      Estimated Total
+    </h3>
+    <div class="space-y-3 mb-6">
+      <!-- Base Price -->
+      <div class="flex justify-between font-body-md text-body-md text-on-surface-variant">
+        <span id="recap-vehicle-label">Base Transfer ({{ vehicle_label }})</span>
+        <span id="recap-base-price" class="font-bold">IDR {{ "{:,.0f}".format(base_price) }}</span>
+      </div>
+      
+      <!-- Detour Stops list -->
+      {% for stop in selected_stops %}
+        <div class="flex justify-between font-body-md text-body-md text-on-surface-variant">
+          <span>Extra Stop ({{ stop.name }})</span>
+          {% if stop.category == 'restaurant' %}
+            <span class="font-bold">+IDR 50,000</span>
+          {% else %}
+            <span class="text-primary font-bold">Free Stop</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+      
+      <!-- Total rounded estimate -->
+      <div class="pt-3 border-t border-outline-variant/20 flex justify-between font-headline-md text-headline-md font-bold text-on-surface">
+        <span>Total Estimate</span>
+        <span id="recap-total-price" class="font-extrabold text-primary">IDR {{ "{:,.0f}".format(total) }}</span>
+      </div>
+    </div>
+    <p class="font-caption text-caption text-on-surface-variant mb-6 bg-surface-container-low p-3 rounded-xl border border-outline-variant/10 leading-relaxed font-medium">
+      Note: Final price may be confirmed by Bro Dewata team via WhatsApp depending on selected stops and driver coordination.
+    </p>
+    <div class="space-y-3">
+      <button onclick="handleContinueBooking()" class="w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full hover:bg-green-dark shadow-sm active:scale-95 duration-100 transition-all font-bold uppercase tracking-wider">
+        Continue Booking
+      </button>
+      <button onclick="handleWhatsappSupport()" class="w-full bg-surface-container-lowest border border-outline/30 text-on-surface font-label-md text-label-md py-3.5 rounded-full hover:bg-surface-container transition-all flex justify-center items-center gap-2 font-bold uppercase tracking-wider">
+        <span class="material-symbols-outlined text-[18px]">chat</span>
+        Contact via WhatsApp
+      </button>
+    </div>
+  </div>
+</div>

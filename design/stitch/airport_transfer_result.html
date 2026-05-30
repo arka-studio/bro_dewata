@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Your Airport Transfer Options - BaliGo</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+                "outline": "#6d7b6c",
+                "surface-bright": "#f8f9fa",
+                "primary-fixed": "#71fe91",
+                "error": "#ba1a1a",
+                "tertiary-container": "#939aa9",
+                "surface-variant": "#e1e3e4",
+                "surface-container-low": "#f3f4f5",
+                "on-primary-container": "#003a15",
+                "on-surface-variant": "#3d4a3d",
+                "surface-dim": "#d9dadb",
+                "secondary": "#575e70",
+                "on-error": "#ffffff",
+                "surface-container-high": "#e7e8e9",
+                "on-secondary": "#ffffff",
+                "inverse-surface": "#2e3132",
+                "on-tertiary-fixed-variant": "#404754",
+                "surface-container-highest": "#e1e3e4",
+                "on-secondary-fixed-variant": "#404758",
+                "tertiary-fixed": "#dce2f3",
+                "surface-container": "#edeeef",
+                "surface-tint": "#006e2e",
+                "tertiary-fixed-dim": "#c0c7d6",
+                "on-primary-fixed": "#002109",
+                "on-secondary-fixed": "#141b2b",
+                "on-primary-fixed-variant": "#005321",
+                "secondary-fixed-dim": "#c0c6db",
+                "on-tertiary": "#ffffff",
+                "on-secondary-container": "#5c6274",
+                "on-tertiary-container": "#2b323e",
+                "on-tertiary-fixed": "#151c27",
+                "surface": "#f8f9fa",
+                "primary": "#006e2e",
+                "primary-container": "#00b14f",
+                "background": "#f8f9fa",
+                "primary-fixed-dim": "#52e078",
+                "inverse-on-surface": "#f0f1f2",
+                "on-surface": "#191c1d",
+                "outline-variant": "#bccbb9",
+                "on-error-container": "#93000a",
+                "error-container": "#ffdad6",
+                "tertiary": "#585f6c",
+                "on-background": "#191c1d",
+                "secondary-fixed": "#dce2f7",
+                "surface-container-lowest": "#ffffff",
+                "on-primary": "#ffffff",
+                "inverse-primary": "#52e078",
+                "secondary-container": "#d9dff5"
+        },
+        "borderRadius": {
+                "DEFAULT": "0.25rem",
+                "lg": "0.5rem",
+                "xl": "0.75rem",
+                "full": "9999px"
+        },
+        "spacing": {
+                "margin-mobile": "20px",
+                "gutter": "24px",
+                "margin-desktop": "64px",
+                "unit": "8px",
+                "container-max": "1280px"
+        },
+        "fontFamily": {
+                "label-md": [
+                        "Inter"
+                ],
+                "caption": [
+                        "Inter"
+                ],
+                "body-md": [
+                        "Inter"
+                ],
+                "headline-lg-mobile": [
+                        "Inter"
+                ],
+                "headline-lg": [
+                        "Inter"
+                ],
+                "headline-md": [
+                        "Inter"
+                ],
+                "display-lg": [
+                        "Inter"
+                ],
+                "body-lg": [
+                        "Inter"
+                ]
+        },
+        "fontSize": {
+                "label-md": [
+                        "14px",
+                        {
+                                "lineHeight": "20px",
+                                "letterSpacing": "0.05em",
+                                "fontWeight": "600"
+                        }
+                ],
+                "caption": [
+                        "12px",
+                        {
+                                "lineHeight": "16px",
+                                "fontWeight": "500"
+                        }
+                ],
+                "body-md": [
+                        "16px",
+                        {
+                                "lineHeight": "24px",
+                                "fontWeight": "400"
+                        }
+                ],
+                "headline-lg-mobile": [
+                        "28px",
+                        {
+                                "lineHeight": "36px",
+                                "fontWeight": "700"
+                        }
+                ],
+                "headline-lg": [
+                        "32px",
+                        {
+                                "lineHeight": "40px",
+                                "letterSpacing": "-0.01em",
+                                "fontWeight": "700"
+                        }
+                ],
+                "headline-md": [
+                        "24px",
+                        {
+                                "lineHeight": "32px",
+                                "fontWeight": "600"
+                        }
+                ],
+                "display-lg": [
+                        "48px",
+                        {
+                                "lineHeight": "56px",
+                                "letterSpacing": "-0.02em",
+                                "fontWeight": "700"
+                        }
+                ],
+                "body-lg": [
+                        "18px",
+                        {
+                                "lineHeight": "28px",
+                                "fontWeight": "400"
+                        }
+                ]
+        }
+},
+    },
+  }
+</script>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col">
+<!-- TopNavBar Component -->
+<nav class="bg-surface/80 backdrop-blur-xl sticky top-0 full-width shadow-sm z-50">
+<div class="flex justify-between items-center w-full px-margin-desktop max-w-container-max mx-auto h-20 md:px-margin-desktop px-margin-mobile">
+<div class="flex items-center gap-8">
+<a class="font-headline-md text-headline-md font-bold text-primary" href="/">BaliGo</a>
+<div class="hidden md:flex gap-6">
+<a class="font-label-md text-label-md text-secondary hover:text-primary transition-colors hover:opacity-80 transition-opacity active:scale-95 duration-200" href="#">Destinations</a>
+<a class="font-label-md text-label-md text-primary border-b-2 border-primary pb-1 hover:opacity-80 transition-opacity active:scale-95 duration-200" href="#">Transportation</a>
+<a class="font-label-md text-label-md text-secondary hover:text-primary transition-colors hover:opacity-80 transition-opacity active:scale-95 duration-200" href="#">Experiences</a>
+<a class="font-label-md text-label-md text-secondary hover:text-primary transition-colors hover:opacity-80 transition-opacity active:scale-95 duration-200" href="#">Stays</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="font-label-md text-label-md text-primary bg-primary-container/10 px-4 py-2 rounded-full hover:bg-primary-container/20 transition-colors">Contact Us</button>
+</div>
+</div>
+</nav>
+<main class="flex-grow pb-24">
+<!-- Header -->
+<header class="pt-12 pb-8 px-margin-desktop max-w-container-max mx-auto md:px-margin-desktop px-margin-mobile">
+<h1 class="font-headline-lg text-headline-lg mb-2 text-on-surface">Your Airport Transfer Options</h1>
+<p class="font-body-lg text-body-lg text-secondary">Review your route, choose the right vehicle, and add optional stops along the way.</p>
+</header>
+<!-- Route Summary Card -->
+<section class="px-margin-desktop max-w-container-max mx-auto mb-12 md:px-margin-desktop px-margin-mobile">
+<div class="bg-surface-container-lowest rounded-xl border border-surface-variant p-6 flex flex-col md:flex-row justify-between items-center gap-6 shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)]">
+<div class="flex flex-col md:flex-row items-start md:items-center gap-6 w-full">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="flight_land">flight_land</span>
+<div>
+<p class="font-caption text-caption text-secondary uppercase">Pickup</p>
+<p class="font-body-md text-body-md font-medium text-on-surface">I Gusti Ngurah Rai Intl Airport</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline-variant hidden md:block" data-icon="arrow_forward">arrow_forward</span>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="location_on">location_on</span>
+<div>
+<p class="font-caption text-caption text-secondary uppercase">Destination</p>
+<p class="font-body-md text-body-md font-medium text-on-surface">Icon Mall Beach, Bali</p>
+</div>
+</div>
+<div class="h-10 w-px bg-surface-variant hidden md:block mx-2"></div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full md:w-auto">
+<div>
+<p class="font-caption text-caption text-secondary uppercase">Date</p>
+<p class="font-body-md text-body-md font-medium text-on-surface">06/02/2026</p>
+</div>
+<div>
+<p class="font-caption text-caption text-secondary uppercase">Time</p>
+<p class="font-body-md text-body-md font-medium text-on-surface">10:21 AM</p>
+</div>
+<div>
+<p class="font-caption text-caption text-secondary uppercase">Passengers</p>
+<p class="font-body-md text-body-md font-medium text-on-surface">2 adults</p>
+</div>
+<div>
+<p class="font-caption text-caption text-secondary uppercase">Luggage</p>
+<p class="font-body-md text-body-md font-medium text-on-surface">2 bags</p>
+</div>
+</div>
+</div>
+<button class="w-full md:w-auto px-6 py-2 rounded-full border border-surface-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors whitespace-nowrap">Edit Search</button>
+</div>
+</section>
+<!-- Two-Column Layout -->
+<div class="max-w-container-max mx-auto px-margin-desktop md:px-margin-desktop px-margin-mobile grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Left Column -->
+<div class="lg:col-span-8 space-y-12">
+<!-- Map Route Preview -->
+<section>
+<div class="bg-surface-container-lowest rounded-xl border border-surface-variant overflow-hidden shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)]">
+<div class="h-[400px] w-full bg-surface-container relative">
+<!-- Placeholder for Map -->
+<div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&amp;w=2074&amp;auto=format&amp;fit=crop')] bg-cover bg-center opacity-50" data-alt="A stylized digital map interface showing a route from an airport to a beach destination in Bali. The map uses a light, modern color palette with subtle topographic details and a prominent, vibrant green line indicating the travel path. Clean typography and minimalist pin markers define the locations, creating a functional yet elegant travel-tech aesthetic."></div>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-6xl opacity-70" data-icon="map">map</span>
+</div>
+</div>
+<div class="p-4 bg-surface-container-lowest border-t border-surface-variant flex justify-between items-center text-sm">
+<div class="flex items-center gap-6">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-base" data-icon="straighten">straighten</span> 38 km</span>
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-base" data-icon="schedule">schedule</span> ~1h 15m</span>
+<span class="flex items-center gap-2 hidden sm:flex"><span class="material-symbols-outlined text-secondary text-base" data-icon="directions_car">directions_car</span> Private transfer</span>
+</div>
+<span class="flex items-center gap-2 text-on-surface-variant bg-surface-container px-3 py-1 rounded-full"><span class="material-symbols-outlined text-error text-base" data-icon="traffic">traffic</span> Moderate traffic expected</span>
+</div>
+</div>
+</section>
+<!-- Optional Stops -->
+<section>
+<h2 class="font-headline-md text-headline-md mb-4 text-on-surface">Want to stop on the way?</h2>
+<div class="flex gap-2 overflow-x-auto pb-4 hide-scrollbar mb-4">
+<button class="px-4 py-1.5 rounded-full bg-primary-container/20 text-primary-container font-label-md text-label-md whitespace-nowrap">Restaurant</button>
+<button class="px-4 py-1.5 rounded-full border border-surface-variant text-secondary hover:bg-surface-container transition-colors font-label-md text-label-md whitespace-nowrap">Coffee</button>
+<button class="px-4 py-1.5 rounded-full border border-surface-variant text-secondary hover:bg-surface-container transition-colors font-label-md text-label-md whitespace-nowrap">Convenience Store</button>
+<button class="px-4 py-1.5 rounded-full border border-surface-variant text-secondary hover:bg-surface-container transition-colors font-label-md text-label-md whitespace-nowrap">Pharmacy</button>
+<button class="px-4 py-1.5 rounded-full border border-surface-variant text-secondary hover:bg-surface-container transition-colors font-label-md text-label-md whitespace-nowrap">ATM</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+<!-- Selected Card -->
+<div class="bg-surface-container-lowest rounded-xl border-2 border-primary-container p-4 flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="absolute top-2 right-2 bg-primary-container text-on-primary rounded-full p-1 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm" data-icon="check">check</span>
+</div>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface mb-1">Pepito Express</h3>
+<p class="font-caption text-caption text-secondary flex items-center gap-1 mb-2"><span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span> +15 min from route</p>
+<div class="flex items-center gap-1 mb-4">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill">star</span>
+<span class="font-caption text-caption text-on-surface">4.8</span>
+</div>
+</div>
+<button class="w-full py-2 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md opacity-80 cursor-default">Selected</button>
+</div>
+<!-- Unselected Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl border border-surface-variant p-4 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+<div>
+<h3 class="font-label-md text-label-md text-on-surface mb-1">Bali Coffee Corner</h3>
+<p class="font-caption text-caption text-secondary flex items-center gap-1 mb-2"><span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span> +10 min from route</p>
+<div class="flex items-center gap-1 mb-4">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill">star</span>
+<span class="font-caption text-caption text-on-surface">4.5</span>
+</div>
+</div>
+<button class="w-full py-2 border border-surface-variant text-on-surface rounded-lg font-label-md text-label-md hover:border-primary-container hover:text-primary-container transition-colors">Add Stop</button>
+</div>
+<!-- Unselected Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl border border-surface-variant p-4 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+<div>
+<h3 class="font-label-md text-label-md text-on-surface mb-1">Warung Local Bali</h3>
+<p class="font-caption text-caption text-secondary flex items-center gap-1 mb-2"><span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span> +25 min from route</p>
+<div class="flex items-center gap-1 mb-4">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill">star</span>
+<span class="font-caption text-caption text-on-surface">4.9</span>
+</div>
+</div>
+<button class="w-full py-2 border border-surface-variant text-on-surface rounded-lg font-label-md text-label-md hover:border-primary-container hover:text-primary-container transition-colors">Add Stop</button>
+</div>
+</div>
+</section>
+<!-- Route Itinerary -->
+<section>
+<h2 class="font-headline-md text-headline-md mb-6 text-on-surface">Route Itinerary</h2>
+<div class="relative pl-6 border-l-2 border-surface-variant ml-4 space-y-8">
+<!-- Start -->
+<div class="relative">
+<div class="absolute -left-[27px] top-1 w-4 h-4 rounded-full bg-primary-container border-4 border-surface-container-lowest"></div>
+<div>
+<h4 class="font-label-md text-label-md text-on-surface">I Gusti Ngurah Rai International Airport</h4>
+<p class="font-caption text-caption text-secondary">Pickup Location · 10:21 AM</p>
+</div>
+</div>
+<!-- Stop -->
+<div class="relative">
+<div class="absolute -left-[27px] top-1 w-4 h-4 rounded-full bg-secondary-container border-4 border-surface-container-lowest flex items-center justify-center">
+<div class="w-1.5 h-1.5 rounded-full bg-primary-container"></div>
+</div>
+<div>
+<h4 class="font-label-md text-label-md text-on-surface">Pepito Express</h4>
+<p class="font-caption text-caption text-secondary">Optional Stop · Est. 11:00 AM</p>
+</div>
+</div>
+<!-- End -->
+<div class="relative">
+<div class="absolute -left-[27px] top-1 w-4 h-4 rounded-full bg-on-surface border-4 border-surface-container-lowest"></div>
+<div>
+<h4 class="font-label-md text-label-md text-on-surface">Icon Mall Beach</h4>
+<p class="font-caption text-caption text-secondary">Destination · Est. 11:35 AM</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column (Sticky) -->
+<div class="lg:col-span-4 space-y-6 lg:sticky lg:top-24 self-start">
+<!-- Recommended Vehicle -->
+<div class="bg-surface-container-lowest rounded-xl border-2 border-primary-container shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05)] overflow-hidden relative">
+<div class="bg-primary-container text-on-primary text-center py-1.5 font-caption text-caption font-semibold">Recommended for your group</div>
+<div class="p-6">
+<div class="h-32 mb-4 bg-surface-container rounded-lg flex items-center justify-center">
+<!-- Car Image Placeholder -->
+<span class="material-symbols-outlined text-secondary text-5xl" data-icon="airport_shuttle">airport_shuttle</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">Standard MPV</h3>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="inline-flex items-center gap-1 font-caption text-caption text-secondary bg-surface-container px-2 py-1 rounded-md"><span class="material-symbols-outlined text-[14px]" data-icon="group">group</span> Max 4</span>
+<span class="inline-flex items-center gap-1 font-caption text-caption text-secondary bg-surface-container px-2 py-1 rounded-md"><span class="material-symbols-outlined text-[14px]" data-icon="luggage">luggage</span> 2 bags</span>
+<span class="inline-flex items-center gap-1 font-caption text-caption text-secondary bg-surface-container px-2 py-1 rounded-md"><span class="material-symbols-outlined text-[14px]" data-icon="person">person</span> Private Driver</span>
+</div>
+<div class="flex justify-between items-end mb-6">
+<span class="font-caption text-caption text-secondary">Price</span>
+<span class="font-headline-md text-headline-md font-bold text-on-surface">IDR 350,000</span>
+</div>
+<button class="w-full bg-primary-container text-on-primary font-label-md text-label-md py-3 rounded-full hover:bg-primary-container/90 transition-colors">Select This Car</button>
+</div>
+</div>
+<!-- Price Summary -->
+<div class="bg-surface-container-lowest rounded-xl border border-surface-variant p-6 shadow-sm">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4">Estimated total</h3>
+<div class="space-y-3 mb-6">
+<div class="flex justify-between font-body-md text-body-md text-on-surface">
+<span>Base transfer (Standard MPV)</span>
+<span>IDR 350,000</span>
+</div>
+<div class="flex justify-between font-body-md text-body-md text-on-surface">
+<span>Extra stop (Pepito Express)</span>
+<span>IDR 50,000</span>
+</div>
+<div class="pt-3 border-t border-surface-variant flex justify-between font-headline-md text-headline-md font-bold text-on-surface">
+<span>Total estimate</span>
+<span>IDR 400,000</span>
+</div>
+</div>
+<div class="space-y-3">
+<button class="w-full bg-primary text-on-primary font-label-md text-label-md py-3 rounded-full hover:bg-primary/90 transition-colors">Continue Booking</button>
+<button class="w-full bg-surface-container-lowest border border-surface-variant text-on-surface font-label-md text-label-md py-3 rounded-full hover:bg-surface-container transition-colors flex justify-center items-center gap-2">
+                             Contact via WhatsApp
+                        </button>
+</div>
+</div>
+<!-- Trust Section -->
+<div class="grid grid-cols-2 gap-4">
+<div class="flex items-start gap-2 bg-surface-container-lowest border border-surface-variant p-3 rounded-lg">
+<span class="material-symbols-outlined text-primary-container" data-icon="verified">verified</span>
+<span class="font-caption text-caption text-secondary leading-tight">Verified local drivers</span>
+</div>
+<div class="flex items-start gap-2 bg-surface-container-lowest border border-surface-variant p-3 rounded-lg">
+<span class="material-symbols-outlined text-primary-container" data-icon="flight_takeoff">flight_takeoff</span>
+<span class="font-caption text-caption text-secondary leading-tight">Flight tracking</span>
+</div>
+<div class="flex items-start gap-2 bg-surface-container-lowest border border-surface-variant p-3 rounded-lg">
+<span class="material-symbols-outlined text-primary-container" data-icon="directions_car">directions_car</span>
+<span class="font-caption text-caption text-secondary leading-tight">Private vehicle</span>
+</div>
+<div class="flex items-start gap-2 bg-surface-container-lowest border border-surface-variant p-3 rounded-lg">
+<span class="material-symbols-outlined text-primary-container" data-icon="support_agent">support_agent</span>
+<span class="font-caption text-caption text-secondary leading-tight">WhatsApp support</span>
+</div>
+</div>
+<!-- Alternative Vehicles -->
+<div class="mt-8">
+<h3 class="font-label-md text-label-md text-on-surface mb-4">Other available vehicles</h3>
+<div class="space-y-3">
+<div class="bg-surface-container-lowest rounded-lg border border-surface-variant p-4 flex justify-between items-center hover:border-primary-container cursor-pointer transition-colors">
+<div>
+<h4 class="font-label-md text-label-md text-on-surface">Premium Van</h4>
+<p class="font-caption text-caption text-secondary">Max 6 pax · 4 bags</p>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface">IDR 550,000</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg border border-surface-variant p-4 flex justify-between items-center hover:border-primary-container cursor-pointer transition-colors">
+<div>
+<h4 class="font-label-md text-label-md text-on-surface">Luxury SUV</h4>
+<p class="font-caption text-caption text-secondary">Max 4 pax · 3 bags</p>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface">IDR 750,000</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer Component -->
+<footer class="bg-surface-container-lowest border-t border-outline-variant full-width mt-auto">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-desktop py-20 max-w-container-max mx-auto md:px-margin-desktop px-margin-mobile">
+<div class="col-span-1 md:col-span-1 flex flex-col gap-4">
+<span class="font-headline-md text-headline-md font-bold text-primary">BaliGo</span>
+<p class="font-caption text-caption text-secondary">© 2024 BaliGo Marketplace. All rights reserved.</p>
+</div>
+<div class="col-span-1 md:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-8">
+<div class="flex flex-col gap-3">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">About Us</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Safety</a>
+</div>
+<div class="flex flex-col gap-3">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+</div>
+<div class="flex flex-col gap-3">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Help Center</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">List Your Service</a>
+</div>
+</div>
+</div>
+</footer>
+</body></html>

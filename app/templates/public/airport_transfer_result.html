@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ BASE_URL }}/transportation/airport-transfer/result">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS compiled & configured dynamically for styling -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <!-- Load HTMX for high-performance dynamic search and detour stops -->
+  <script src="/static/js/htmx.min.js"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#e1e3e4",
+            "on-secondary-fixed": "#141b2b",
+            "outline-variant": "#bccbb9",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#dce2f3",
+            "surface-dim": "#d9dadb",
+            "inverse-surface": "#2e3132",
+            "surface-tint": "#006e2e",
+            "secondary-container": "#d9dff5",
+            "on-secondary": "#ffffff",
+            "on-tertiary-container": "#2b323e",
+            "surface": "#f8f9fa",
+            "secondary-fixed-dim": "#c0c6db",
+            "secondary-fixed": "#dce2f7",
+            "on-primary-fixed-variant": "#005321",
+            "error": "#ba1a1a",
+            "surface-container-low": "#f3f4f5",
+            "on-tertiary-fixed-variant": "#404754",
+            "primary-container": "#00b14f",
+            "on-surface": "#191c1d",
+            "on-secondary-fixed-variant": "#404758",
+            "inverse-on-surface": "#f0f1f2",
+            "surface-bright": "#f8f9fa",
+            "on-background": "#191c1d",
+            "primary-fixed-dim": "#52e078",
+            "on-tertiary-fixed": "#151c27",
+            "on-surface-variant": "#3d4a3d",
+            "tertiary-fixed-dim": "#c0c7d6",
+            "inverse-primary": "#52e078",
+            "tertiary": "#585f6c",
+            "surface-container": "#edeeef",
+            "tertiary-container": "#939aa9",
+            "surface-variant": "#e1e3e4",
+            "secondary": "#575e70",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#003a15",
+            "background": "#f8f9fa",
+            "outline": "#6d7b6c",
+            "surface-container-high": "#e7e8e9",
+            "on-primary": "#ffffff",
+            "primary": "#006e2e",
+            "on-secondary-container": "#5c6274",
+            "on-primary-fixed": "#002109",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#71fe91",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-desktop": "64px",
+            "gutter": "24px",
+            "container-max": "1280px",
+            "margin-mobile": "20px",
+            "unit": "8px"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "caption": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "display-lg": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+            "caption": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+            "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+            "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+            "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}]
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Base Custom styles exactly from home.html for header/footer consistency -->
+  <style>
+    :root {
+      --surface: #f8f9fa;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #00b14f;
+      --green-dark: #006e2e;
+      --green-soft: #e6f7ed;
+      --border: #e5e7eb;
+      --border-green: #bccbb9;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--surface); color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    .material-symbols-outlined { font-size: 22px; line-height: 1; vertical-align: middle; }
+    .container { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    
+    /* HTMX Indicators Default Hide Styling */
+    .htmx-indicator { display: none !important; }
+    .htmx-request .htmx-indicator { display: inline-block !important; }
+    .htmx-request.htmx-indicator { display: inline-block !important; }
+    
+    /* ===== Homepage navbar styles (immune to Tailwind resets) ===== */
+    .hn-header {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 50 !important;
+      background: rgba(248, 249, 250, 0.9) !important;
+      backdrop-filter: blur(14px) !important;
+      -webkit-backdrop-filter: blur(14px) !important;
+      border-bottom: 1px solid rgba(229, 231, 235, 0.9) !important;
+      width: 100% !important;
+      display: block !important;
+      box-sizing: border-box !important;
+    }
+    .hn-container {
+      width: min(1180px, calc(100% - 40px)) !important;
+      margin: 0 auto !important;
+      box-sizing: border-box !important;
+    }
+    .hn-nav-inner {
+      height: 76px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 24px !important;
+      box-sizing: border-box !important;
+    }
+    .hn-brand {
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px !important;
+      font-weight: 800 !important;
+      color: #006e2e !important; /* var(--green-dark) */
+      letter-spacing: -0.02em !important;
+      text-decoration: none !important;
+      font-size: inherit !important;
+    }
+    .hn-brand-mark {
+      width: 38px !important;
+      height: 38px !important;
+      display: grid !important;
+      place-items: center !important;
+      border-radius: 999px !important;
+      background: #e6f7ed !important; /* var(--green-soft) */
+      color: #006e2e !important; /* var(--green-dark) */
+      font-size: 12px !important;
+      font-weight: 800 !important;
+    }
+    .hn-desktop-nav {
+      display: flex !important;
+      align-items: center !important;
+      gap: 30px !important;
+    }
+    .hn-nav-link {
+      position: relative !important;
+      font-size: 14px !important;
+      font-weight: 600 !important;
+      color: #3d4a3d !important;
+      text-decoration: none !important;
+      transition: color 0.2s ease !important;
+      display: inline-block !important;
+    }
+    .hn-nav-link:hover, .hn-nav-link.active {
+      color: #006e2e !important; /* var(--green-dark) */
+    }
+    .hn-desktop-nav .hn-nav-link.active::after {
+      content: "" !important;
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: -12px !important;
+      height: 2px !important;
+      border-radius: 999px !important;
+      background: #00b14f !important; /* var(--green) */
+    }
+    .hn-mobile-toggle {
+      display: none !important;
+      width: 42px !important;
+      height: 42px !important;
+      border: 1px solid #e5e7eb !important; /* var(--border) */
+      border-radius: 999px !important;
+      background: #ffffff !important; /* var(--card) */
+      color: #006e2e !important; /* var(--green-dark) */
+      place-items: center !important;
+      cursor: pointer !important;
+      padding: 0 !important;
+      outline: none !important;
+    }
+    .hn-mobile-nav {
+      display: none !important;
+      padding: 0 0 18px !important;
+      gap: 14px !important;
+      box-sizing: border-box !important;
+    }
+    .hn-mobile-nav.open {
+      display: grid !important;
+    }
+    .hn-btn {
+      display: inline-flex !important;
+      min-height: 46px !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      border-radius: 999px !important;
+      padding: 0 22px !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.08em !important;
+      text-transform: uppercase !important;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease !important;
+      text-decoration: none !important;
+      cursor: pointer !important;
+    }
+    .hn-btn:hover {
+      transform: translateY(-1px) !important;
+    }
+    .hn-btn-primary {
+      background: #00b14f !important; /* var(--green) */
+      color: #fff !important;
+      border: 1px solid #00b14f !important;
+    }
+    .hn-btn-primary:hover {
+      background: #006e2e !important; /* var(--green-dark) */
+      border-color: #006e2e !important;
+    }
+    
+    /* ===== Homepage footer styles (immune to Tailwind resets) ===== */
+    .hf-container { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    .hf-footer { background: #fff; border-top: 1px solid var(--border); padding: 56px 0; font-family: Inter, system-ui, sans-serif; }
+    .hf-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 28px; }
+    .hf-footer p, .hf-footer a { color: var(--muted) !important; font-size: 14px !important; line-height: 1.75 !important; text-decoration: none !important; margin: 0 0 8px 0 !important; font-weight: 400 !important; }
+    .hf-footer h3 { margin: 0 0 12px 0 !important; color: var(--green-dark) !important; font-size: 24px !important; font-weight: 800 !important; line-height: 1.2 !important; }
+    .hf-footer h4 { margin: 0 0 12px 0 !important; font-size: 14px !important; color: var(--text) !important; font-weight: 700 !important; line-height: 1.2 !important; }
+    .hf-footer a { display: block !important; margin-bottom: 8px !important; }
+    .hf-footer a:hover { color: var(--green-dark) !important; }
+
+    /* Shadow styles */
+    .shadow-ambient {
+      box-shadow: 0px 10px 15px -3px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* Hide scrollbar helper */
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Media queries matching home.html and resolving mobile navigation overlay */
+    @media (max-width: 980px) {
+      .hn-desktop-nav, .hn-nav-cta { display: none !important; }
+      .hn-mobile-toggle { display: inline-grid !important; }
+      .hn-mobile-nav.open { display: grid !important; }
+      .hf-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    }
+    @media (max-width: 640px) {
+      .hn-container { width: min(100% - 32px, 1180px) !important; }
+      .hn-nav-inner { height: 68px !important; }
+      .hf-footer-grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased transition-colors duration-300">
+
+  <!-- ── Navigation Header (matches home.html exactly) ───────────────────────── -->
+  <header class="hn-header">
+    <div class="hn-container hn-nav-inner">
+      <a class="hn-brand" href="/" aria-label="Bro Dewata home">
+        <span class="hn-brand-mark">BD</span>
+        <span>Bro Dewata</span>
+      </a>
+      <nav class="hn-desktop-nav" aria-label="Main navigation">
+        <a class="hn-nav-link" href="/">Home</a>
+        <a class="hn-nav-link active" href="/transportation">Transportation</a>
+        <a class="hn-nav-link" href="/#destinations">Destinations</a>
+        <a class="hn-nav-link" href="/#packages">Packages</a>
+        <a class="hn-nav-link" href="/#categories">Categories</a>
+      </nav>
+      <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
+      <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+    </div>
+    <nav id="mobile-menu" class="hn-container hn-mobile-nav">
+      <a class="hn-nav-link" href="/">Home</a>
+      <a class="hn-nav-link active" href="/transportation">Transportation</a>
+      <a class="hn-nav-link" href="/#destinations">Destinations</a>
+      <a class="hn-nav-link" href="/#packages">Packages</a>
+      <a class="hn-nav-link" href="/#categories">Categories</a>
+      <a class="hn-btn hn-btn-primary" href="/#contact">Contact via WhatsApp</a>
+    </nav>
+  </header>
+
+  <!-- ── Empty State Container (Hidden by default) ───────────────────────────── -->
+  <div id="empty-state" class="hidden min-h-[60vh] flex flex-col items-center justify-center text-center px-6 max-w-md mx-auto space-y-6">
+    <div class="bg-surface-container-high p-4 rounded-full text-secondary flex items-center justify-center shadow-sm">
+      <span class="material-symbols-outlined text-[48px]">search_off</span>
+    </div>
+    <h2 class="font-headline-md text-headline-md text-on-surface font-extrabold tracking-tight">No active search found</h2>
+    <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+      Please search your airport transfer locations and vehicle options first before viewing results.
+    </p>
+    <a href="/transportation/airport-transfer" class="bg-primary text-on-primary px-8 py-3.5 rounded-full font-label-md text-label-md shadow-ambient hover:opacity-90 active:scale-95 duration-150 transition-all font-bold uppercase tracking-wider">
+      Back to Airport Transfer Search
+    </a>
+  </div>
+
+  <!-- Hidden State Form for HTMX Serialization and Syncing -->
+  <form id="result-booking-form" style="display:none;">
+    <input type="hidden" name="pickup_place_id" id="form-pickup-place-id">
+    <input type="hidden" name="pickup_name" id="form-pickup-name">
+    <input type="hidden" name="destination_place_id" id="form-destination-place-id">
+    <input type="hidden" name="destination_name" id="form-destination-name">
+    <input type="hidden" name="date" id="form-date">
+    <input type="hidden" name="time" id="form-time">
+    <input type="hidden" name="adults" id="form-adults">
+    <input type="hidden" name="luggage" id="form-luggage">
+    <input type="hidden" name="active_vehicle_tier_id" id="form-active-vehicle-tier-id">
+    <input type="hidden" name="transfer_type" id="form-transfer-type">
+    <input type="hidden" name="selected_stop_place_ids" id="form-selected-stop-place-ids">
+    <input type="hidden" name="category" id="form-category" value="restaurant">
+  </form>
+
+  <!-- ── Main Content Area (Visual Results Grid) ─────────────────────────────── -->
+  <main id="main-content" class="w-full pb-24">
+    
+    <!-- Result Header -->
+    <header class="pt-12 pb-8 px-5 md:px-16 max-w-[1280px] mx-auto">
+      <h1 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg mb-2 text-on-surface font-extrabold tracking-tight">
+        Your Airport Transfer Options
+      </h1>
+      <p class="font-body-lg text-body-md md:text-body-lg text-on-surface-variant">
+        Review your route, choose the right vehicle, and add optional stops along the way.
+      </p>
+    </header>
+
+    <!-- Route Summary Card -->
+    <section class="px-5 md:px-16 max-w-[1280px] mx-auto mb-10">
+      <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 flex flex-col lg:flex-row justify-between items-center gap-6 shadow-ambient">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center gap-6 w-full">
+          <div class="flex items-center gap-3">
+            <span id="summary-transfer-icon" class="material-symbols-outlined text-primary text-[28px]" style="font-variation-settings: 'FILL' 1;">flight_land</span>
+            <div>
+              <p class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Pickup</p>
+              <p id="summary-pickup" class="font-body-md text-body-md font-bold text-on-surface">Loading...</p>
+            </div>
+          </div>
+          
+          <span class="material-symbols-outlined text-outline-variant/60 hidden lg:block text-[24px]">arrow_forward</span>
+          
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary text-[28px]" style="font-variation-settings: 'FILL' 1;">location_on</span>
+            <div>
+              <p class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Destination</p>
+              <p id="summary-destination" class="font-body-md text-body-md font-bold text-on-surface">Loading...</p>
+            </div>
+          </div>
+          
+          <div class="h-10 w-px bg-outline-variant/30 hidden lg:block mx-2"></div>
+          
+          <div class="flex flex-row flex-wrap gap-x-8 gap-y-4 w-full lg:w-auto">
+            <div>
+              <p class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Date</p>
+              <p id="summary-date" class="font-body-md text-body-md font-medium text-on-surface whitespace-nowrap">Loading...</p>
+            </div>
+            <div>
+              <p class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Time</p>
+              <p id="summary-time" class="font-body-md text-body-md font-medium text-on-surface whitespace-nowrap">Loading...</p>
+            </div>
+            <div>
+              <p class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Passengers</p>
+              <p id="summary-pax" class="font-body-md text-body-md font-medium text-on-surface whitespace-nowrap">Loading...</p>
+            </div>
+            <div>
+              <p class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Luggage</p>
+              <p id="summary-luggage" class="font-body-md text-body-md font-medium text-on-surface whitespace-nowrap">Loading...</p>
+            </div>
+          </div>
+        </div>
+        <a href="/transportation/airport-transfer" class="w-full lg:w-auto px-6 py-2.5 rounded-full border border-outline/30 text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all whitespace-nowrap text-center font-bold">
+          Edit Search
+        </a>
+      </div>
+    </section>
+
+    <!-- Two-Column Grid Layout -->
+    <div class="max-w-[1280px] mx-auto px-5 md:px-16 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- Left Column (Stops, Map, Itinerary) -->
+      <div class="lg:col-span-8 space-y-10">
+        
+        <!-- Map Route Preview -->
+        <section>
+          <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 overflow-hidden shadow-ambient">
+            <div id="map" class="h-[400px] w-full bg-surface-container-high relative flex items-center justify-center text-on-surface-variant">
+              <!-- Loading/Error Fallback overlay -->
+              <div id="map-placeholder" class="absolute inset-0 bg-surface-container-low flex flex-col items-center justify-center gap-4 text-center p-6">
+                <span class="material-symbols-outlined text-[48px] animate-pulse text-primary">map</span>
+                <p class="font-body-md">Initializing Bali Route Preview...</p>
+              </div>
+            </div>
+            <div class="p-4 bg-surface-container-lowest border-t border-outline-variant/20 flex flex-wrap justify-between items-center text-sm gap-4">
+              <div class="flex items-center gap-6">
+                <span class="flex items-center gap-2 font-medium">
+                  <span class="material-symbols-outlined text-secondary text-base">straighten</span> 
+                  <span id="route-distance">0 km</span>
+                </span>
+                <span class="flex items-center gap-2 font-medium">
+                  <span class="material-symbols-outlined text-secondary text-base">schedule</span> 
+                  <span id="route-duration">0 min</span>
+                </span>
+                <span class="flex items-center gap-2 font-medium hidden sm:inline-flex">
+                  <span class="material-symbols-outlined text-secondary text-base">directions_car</span> 
+                  <span>Private Transfer</span>
+                </span>
+              </div>
+              <span class="flex items-center gap-1.5 text-on-primary-fixed-variant bg-green-soft px-3 py-1 rounded-full text-caption font-semibold">
+                <span class="material-symbols-outlined text-primary text-base">verified</span>
+                <span>Optimized Route Calculated</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Optional Detour Stops Selector -->
+        <section>
+          <h2 class="font-headline-md text-headline-md mb-2 text-on-surface font-extrabold tracking-tight">
+            Want to stop on the way?
+          </h2>
+          <p class="font-body-md text-body-md text-on-surface-variant mb-6">
+            Add a customizable stop along the route. Restaurant stops add a small surcharge; other stops are free!
+          </p>
+
+          <!-- Category horizontal pill list -->
+          <div class="flex gap-2 overflow-x-auto pb-3 hide-scrollbar mb-6 border-b border-outline-variant/20 items-center">
+            <button id="cat-restaurant" onclick="window.setActiveTab(this)" hx-get="/transportation/airport-transfer/stops?category=restaurant" hx-include="#result-booking-form" hx-target="#stops-grid" hx-swap="innerHTML" hx-indicator="#stops-loading-indicator" class="category-tab px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md whitespace-nowrap transition-all font-bold">
+              Restaurant
+            </button>
+            <button id="cat-coffee_shop" onclick="window.setActiveTab(this)" hx-get="/transportation/airport-transfer/stops?category=coffee_shop" hx-include="#result-booking-form" hx-target="#stops-grid" hx-swap="innerHTML" hx-indicator="#stops-loading-indicator" class="category-tab px-4 py-2 rounded-full border border-outline/30 text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md whitespace-nowrap font-bold">
+              Coffee
+            </button>
+            <button id="cat-convenience_store" onclick="window.setActiveTab(this)" hx-get="/transportation/airport-transfer/stops?category=convenience_store" hx-include="#result-booking-form" hx-target="#stops-grid" hx-swap="innerHTML" hx-indicator="#stops-loading-indicator" class="category-tab px-4 py-2 rounded-full border border-outline/30 text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md whitespace-nowrap font-bold">
+              Convenience Store
+            </button>
+            <button id="cat-pharmacy" onclick="window.setActiveTab(this)" hx-get="/transportation/airport-transfer/stops?category=pharmacy" hx-include="#result-booking-form" hx-target="#stops-grid" hx-swap="innerHTML" hx-indicator="#stops-loading-indicator" class="category-tab px-4 py-2 rounded-full border border-outline/30 text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md whitespace-nowrap font-bold">
+              Pharmacy
+            </button>
+            <button id="cat-atm" onclick="window.setActiveTab(this)" hx-get="/transportation/airport-transfer/stops?category=atm" hx-include="#result-booking-form" hx-target="#stops-grid" hx-swap="innerHTML" hx-indicator="#stops-loading-indicator" class="category-tab px-4 py-2 rounded-full border border-outline/30 text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md whitespace-nowrap font-bold">
+              ATM
+            </button>
+            <button id="cat-mini_market" onclick="window.setActiveTab(this)" hx-get="/transportation/airport-transfer/stops?category=mini_market" hx-include="#result-booking-form" hx-target="#stops-grid" hx-swap="innerHTML" hx-indicator="#stops-loading-indicator" class="category-tab px-4 py-2 rounded-full border border-outline/30 text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md whitespace-nowrap font-bold">
+              Mini Market
+            </button>
+            
+            <!-- Loading Indicator Spinner -->
+            <div id="stops-loading-indicator" class="htmx-indicator flex items-center gap-1.5 ml-4 text-primary text-sm font-medium whitespace-nowrap">
+              <span class="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full inline-block"></span>
+              <span>Loading...</span>
+            </div>
+          </div>
+
+          <!-- Places detour suggestion carousel -->
+          <div class="relative group">
+            <button onclick="document.getElementById('stops-grid').scrollBy({left: -300, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-10 bg-surface text-on-surface w-10 h-10 rounded-full shadow-md border border-outline-variant/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0 hidden md:flex hover:bg-surface-container">
+              <span class="material-symbols-outlined">chevron_left</span>
+            </button>
+            
+            <div id="stops-grid" class="flex overflow-x-auto gap-4 snap-x snap-mandatory hide-scrollbar pb-2 pt-1 px-1">
+              <!-- Dynamically populated stop cards -->
+            </div>
+
+            <button onclick="document.getElementById('stops-grid').scrollBy({left: 300, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-10 bg-surface text-on-surface w-10 h-10 rounded-full shadow-md border border-outline-variant/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0 hidden md:flex hover:bg-surface-container">
+              <span class="material-symbols-outlined">chevron_right</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Route Itinerary List -->
+        <section>
+          <div id="itinerary-container">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column (Sticky Car selections & Price summaries) -->
+      <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-24 self-start">
+        
+        <!-- Recommended Vehicle Tier Card -->
+        <div id="recommended-card" class="bg-surface-container-lowest rounded-2xl border-2 border-primary shadow-ambient overflow-hidden relative transition-all duration-300">
+          <div class="bg-primary text-on-primary text-center py-2 font-caption text-caption font-bold tracking-wider uppercase">
+            Recommended for your group
+          </div>
+          <div class="p-6">
+            <div class="h-32 mb-4 bg-surface-container-low rounded-xl flex items-center justify-center overflow-hidden border border-outline-variant/20 relative">
+              <img id="recommended-img" src="" alt="Recommended Vehicle" class="object-contain w-full h-full p-2">
+            </div>
+            <h3 id="recommended-title" class="font-headline-md text-headline-md text-on-surface mb-2 font-extrabold tracking-tight">
+              Loading Vehicle...
+            </h3>
+            <div class="flex flex-wrap gap-2 mb-4">
+              <span class="inline-flex items-center gap-1 font-caption text-caption text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full font-semibold">
+                <span class="material-symbols-outlined text-[15px]">group</span>
+                <span id="recommended-pax">Max 4</span>
+              </span>
+              <span class="inline-flex items-center gap-1 font-caption text-caption text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full font-semibold">
+                <span class="material-symbols-outlined text-[15px]">luggage</span>
+                <span id="recommended-luggage">2 bags</span>
+              </span>
+              <span class="inline-flex items-center gap-1 font-caption text-caption text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full font-semibold">
+                <span class="material-symbols-outlined text-[15px]">person</span>
+                <span>Private Driver</span>
+              </span>
+            </div>
+            <div class="flex justify-between items-end mb-6">
+              <span class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Price</span>
+              <span id="recommended-price" class="font-headline-md text-headline-md font-black text-on-surface">IDR 0</span>
+            </div>
+            <button id="btn-select-main-car" class="w-full bg-primary-container text-on-primary-container font-label-md text-label-md py-3.5 rounded-full hover:bg-primary hover:text-on-primary shadow-sm active:scale-95 duration-100 transition-all font-bold uppercase tracking-wider">
+              Select This Car
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Estimated Price Recap Card -->
+        <div id="estimated-total-container">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Trust Badges Section -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex items-start gap-2.5 bg-surface-container-lowest border border-outline-variant/30 p-3.5 rounded-xl shadow-sm">
+            <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">verified</span>
+            <span class="font-caption text-caption text-on-surface-variant leading-tight font-medium">Verified local drivers</span>
+          </div>
+          <div class="flex items-start gap-2.5 bg-surface-container-lowest border border-outline-variant/30 p-3.5 rounded-xl shadow-sm">
+            <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">flight_takeoff</span>
+            <span class="font-caption text-caption text-on-surface-variant leading-tight font-medium">Flight tracking</span>
+          </div>
+          <div class="flex items-start gap-2.5 bg-surface-container-lowest border border-outline-variant/30 p-3.5 rounded-xl shadow-sm">
+            <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+            <span class="font-caption text-caption text-on-surface-variant leading-tight font-medium">Private vehicle</span>
+          </div>
+          <div class="flex items-start gap-2.5 bg-surface-container-lowest border border-outline-variant/30 p-3.5 rounded-xl shadow-sm">
+            <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">support_agent</span>
+            <span class="font-caption text-caption text-on-surface-variant leading-tight font-medium">WhatsApp support</span>
+          </div>
+        </div>
+
+        <!-- Alternative Vehicle Option List -->
+        <div class="mt-8 pt-6 border-t border-outline-variant/20">
+          <h3 class="font-label-md text-label-md text-on-surface mb-4 font-bold uppercase tracking-wider">
+            Other Available Vehicles
+          </h3>
+          <div id="alt-vehicles-list" class="space-y-3">
+            <!-- Dynamically populated alternative tiers -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ── Footer (matches home.html exactly) ──────────────────────────────────── -->
+  <footer class="hf-footer">
+    <div class="hf-container hf-footer-grid">
+      <div>
+        <h3>Bro Dewata</h3>
+        <p>Your trusted local fixer for effortless discovery across the island of gods.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <a href="/transportation">Transportation</a>
+        <a href="/#destinations">Destinations</a>
+        <a href="/#packages">Packages</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <a href="/#contact">Contact</a>
+        <a href="/admin/login">Admin</a>
+      </div>
+      <div>
+        <h4>Bali</h4>
+        <p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <!-- Load Google Maps JavaScript API (including libraries geometry for polyline and mapping drawings) -->
+  {% if google_maps_api_key %}
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=places,geometry"></script>
+  {% endif %}
+
+  <script>
+    // Global page states at window level for HTMX scripts integration
+    window.searchPayload = null;
+    window.searchResponse = null;
+    window.activeVehicleTierId = null;
+    window.activeCategory = "restaurant";
+    
+    // Google Maps reference variables
+    let map = null;
+    let routePolyline = null;
+    let markers = [];
+
+    // Format helpers
+    function formatDateString(str) {
+      if (!str) return "";
+      const parts = str.split("-");
+      if (parts.length === 3) {
+        return `${parts[1]}/${parts[2]}/${parts[0]}`;
+      }
+      return str;
+    }
+
+    function formatTimeString(str) {
+      if (!str) return "";
+      const parts = str.split(":");
+      if (parts.length >= 2) {
+        let hr = parseInt(parts[0], 10);
+        const min = parts[1];
+        const ampm = hr >= 12 ? "PM" : "AM";
+        hr = hr % 12;
+        hr = hr ? hr : 12; // 0 should be 12
+        return `${hr}:${min} ${ampm}`;
+      }
+      return str;
+    }
+
+    function formatCurrency(val) {
+      return "IDR " + val.toLocaleString("en-US");
+    }
+
+    // Set Active Tab Category
+    window.setActiveTab = function(btn) {
+      document.querySelectorAll(".category-tab").forEach(function(b) {
+        b.className = "category-tab px-4 py-2 rounded-full border border-outline/30 text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md whitespace-nowrap font-bold";
+      });
+      btn.className = "category-tab px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md whitespace-nowrap transition-all font-bold";
+      
+      const catVal = btn.id.replace("cat-", "");
+      window.activeCategory = catVal;
+      
+      const catInput = document.getElementById("form-category");
+      if (catInput) {
+        catInput.value = catVal;
+      }
+    };
+
+    // Client-side initial renderers
+    function renderItineraryClientSide() {
+      const container = document.getElementById("itinerary-container");
+      if (!container) return;
+
+      let stopsHTML = "";
+      const stopsDetails = [];
+      
+      const selectedStopsStr = document.getElementById("form-selected-stop-place-ids").value || "";
+      const selectedStopIds = selectedStopsStr.split(",").filter(s => s.trim());
+      
+      selectedStopIds.forEach(function(stopId) {
+        for (const cat in window.searchResponse.optional_stops) {
+          const matched = window.searchResponse.optional_stops[cat].find(p => p.place_id === stopId);
+          if (matched) {
+            stopsDetails.push(matched);
+            break;
+          }
+        }
+      });
+
+      stopsDetails.forEach(function(stop) {
+        const stopCatText = (stop.category || "stop").replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+        stopsHTML += `
+          <div class="relative">
+            <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-secondary border-4 border-surface-container-lowest flex items-center justify-center">
+              <div class="w-1.5 h-1.5 rounded-full bg-primary"></div>
+            </div>
+            <div>
+              <h4 class="font-label-md text-label-md text-on-surface font-bold">Stop: ${stop.name}</h4>
+              <p class="font-caption text-caption text-on-surface-variant font-medium">
+                ${stopCatText} / ${stop.detour_duration_text || "+10 min from route"}
+              </p>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = `
+        <h2 class="font-headline-md text-headline-md mb-6 text-on-surface font-extrabold tracking-tight">
+          Route Itinerary
+        </h2>
+        <div class="relative pl-8 border-l-2 border-outline-variant/30 ml-4 space-y-8">
+          <div class="relative">
+            <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-primary border-4 border-surface-container-lowest"></div>
+            <div>
+              <h4 class="font-label-md text-label-md text-on-surface font-bold">${window.searchResponse.route.pickup.name}</h4>
+              <p class="font-caption text-caption text-on-surface-variant">Pickup Location</p>
+            </div>
+          </div>
+          ${stopsHTML}
+          <div class="relative">
+            <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-inverse-surface border-4 border-surface-container-lowest"></div>
+            <div>
+              <h4 class="font-label-md text-label-md text-on-surface font-bold">${window.searchResponse.route.destination.name}</h4>
+              <p class="font-caption text-caption text-on-surface-variant">Drop Off Point</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEstimatedTotalClientSide() {
+      const container = document.getElementById("estimated-total-container");
+      if (!container) return;
+
+      const chosenTier = window.searchResponse.vehicle_options.find(v => v.id === window.activeVehicleTierId) || window.searchResponse.vehicle_options[0];
+      if (!chosenTier) return;
+
+      const basePrice = chosenTier.price_breakdown.raw_price;
+      const total = chosenTier.price_breakdown.total;
+      
+      let stopsHTML = "";
+      const selectedStopsStr = document.getElementById("form-selected-stop-place-ids").value || "";
+      const selectedStopIds = selectedStopsStr.split(",").filter(s => s.trim());
+      
+      selectedStopIds.forEach(function(stopId) {
+        for (const cat in window.searchResponse.optional_stops) {
+          const stop = window.searchResponse.optional_stops[cat].find(p => p.place_id === stopId);
+          if (stop) {
+            const feeText = stop.category === 'restaurant' ? "+IDR 50,000" : "Free Stop";
+            const feeClass = stop.category === 'restaurant' ? "font-bold" : "text-primary font-bold";
+            stopsHTML += `
+              <div class="flex justify-between font-body-md text-body-md text-on-surface-variant">
+                <span>Extra Stop (${stop.name})</span>
+                <span class="${feeClass}">${feeText}</span>
+              </div>
+            `;
+            break;
+          }
+        }
+      });
+
+      container.innerHTML = `
+        <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-ambient">
+          <h3 class="font-headline-md text-headline-md text-on-surface mb-4 font-extrabold tracking-tight">
+            Estimated Total
+          </h3>
+          <div class="space-y-3 mb-6">
+            <div class="flex justify-between font-body-md text-body-md text-on-surface-variant">
+              <span id="recap-vehicle-label">Base Transfer (${chosenTier.label})</span>
+              <span id="recap-base-price" class="font-bold">IDR ${basePrice.toLocaleString("en-US")}</span>
+            </div>
+            ${stopsHTML}
+            <div class="pt-3 border-t border-outline-variant/20 flex justify-between font-headline-md text-headline-md font-bold text-on-surface">
+              <span>Total Estimate</span>
+              <span id="recap-total-price" class="font-extrabold text-primary">IDR ${total.toLocaleString("en-US")}</span>
+            </div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant mb-6 bg-surface-container-low p-3 rounded-xl border border-outline-variant/10 leading-relaxed font-medium">
+            Note: Final price may be confirmed by Bro Dewata team via WhatsApp depending on selected stops and driver coordination.
+          </p>
+          <div class="space-y-3">
+            <button onclick="handleContinueBooking()" class="w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full hover:bg-green-dark shadow-sm active:scale-95 duration-100 transition-all font-bold uppercase tracking-wider">
+              Continue Booking
+            </button>
+            <button onclick="handleWhatsappSupport()" class="w-full bg-surface-container-lowest border border-outline/30 text-on-surface font-label-md text-label-md py-3.5 rounded-full hover:bg-surface-container transition-all flex justify-center items-center gap-2 font-bold uppercase tracking-wider">
+              <span class="material-symbols-outlined text-[18px]">chat</span>
+              Contact via WhatsApp
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Google Maps integration
+    window.drawGoogleRoute = function() {
+      if (!map || !window.searchResponse || !window.searchResponse.route.encoded_polyline) return;
+
+      // Clear existing polyline & markers
+      if (routePolyline) {
+        routePolyline.setMap(null);
+      }
+      markers.forEach(function(m) { m.setMap(null); });
+      markers = [];
+
+      const pathPoints = google.maps.geometry.encoding.decodePath(window.searchResponse.route.encoded_polyline);
+      
+      routePolyline = new google.maps.Polyline({
+        path: pathPoints,
+        geodesic: true,
+        strokeColor: "#00b14f", // var(--green)
+        strokeOpacity: 0.85,
+        strokeWeight: 6,
+        map: map
+      });
+
+      // Fit map to bounds
+      const bounds = new google.maps.LatLngBounds();
+      pathPoints.forEach(function(p) { bounds.extend(p); });
+      map.fitBounds(bounds);
+
+      // Add Pickup Marker (Green Pin)
+      const pickupLoc = window.searchResponse.route.pickup.location.coordinates;
+      const pickupMarker = new google.maps.Marker({
+        position: { lat: pickupLoc[1], lng: pickupLoc[0] },
+        map: map,
+        title: window.searchResponse.route.pickup.name,
+        icon: {
+          url: "https://maps.google.com/mapfiles/ms/icons/green-dot.png"
+        }
+      });
+      markers.push(pickupMarker);
+
+      // Add Destination Marker (Red Pin)
+      const destLoc = window.searchResponse.route.destination.location.coordinates;
+      const destMarker = new google.maps.Marker({
+        position: { lat: destLoc[1], lng: destLoc[0] },
+        map: map,
+        title: window.searchResponse.route.destination.name,
+        icon: {
+          url: "https://maps.google.com/mapfiles/ms/icons/red-dot.png"
+        }
+      });
+      markers.push(destMarker);
+
+      // Draw yellow pins for all selected stops
+      const formInput = document.getElementById("form-selected-stop-place-ids");
+      const selectedStopIds = formInput ? formInput.value.split(",").filter(s => s.trim()) : [];
+      
+      selectedStopIds.forEach(function(stopId) {
+        let foundStop = null;
+        for (const cat in window.searchResponse.optional_stops) {
+          const matched = window.searchResponse.optional_stops[cat].find(p => p.place_id === stopId);
+          if (matched) {
+            foundStop = matched;
+            break;
+          }
+        }
+        if (foundStop && foundStop.location && foundStop.location.coordinates) {
+          const stopLoc = foundStop.location.coordinates;
+          const stopMarker = new google.maps.Marker({
+            position: { lat: stopLoc[1], lng: stopLoc[0] },
+            map: map,
+            title: foundStop.name,
+            icon: {
+              url: "https://maps.google.com/mapfiles/ms/icons/yellow-dot.png"
+            }
+          });
+          markers.push(stopMarker);
+        }
+      });
+    };
+
+    function initGoogleMap() {
+      const mapDiv = document.getElementById("map");
+      if (typeof google === "undefined" || !google.maps) {
+        mapDiv.innerHTML = "<div class='p-6 text-center text-on-surface-variant flex flex-col items-center justify-center h-full'><span class='material-symbols-outlined text-[48px] text-error mb-2'>warning</span><p class='font-body-md font-bold'>Google Maps API could not load.</p><p class='text-caption max-w-xs mt-1'>Check your network connection and GOOGLE_MAPS_API_KEY configuration status.</p></div>";
+        return;
+      }
+
+      const placeholder = document.getElementById("map-placeholder");
+      if (placeholder) placeholder.classList.add("hidden");
+
+      const centerBali = { lat: -8.5, lng: 115.2 };
+      map = new google.maps.Map(mapDiv, {
+        zoom: 10,
+        center: centerBali,
+        mapId: "bro_dewata_result_map",
+        disableDefaultUI: true,
+        zoomControl: true
+      });
+
+      window.drawGoogleRoute();
+    }
+
+    // Expose render functions globally
+    window.renderItineraryClientSide = renderItineraryClientSide;
+    window.renderEstimatedTotalClientSide = renderEstimatedTotalClientSide;
+    window.updateVehicleDisplayVisuals = updateVehicleDisplayVisuals;
+
+    // Vehicle Tier Selection
+    window.selectVehicleTier = function(tierId) {
+      window.activeVehicleTierId = tierId;
+      
+      const tierInput = document.getElementById("form-active-vehicle-tier-id");
+      if (tierInput) {
+        tierInput.value = tierId;
+      }
+      
+      updateVehicleDisplayVisuals();
+    };
+
+    function updateVehicleDisplayVisuals() {
+      const chosenTier = window.searchResponse.vehicle_options.find(v => v.id === window.activeVehicleTierId) || window.searchResponse.vehicle_options[0];
+      if (!chosenTier) return;
+
+      // Update Recommended Card
+      document.getElementById("recommended-title").textContent = chosenTier.label;
+      document.getElementById("recommended-img").src = "/" + chosenTier.cover_url;
+      document.getElementById("recommended-pax").textContent = "Max " + chosenTier.max_pax;
+      document.getElementById("recommended-luggage").textContent = chosenTier.max_luggage + " bags";
+      document.getElementById("recommended-price").textContent = formatCurrency(chosenTier.price);
+
+      // Update recap totals in sidebar directly
+      const recapLabel = document.getElementById("recap-vehicle-label");
+      const recapBase = document.getElementById("recap-base-price");
+      const recapTotal = document.getElementById("recap-total-price");
+
+      if (recapLabel) recapLabel.textContent = "Base Transfer (" + chosenTier.label + ")";
+      if (recapBase) recapBase.textContent = formatCurrency(chosenTier.price_breakdown.raw_price);
+      if (recapTotal) recapTotal.textContent = formatCurrency(chosenTier.price_breakdown.total);
+
+      // Update alternative options list
+      const altContainer = document.getElementById("alt-vehicles-list");
+      if (altContainer) {
+        altContainer.innerHTML = "";
+        window.searchResponse.vehicle_options.forEach(function(v) {
+          if (v.id === window.activeVehicleTierId) return;
+
+          const opt = document.createElement("div");
+          opt.className = "bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-4 flex justify-between items-center hover:border-primary hover:shadow-sm cursor-pointer transition-all duration-300";
+          opt.onclick = function() {
+            window.selectVehicleTier(v.id);
+          };
+
+          opt.innerHTML = `
+            <div>
+              <h4 class="font-label-md text-label-md text-on-surface font-extrabold">${v.label}</h4>
+              <p class="font-caption text-caption text-on-surface-variant font-medium">Max ${v.max_pax} pax · ${v.max_luggage} bags</p>
+            </div>
+            <span class="font-label-md text-label-md font-black text-on-surface">${formatCurrency(v.price)}</span>
+          `;
+          altContainer.appendChild(opt);
+        });
+      }
+    }
+
+    // Callbacks for sidebar button clicks
+    window.handleContinueBooking = function() {
+      const chosenTier = window.searchResponse.vehicle_options.find(v => v.id === window.activeVehicleTierId) || window.searchResponse.vehicle_options[0];
+      
+      const selectedStops = [];
+      const formInput = document.getElementById("form-selected-stop-place-ids");
+      const selectedStopIds = formInput ? formInput.value.split(",").filter(s => s.trim()) : [];
+      
+      selectedStopIds.forEach(stopId => {
+        for (const cat in window.searchResponse.optional_stops) {
+          const stop = window.searchResponse.optional_stops[cat].find(p => p.place_id === stopId);
+          if (stop) {
+            selectedStops.push(stop);
+            break;
+          }
+        }
+      });
+
+      // Synchronize back to sessionStorage payload
+      const payloadStr = sessionStorage.getItem("last_search_payload");
+      if (payloadStr) {
+        const payload = JSON.parse(payloadStr);
+        payload.selected_stop_place_ids = selectedStopIds;
+        sessionStorage.setItem("last_search_payload", JSON.stringify(payload));
+      }
+
+      const bookingPayload = {
+        request_details: JSON.parse(sessionStorage.getItem("last_search_payload")),
+        selected_vehicle: chosenTier,
+        selected_stops: selectedStops
+      };
+
+      console.log("[Simulation Continue Booking - Selected Payload]", bookingPayload);
+      alert("Booking continued successfully! Booking payload has been printed to the developer console.");
+    };
+
+    window.handleWhatsappSupport = function() {
+      const chosenTier = window.searchResponse.vehicle_options.find(v => v.id === window.activeVehicleTierId) || window.searchResponse.vehicle_options[0];
+      
+      const formInput = document.getElementById("form-selected-stop-place-ids");
+      const selectedStopIds = formInput ? formInput.value.split(",").filter(s => s.trim()) : [];
+      const selectedStops = [];
+      
+      selectedStopIds.forEach(stopId => {
+        for (const cat in window.searchResponse.optional_stops) {
+          const stop = window.searchResponse.optional_stops[cat].find(p => p.place_id === stopId);
+          if (stop) {
+            selectedStops.push(stop);
+            break;
+          }
+        }
+      });
+
+      const payload = JSON.parse(sessionStorage.getItem("last_search_payload"));
+      
+      let stopsText = "";
+      if (selectedStops.length > 0) {
+        stopsText = "- Detour Stops: " + selectedStops.map(s => s.name).join(", ") + "\n";
+      }
+
+      const text = encodeURIComponent(
+        `Hi Bro Dewata! I would like to book a private Airport Transfer:\n` +
+        `- Type: ${payload.transfer_type}\n` +
+        `- Route: ${window.searchResponse.route.pickup.name} to ${window.searchResponse.route.destination.name}\n` +
+        `- Date/Time: ${payload.date} at ${payload.time}\n` +
+        `- Car: ${chosenTier.label} (IDR ${chosenTier.price_breakdown.total.toLocaleString()})\n` +
+        stopsText +
+        `Please confirm the booking availability.`
+      );
+      window.open(`https://wa.me/628123456789?text=${text}`, "_blank");
+    };
+
+    // DOMContentLoaded Startup & Initialization
+    document.addEventListener("DOMContentLoaded", function() {
+      // Mobile navbar toggler
+      const mobileToggle = document.getElementById("mobile-toggle");
+      const mobileMenu = document.getElementById("mobile-menu");
+      if (mobileToggle && mobileMenu) {
+        mobileToggle.addEventListener("click", function() {
+          mobileMenu.classList.toggle("open");
+        });
+      }
+
+      // Check session storage
+      const rawPayload = sessionStorage.getItem("last_search_payload");
+      const rawResponse = sessionStorage.getItem("last_search_response");
+
+      if (!rawPayload || !rawResponse) {
+        document.getElementById("main-content").classList.add("hidden");
+        document.getElementById("empty-state").classList.remove("hidden");
+        return;
+      }
+
+      window.searchPayload = JSON.parse(rawPayload);
+      window.searchResponse = JSON.parse(rawResponse);
+      window.activeVehicleTierId = window.searchResponse.recommended_tier ? window.searchResponse.recommended_tier.id : null;
+
+      // Populate Route Summary headers
+      document.getElementById("summary-pickup").textContent = window.searchResponse.route.pickup.name;
+      document.getElementById("summary-destination").textContent = window.searchResponse.route.destination.name;
+      document.getElementById("summary-date").textContent = formatDateString(window.searchPayload.date);
+      document.getElementById("summary-time").textContent = formatTimeString(window.searchPayload.time);
+      document.getElementById("summary-pax").textContent = window.searchPayload.adults + (window.searchPayload.adults > 1 ? " adults" : " adult");
+      document.getElementById("summary-luggage").textContent = window.searchPayload.luggage + (window.searchPayload.luggage > 1 ? " bags" : " bag");
+      
+      if (window.searchPayload.transfer_type.toLowerCase() === "departure") {
+        const transferIcon = document.getElementById("summary-transfer-icon");
+        if (transferIcon) transferIcon.textContent = "flight_takeoff";
+      }
+
+      // Populate hidden inputs in `#result-booking-form`
+      document.getElementById("form-pickup-place-id").value = window.searchResponse.route.pickup.place_id || window.searchPayload.pickup_place_id || "";
+      document.getElementById("form-pickup-name").value = window.searchResponse.route.pickup.name || window.searchPayload.pickup_name || "";
+      document.getElementById("form-destination-place-id").value = window.searchResponse.route.destination.place_id || window.searchPayload.destination_place_id || "";
+      document.getElementById("form-destination-name").value = window.searchResponse.route.destination.name || window.searchPayload.destination_name || "";
+      document.getElementById("form-date").value = window.searchPayload.date || "";
+      document.getElementById("form-time").value = window.searchPayload.time || "";
+      document.getElementById("form-adults").value = window.searchPayload.adults || 2;
+      document.getElementById("form-luggage").value = window.searchPayload.luggage || 2;
+      document.getElementById("form-active-vehicle-tier-id").value = window.activeVehicleTierId || "";
+      document.getElementById("form-transfer-type").value = window.searchPayload.transfer_type || "Arrival";
+      
+      const initialStops = window.searchPayload.selected_stop_place_ids || [];
+      document.getElementById("form-selected-stop-place-ids").value = initialStops.join(",");
+
+      // Set map route distance and duration label
+      const distLabel = document.getElementById("route-distance");
+      const durLabel = document.getElementById("route-duration");
+      if (distLabel) distLabel.textContent = window.searchResponse.route.distance_text;
+      if (durLabel) durLabel.textContent = "~ " + window.searchResponse.route.duration_text;
+
+      // Initial client-side renders
+      renderItineraryClientSide();
+      renderEstimatedTotalClientSide();
+
+      // Recommended car visuals init
+      updateVehicleDisplayVisuals();
+
+      // Initialize Google Map
+      initGoogleMap();
+
+      // Trigger HTMX initial stops load for Restaurant
+      if (typeof htmx !== "undefined") {
+        htmx.ajax('GET', '/transportation/airport-transfer/stops', {
+          target: '#stops-grid',
+          values: {
+            pickup_place_id: window.searchPayload.pickup_place_id,
+            pickup_name: window.searchPayload.pickup_name,
+            destination_place_id: window.searchPayload.destination_place_id,
+            destination_name: window.searchPayload.destination_name,
+            selected_stop_place_ids: initialStops.join(","),
+            category: window.activeCategory
+          }
+        });
+      }
+
+      // Add Recommended Select Car confirm action handler
+      const btnSelectMainCar = document.getElementById("btn-select-main-car");
+      if (btnSelectMainCar) {
+        btnSelectMainCar.addEventListener("click", function() {
+          const chosenTier = window.searchResponse.vehicle_options.find(v => v.id === window.activeVehicleTierId);
+          console.log("[Recommended Vehicle Selection confirmed]", chosenTier);
+          alert("Car selection confirmed! " + chosenTier.label + " is selected for your transfer booking.");
+        });
+      }
+    });
+  </script>
+</body>
+</html>

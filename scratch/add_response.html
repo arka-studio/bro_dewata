@@ -1,0 +1,178 @@
+
+    
+
+
+  
+    
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 flex flex-col justify-between shadow-ambient relative overflow-hidden transition-all duration-300">
+      
+      
+      <div class="flex-grow">
+        <h3 class="font-label-md text-label-md text-on-surface font-extrabold mb-1 pr-6">Pepito Express</h3>
+        <p class="font-caption text-caption text-on-surface-variant flex items-center gap-1 mb-2 font-medium">
+          <span class="material-symbols-outlined text-sm">schedule</span> 
+          +10 min from route
+        </p>
+        <div class="flex items-center gap-1 mb-6">
+          <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+          <span class="font-caption text-caption text-on-surface font-bold">4.8</span>
+          <span class="font-caption text-caption text-on-surface-variant">(212)</span>
+        </div>
+      </div>
+      
+      
+        <button class="w-full py-2.5 border border-outline/20 text-primary hover:border-primary hover:bg-surface rounded-xl font-label-md text-label-md font-bold transition-all active:scale-95 duration-100"
+                hx-post="/transportation/airport-transfer/stops/add?stop_id=mock_restaurant_f6b63c_0"
+                hx-include="#result-booking-form"
+                hx-target="#stops-grid"
+                hx-swap="innerHTML"
+                hx-indicator="#stops-loading-indicator">
+          Add Stop
+        </button>
+      
+    </div>
+  
+    
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 flex flex-col justify-between shadow-ambient relative overflow-hidden transition-all duration-300">
+      
+      
+      <div class="flex-grow">
+        <h3 class="font-label-md text-label-md text-on-surface font-extrabold mb-1 pr-6">Warung Local Bali</h3>
+        <p class="font-caption text-caption text-on-surface-variant flex items-center gap-1 mb-2 font-medium">
+          <span class="material-symbols-outlined text-sm">schedule</span> 
+          +15 min from route
+        </p>
+        <div class="flex items-center gap-1 mb-6">
+          <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+          <span class="font-caption text-caption text-on-surface font-bold">4.9</span>
+          <span class="font-caption text-caption text-on-surface-variant">(540)</span>
+        </div>
+      </div>
+      
+      
+        <button class="w-full py-2.5 border border-outline/20 text-primary hover:border-primary hover:bg-surface rounded-xl font-label-md text-label-md font-bold transition-all active:scale-95 duration-100"
+                hx-post="/transportation/airport-transfer/stops/add?stop_id=mock_restaurant_f6b63c_1"
+                hx-include="#result-booking-form"
+                hx-target="#stops-grid"
+                hx-swap="innerHTML"
+                hx-indicator="#stops-loading-indicator">
+          Add Stop
+        </button>
+      
+    </div>
+  
+    
+    <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 flex flex-col justify-between shadow-ambient relative overflow-hidden transition-all duration-300">
+      
+      
+      <div class="flex-grow">
+        <h3 class="font-label-md text-label-md text-on-surface font-extrabold mb-1 pr-6">Bumbu Bali Restaurant</h3>
+        <p class="font-caption text-caption text-on-surface-variant flex items-center gap-1 mb-2 font-medium">
+          <span class="material-symbols-outlined text-sm">schedule</span> 
+          +20 min from route
+        </p>
+        <div class="flex items-center gap-1 mb-6">
+          <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+          <span class="font-caption text-caption text-on-surface font-bold">4.6</span>
+          <span class="font-caption text-caption text-on-surface-variant">(89)</span>
+        </div>
+      </div>
+      
+      
+        <button class="w-full py-2.5 border border-outline/20 text-primary hover:border-primary hover:bg-surface rounded-xl font-label-md text-label-md font-bold transition-all active:scale-95 duration-100"
+                hx-post="/transportation/airport-transfer/stops/add?stop_id=mock_restaurant_f6b63c_2"
+                hx-include="#result-booking-form"
+                hx-target="#stops-grid"
+                hx-swap="innerHTML"
+                hx-indicator="#stops-loading-indicator">
+          Add Stop
+        </button>
+      
+    </div>
+  
+
+    <div id="itinerary-container" hx-swap-oob="true">
+  <h2 class="font-headline-md text-headline-md mb-6 text-on-surface font-extrabold tracking-tight">
+    Route Itinerary
+  </h2>
+  <div class="relative pl-8 border-l-2 border-outline-variant/30 ml-4 space-y-8">
+    <!-- Start Point -->
+    <div class="relative">
+      <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-primary border-4 border-surface-container-lowest"></div>
+      <div>
+        <h4 class="font-label-md text-label-md text-on-surface font-bold">I Gusti Ngurah Rai International Airport</h4>
+        <p class="font-caption text-caption text-on-surface-variant">Pickup Location</p>
+      </div>
+    </div>
+    
+    <!-- Added Stops -->
+    
+    
+    <!-- Destination Point -->
+    <div class="relative">
+      <div class="absolute -left-[37px] top-1 w-4 h-4 rounded-full bg-inverse-surface border-4 border-surface-container-lowest"></div>
+      <div>
+        <h4 class="font-label-md text-label-md text-on-surface font-bold">Seminyak Beach Resort, Bali</h4>
+        <p class="font-caption text-caption text-on-surface-variant">Drop Off Point</p>
+      </div>
+    </div>
+  </div>
+</div>
+    <div id="estimated-total-container" hx-swap-oob="true">
+  <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-ambient">
+    <h3 class="font-headline-md text-headline-md text-on-surface mb-4 font-extrabold tracking-tight">
+      Estimated Total
+    </h3>
+    <div class="space-y-3 mb-6">
+      <!-- Base Price -->
+      <div class="flex justify-between font-body-md text-body-md text-on-surface-variant">
+        <span id="recap-vehicle-label">Base Transfer (Standart)</span>
+        <span id="recap-base-price" class="font-bold">IDR 1,529,110</span>
+      </div>
+      
+      <!-- Detour Stops list -->
+      
+      
+      <!-- Total rounded estimate -->
+      <div class="pt-3 border-t border-outline-variant/20 flex justify-between font-headline-md text-headline-md font-bold text-on-surface">
+        <span>Total Estimate</span>
+        <span id="recap-total-price" class="font-extrabold text-primary">IDR 1,600,000</span>
+      </div>
+    </div>
+    <p class="font-caption text-caption text-on-surface-variant mb-6 bg-surface-container-low p-3 rounded-xl border border-outline-variant/10 leading-relaxed font-medium">
+      Note: Final price may be confirmed by Bro Dewata team via WhatsApp depending on selected stops and driver coordination.
+    </p>
+    <div class="space-y-3">
+      <button onclick="handleContinueBooking()" class="w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full hover:bg-green-dark shadow-sm active:scale-95 duration-100 transition-all font-bold uppercase tracking-wider">
+        Continue Booking
+      </button>
+      <button onclick="handleWhatsappSupport()" class="w-full bg-surface-container-lowest border border-outline/30 text-on-surface font-label-md text-label-md py-3.5 rounded-full hover:bg-surface-container transition-all flex justify-center items-center gap-2 font-bold uppercase tracking-wider">
+        <span class="material-symbols-outlined text-[18px]">chat</span>
+        Contact via WhatsApp
+      </button>
+    </div>
+  </div>
+</div>
+    
+    <script>
+      (function() {
+        // Update client searchResponse state
+        window.searchResponse = {"ok": true, "route": {"route_hash": "f6b63c6adcd95a9423502b18571fc0137a01ea4c10808238478a24bc315c9111", "distance_meters": 158790, "distance_text": "158.8 km", "duration_seconds": 19062, "duration_text": "5h 17m", "encoded_polyline": "rrkt@_r|}T_kFglAajFkkAmhFwiAafFkgA}bFgdAm_Fw`Aq{E{|@mwEwx@ksEut@ooEyp@}kEgm@{hEej@ofEyg@ydEcf@}cEie@vkDdg@tlD~g@hnDti@tpD`l@xsDbo@hwDtr@d{Dpv@h_Erz@jcEv~@fgErbAxjEbfAzmEfiAfpErkA|qEfmAvrEbnA", "legs": [{"distanceMeters": 83642, "duration": "10041s", "startLocation": {"latLng": {"latitude": -8.7481, "longitude": 115.1672}}, "endLocation": {"latLng": {"latitude": -8.2286, "longitude": 115.30585}}}, {"distanceMeters": 75148, "duration": "9021s", "startLocation": {"latLng": {"latitude": -8.2286, "longitude": 115.30585}}, "endLocation": {"latLng": {"latitude": -8.6901, "longitude": 115.1627}}}], "pickup": {"place_id": "airport_locked", "name": "I Gusti Ngurah Rai International Airport", "location": {"type": "Point", "coordinates": [115.1672, -8.7481]}}, "destination": {"place_id": "mock_seminyak_destination", "name": "Seminyak Beach Resort, Bali", "location": {"type": "Point", "coordinates": [115.1627, -8.6901]}}, "transfer_type": "Arrival"}, "recommended_tier": {"id": "standart", "label": "Standart", "description": "Toyota Avanza, Daihatsu Xenia, Suzuki Ertiga", "cover_url": "static/uploads/units/tier-standart-b04bf6.webp", "max_pax": 4, "max_luggage": 2, "price": 1600000.0, "currency": "IDR", "price_breakdown": {"base_price": 100000.0, "price_per_km": 9000.0, "distance_km": 158.79, "raw_price": 1529110.0, "min_charge": 200000.0, "restaurant_stop_fee": 50000.0, "subtotal": 1579110.0, "rounding_unit": 50000.0, "total": 1600000.0, "currency": "IDR"}}, "vehicle_options": [{"id": "standart", "label": "Standart", "description": "Toyota Avanza, Daihatsu Xenia, Suzuki Ertiga", "cover_url": "static/uploads/units/tier-standart-b04bf6.webp", "max_pax": 4, "max_luggage": 2, "price": 1600000.0, "currency": "IDR", "price_breakdown": {"base_price": 100000.0, "price_per_km": 9000.0, "distance_km": 158.79, "raw_price": 1529110.0, "min_charge": 200000.0, "restaurant_stop_fee": 50000.0, "subtotal": 1579110.0, "rounding_unit": 50000.0, "total": 1600000.0, "currency": "IDR"}}, {"id": "premium", "label": "Premium", "description": "Toyota Innova, Toyota Innova Reborn, Toyota Rush", "cover_url": "static/uploads/units/tier-premium-4c4d94.webp", "max_pax": 6, "max_luggage": 4, "price": 2100000.0, "currency": "IDR", "price_breakdown": {"base_price": 100000.0, "price_per_km": 12000.0, "distance_km": 158.79, "raw_price": 2005480.0, "min_charge": 500000.0, "restaurant_stop_fee": 50000.0, "subtotal": 2055480.0, "rounding_unit": 50000.0, "total": 2100000.0, "currency": "IDR"}}, {"id": "luxury", "label": "Luxury", "description": "Toyota Alpard, Lexus", "cover_url": "static/uploads/units/tier-luxury-66a6af.webp", "max_pax": 4, "max_luggage": 3, "price": 5350000.0, "currency": "IDR", "price_breakdown": {"base_price": 500000.0, "price_per_km": 30000.0, "distance_km": 158.79, "raw_price": 5263700.0, "min_charge": 600000.0, "restaurant_stop_fee": 50000.0, "subtotal": 5313700.0, "rounding_unit": 50000.0, "total": 5350000.0, "currency": "IDR"}}], "optional_stops": {"restaurant": [{"place_id": "mock_restaurant_f6b63c_0", "name": "Pepito Express", "formatted_address": "Jl. Bypass Ngurah Rai, Kuta, Bali", "category": "restaurant", "rating": 4.8, "user_rating_count": 212, "location": {"type": "Point", "coordinates": [115.16995, -8.7141]}, "detour_duration_seconds": 600, "detour_duration_text": "+10 min", "detour_distance_meters": 1200}, {"place_id": "mock_restaurant_f6b63c_1", "name": "Warung Local Bali", "formatted_address": "Jl. Raya Canggu, Canggu, Bali", "category": "restaurant", "rating": 4.9, "user_rating_count": 540, "location": {"type": "Point", "coordinates": [115.16695, -8.724100000000002]}, "detour_duration_seconds": 900, "detour_duration_text": "+15 min", "detour_distance_meters": 1700}, {"place_id": "mock_restaurant_f6b63c_2", "name": "Bumbu Bali Restaurant", "formatted_address": "Jl. Pratama, Tanjung Benoa, Nusa Dua, Bali", "category": "restaurant", "rating": 4.6, "user_rating_count": 89, "location": {"type": "Point", "coordinates": [115.15995000000001, -8.7171]}, "detour_duration_seconds": 1200, "detour_duration_text": "+20 min", "detour_distance_meters": 2200}], "coffee_shop": [{"place_id": "mock_coffee_shop_f6b63c_0", "name": "Bali Coffee Corner", "formatted_address": "Jl. Raya Ubud, Ubud, Bali", "category": "coffee_shop", "rating": 4.5, "user_rating_count": 134, "location": {"type": "Point", "coordinates": [115.16895000000001, -8.722100000000001]}, "detour_duration_seconds": 600, "detour_duration_text": "+10 min", "detour_distance_meters": 1200}, {"place_id": "mock_coffee_shop_f6b63c_1", "name": "Anomali Coffee Seminyak", "formatted_address": "Jl. Kayu Aya, Seminyak, Bali", "category": "coffee_shop", "rating": 4.7, "user_rating_count": 312, "location": {"type": "Point", "coordinates": [115.16295000000001, -8.715100000000001]}, "detour_duration_seconds": 900, "detour_duration_text": "+15 min", "detour_distance_meters": 1700}, {"place_id": "mock_coffee_shop_f6b63c_2", "name": "Revolver Espresso", "formatted_address": "Jl. Kayu Aya Gang 51, Seminyak, Bali", "category": "coffee_shop", "rating": 4.6, "user_rating_count": 918, "location": {"type": "Point", "coordinates": [115.16795, -8.7161]}, "detour_duration_seconds": 1200, "detour_duration_text": "+20 min", "detour_distance_meters": 2200}], "convenience_store": [{"place_id": "mock_convenience_store_f6b63c_0", "name": "Circle K Canggu", "formatted_address": "Jl. Pantai Batu Bolong, Canggu, Bali", "category": "convenience_store", "rating": 4.3, "user_rating_count": 45, "location": {"type": "Point", "coordinates": [115.16595000000001, -8.721100000000002]}, "detour_duration_seconds": 600, "detour_duration_text": "+10 min", "detour_distance_meters": 1200}, {"place_id": "mock_convenience_store_f6b63c_1", "name": "Indomaret By Pass", "formatted_address": "Jl. Bypass Ngurah Rai, Sanur, Bali", "category": "convenience_store", "rating": 4.1, "user_rating_count": 22, "location": {"type": "Point", "coordinates": [115.16095, -8.7141]}, "detour_duration_seconds": 900, "detour_duration_text": "+15 min", "detour_distance_meters": 1700}], "pharmacy": [{"place_id": "mock_pharmacy_f6b63c_0", "name": "Guardian Pharmacy Sanur", "formatted_address": "Jl. Danau Tamblingan, Sanur, Bali", "category": "pharmacy", "rating": 4.6, "user_rating_count": 38, "location": {"type": "Point", "coordinates": [115.16695, -8.718100000000002]}, "detour_duration_seconds": 600, "detour_duration_text": "+10 min", "detour_distance_meters": 1200}, {"place_id": "mock_pharmacy_f6b63c_1", "name": "Kimia Farma Kuta", "formatted_address": "Jl. Raya Kuta, Kuta, Bali", "category": "pharmacy", "rating": 4.5, "user_rating_count": 67, "location": {"type": "Point", "coordinates": [115.16195, -8.7231]}, "detour_duration_seconds": 900, "detour_duration_text": "+15 min", "detour_distance_meters": 1700}], "atm": [{"place_id": "mock_atm_f6b63c_0", "name": "BCA ATM Airport", "formatted_address": "Arrival Terminal, DPS Airport, Bali", "category": "atm", "rating": 4.0, "user_rating_count": 8, "location": {"type": "Point", "coordinates": [115.16595000000001, -8.718100000000002]}, "detour_duration_seconds": 600, "detour_duration_text": "+10 min", "detour_distance_meters": 1200}, {"place_id": "mock_atm_f6b63c_1", "name": "Mandiri ATM Seminyak", "formatted_address": "Jl. Raya Seminyak, Seminyak, Bali", "category": "atm", "rating": 4.1, "user_rating_count": 12, "location": {"type": "Point", "coordinates": [115.16795, -8.721100000000002]}, "detour_duration_seconds": 900, "detour_duration_text": "+15 min", "detour_distance_meters": 1700}], "mini_market": [{"place_id": "mock_mini_market_f6b63c_0", "name": "Pepito Market Nusa Dua", "formatted_address": "Jl. Nusa Dua, Nusa Dua, Bali", "category": "mini_market", "rating": 4.7, "user_rating_count": 180, "location": {"type": "Point", "coordinates": [115.16195, -8.715100000000001]}, "detour_duration_seconds": 600, "detour_duration_text": "+10 min", "detour_distance_meters": 1200}, {"place_id": "mock_mini_market_f6b63c_1", "name": "Coco Mart Ubud", "formatted_address": "Jl. Raya Ubud, Ubud, Bali", "category": "mini_market", "rating": 4.4, "user_rating_count": 92, "location": {"type": "Point", "coordinates": [115.16895000000001, -8.722100000000001]}, "detour_duration_seconds": 900, "detour_duration_text": "+15 min", "detour_distance_meters": 1700}]}, "price_breakdown": {"base_price": 100000.0, "price_per_km": 9000.0, "distance_km": 158.79, "raw_price": 1529110.0, "min_charge": 200000.0, "restaurant_stop_fee": 50000.0, "subtotal": 1579110.0, "rounding_unit": 50000.0, "total": 1600000.0, "currency": "IDR"}, "cache_status": {"route": "hit", "stops": "hit"}};
+        
+        // Sync sessionStorage
+        sessionStorage.setItem("last_search_response", JSON.stringify(window.searchResponse));
+        
+        // Sync hidden input stops IDs
+        const formInput = document.getElementById("form-selected-stop-place-ids");
+        if (formInput) {
+          formInput.value = ["mock_restaurant_5f3848_0"].join(",");
+        }
+        
+        // Redraw Google Route and markers
+        if (typeof window.drawGoogleRoute === "function") {
+          window.drawGoogleRoute();
+        }
+      })();
+    </script>
+    
+    

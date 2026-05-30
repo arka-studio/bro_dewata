@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ BASE_URL }}/transportation/airport-transfer">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS compiled & configured dynamically for styling -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#e1e3e4",
+            "on-secondary-fixed": "#141b2b",
+            "outline-variant": "#bccbb9",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#dce2f3",
+            "surface-dim": "#d9dadb",
+            "inverse-surface": "#2e3132",
+            "surface-tint": "#006e2e",
+            "secondary-container": "#d9dff5",
+            "on-secondary": "#ffffff",
+            "on-tertiary-container": "#2b323e",
+            "surface": "#f8f9fa",
+            "secondary-fixed-dim": "#c0c6db",
+            "secondary-fixed": "#dce2f7",
+            "on-primary-fixed-variant": "#005321",
+            "error": "#ba1a1a",
+            "surface-container-low": "#f3f4f5",
+            "on-tertiary-fixed-variant": "#404754",
+            "primary-container": "#00b14f",
+            "on-surface": "#191c1d",
+            "on-secondary-fixed-variant": "#404758",
+            "inverse-on-surface": "#f0f1f2",
+            "surface-bright": "#f8f9fa",
+            "on-background": "#191c1d",
+            "primary-fixed-dim": "#52e078",
+            "on-tertiary-fixed": "#151c27",
+            "on-surface-variant": "#3d4a3d",
+            "tertiary-fixed-dim": "#c0c7d6",
+            "inverse-primary": "#52e078",
+            "tertiary": "#585f6c",
+            "surface-container": "#edeeef",
+            "tertiary-container": "#939aa9",
+            "surface-variant": "#e1e3e4",
+            "secondary": "#575e70",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#003a15",
+            "background": "#f8f9fa",
+            "outline": "#6d7b6c",
+            "surface-container-high": "#e7e8e9",
+            "on-primary": "#ffffff",
+            "primary": "#006e2e",
+            "on-secondary-container": "#5c6274",
+            "on-primary-fixed": "#002109",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#71fe91",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-desktop": "64px",
+            "gutter": "24px",
+            "container-max": "1280px",
+            "margin-mobile": "20px",
+            "unit": "8px"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Inter"],
+            "headline-lg": ["Inter"],
+            "caption": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "display-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+            "caption": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+            "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+            "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+            "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Base Custom styles exactly from home.html for header/footer consistency -->
+  <style>
+    :root {
+      --surface: #f8f9fa;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #00b14f;
+      --green-dark: #006e2e;
+      --green-soft: #e6f7ed;
+      --border: #e5e7eb;
+      --border-green: #bccbb9;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--surface); color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    .material-symbols-outlined { font-size: 22px; line-height: 1; vertical-align: middle; }
+    .container { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    
+    /* ===== Homepage navbar styles (immune to Tailwind resets) ===== */
+    .hn-header {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 50 !important;
+      background: rgba(248, 249, 250, 0.9) !important;
+      backdrop-filter: blur(14px) !important;
+      -webkit-backdrop-filter: blur(14px) !important;
+      border-bottom: 1px solid rgba(229, 231, 235, 0.9) !important;
+      width: 100% !important;
+      display: block !important;
+      box-sizing: border-box !important;
+    }
+    .hn-container {
+      width: min(1180px, calc(100% - 40px)) !important;
+      margin: 0 auto !important;
+      box-sizing: border-box !important;
+    }
+    .hn-nav-inner {
+      height: 76px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 24px !important;
+      box-sizing: border-box !important;
+    }
+    .hn-brand {
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px !important;
+      font-weight: 800 !important;
+      color: #006e2e !important; /* var(--green-dark) */
+      letter-spacing: -0.02em !important;
+      text-decoration: none !important;
+      font-size: inherit !important;
+    }
+    .hn-brand-mark {
+      width: 38px !important;
+      height: 38px !important;
+      display: grid !important;
+      place-items: center !important;
+      border-radius: 999px !important;
+      background: #e6f7ed !important; /* var(--green-soft) */
+      color: #006e2e !important; /* var(--green-dark) */
+      font-size: 12px !important;
+      font-weight: 800 !important;
+    }
+    .hn-desktop-nav {
+      display: flex !important;
+      align-items: center !important;
+      gap: 30px !important;
+    }
+    .hn-nav-link {
+      position: relative !important;
+      font-size: 14px !important;
+      font-weight: 600 !important;
+      color: #3d4a3d !important;
+      text-decoration: none !important;
+      transition: color 0.2s ease !important;
+      display: inline-block !important;
+    }
+    .hn-nav-link:hover, .hn-nav-link.active {
+      color: #006e2e !important; /* var(--green-dark) */
+    }
+    .hn-desktop-nav .hn-nav-link.active::after {
+      content: "" !important;
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: -12px !important;
+      height: 2px !important;
+      border-radius: 999px !important;
+      background: #00b14f !important; /* var(--green) */
+    }
+    .hn-mobile-toggle {
+      display: none !important;
+      width: 42px !important;
+      height: 42px !important;
+      border: 1px solid #e5e7eb !important; /* var(--border) */
+      border-radius: 999px !important;
+      background: #ffffff !important; /* var(--card) */
+      color: #006e2e !important; /* var(--green-dark) */
+      place-items: center !important;
+      cursor: pointer !important;
+      padding: 0 !important;
+      outline: none !important;
+    }
+    .hn-mobile-nav {
+      display: none !important;
+      padding: 0 0 18px !important;
+      gap: 14px !important;
+      box-sizing: border-box !important;
+    }
+    .hn-mobile-nav.open {
+      display: grid !important;
+    }
+    .hn-btn {
+      display: inline-flex !important;
+      min-height: 46px !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      border-radius: 999px !important;
+      padding: 0 22px !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.08em !important;
+      text-transform: uppercase !important;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease !important;
+      text-decoration: none !important;
+      cursor: pointer !important;
+    }
+    .hn-btn:hover {
+      transform: translateY(-1px) !important;
+    }
+    .hn-btn-primary {
+      background: #00b14f !important; /* var(--green) */
+      color: #fff !important;
+      border: 1px solid #00b14f !important;
+    }
+    .hn-btn-primary:hover {
+      background: #006e2e !important; /* var(--green-dark) */
+      border-color: #006e2e !important;
+    }
+    
+    /* ===== Homepage footer styles (immune to Tailwind resets) ===== */
+    .hf-container { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    .hf-footer { background: #fff; border-top: 1px solid var(--border); padding: 56px 0; font-family: Inter, system-ui, sans-serif; }
+    .hf-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 28px; }
+    .hf-footer p, .hf-footer a { color: var(--muted) !important; font-size: 14px !important; line-height: 1.75 !important; text-decoration: none !important; margin: 0 0 8px 0 !important; font-weight: 400 !important; }
+    .hf-footer h3 { margin: 0 0 12px 0 !important; color: var(--green-dark) !important; font-size: 24px !important; font-weight: 800 !important; line-height: 1.2 !important; }
+    .hf-footer h4 { margin: 0 0 12px 0 !important; font-size: 14px !important; color: var(--text) !important; font-weight: 700 !important; line-height: 1.2 !important; }
+    .hf-footer a { display: block !important; margin-bottom: 8px !important; }
+    .hf-footer a:hover { color: var(--green-dark) !important; }
+
+    /* Ambient shadow for interactive cards */
+    .shadow-ambient {
+      box-shadow: 0px 10px 15px -3px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* Media queries matching home.html and resolving mobile navigation overlay */
+    @media (max-width: 980px) {
+      .hn-desktop-nav, .hn-nav-cta { display: none !important; }
+      .hn-mobile-toggle { display: inline-grid !important; }
+      .hn-mobile-nav.open { display: grid !important; }
+      .hf-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    }
+    @media (max-width: 640px) {
+      .hn-container { width: min(100% - 32px, 1180px) !important; }
+      .hn-nav-inner { height: 68px !important; }
+      .hf-footer-grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased transition-colors duration-300">
+
+  <!-- ── Navigation Header (matches home.html exactly) ───────────────────────── -->
+  <header class="hn-header">
+    <div class="hn-container hn-nav-inner">
+      <a class="hn-brand" href="/" aria-label="Bro Dewata home">
+        <span class="hn-brand-mark">BD</span>
+        <span>Bro Dewata</span>
+      </a>
+      <nav class="hn-desktop-nav" aria-label="Main navigation">
+        <a class="hn-nav-link" href="/">Home</a>
+        <a class="hn-nav-link active" href="/transportation">Transportation</a>
+        <a class="hn-nav-link" href="/#destinations">Destinations</a>
+        <a class="hn-nav-link" href="/#packages">Packages</a>
+        <a class="hn-nav-link" href="/#categories">Categories</a>
+      </nav>
+      <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
+      <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+    </div>
+    <nav id="mobile-menu" class="hn-container hn-mobile-nav">
+      <a class="hn-nav-link" href="/">Home</a>
+      <a class="hn-nav-link active" href="/transportation">Transportation</a>
+      <a class="hn-nav-link" href="/#destinations">Destinations</a>
+      <a class="hn-nav-link" href="/#packages">Packages</a>
+      <a class="hn-nav-link" href="/#categories">Categories</a>
+      <a class="hn-btn hn-btn-primary" href="/#contact">Contact via WhatsApp</a>
+    </nav>
+  </header>
+
+  <!-- ── Main Content Area ────────────────────────────────────────────────── -->
+  <main class="w-full">
+    
+    <!-- Hero Section -->
+    <section class="px-5 md:px-16 py-12 md:py-24 max-w-[1280px] mx-auto flex flex-col lg:flex-row items-center gap-12 md:gap-16">
+      <div class="flex-grow space-y-6 md:space-y-8 lg:max-w-[50%]">
+        <div class="inline-flex items-center gap-2 bg-[#E6F7ED] text-primary px-4 py-1.5 rounded-full w-fit">
+          <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">verified</span>
+          <span class="font-label-md text-label-md text-primary font-bold">Verified Local Drivers</span>
+        </div>
+        <h1 class="font-display-lg text-headline-lg-mobile md:text-display-lg text-on-surface leading-tight font-extrabold tracking-tight">
+          Airport Transfer from Ngurah Rai, Without the Guesswork.
+        </h1>
+        <p class="font-body-lg text-body-md md:text-body-lg text-on-surface-variant leading-relaxed">
+          Choose your destination, passenger count, and get the best vehicle recommendation for a seamless arrival or departure experience in Bali.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4">
+          <button id="cta-get-price" class="bg-primary-container text-on-primary-container px-8 py-3.5 rounded-full font-label-md text-label-md shadow-sm hover:bg-primary hover:text-on-primary transition-all flex items-center justify-center gap-2 font-bold tracking-wider">
+            Get Best Price
+            <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+          </button>
+          <a href="/transportation#tiers-section" class="bg-surface text-on-surface border border-outline/30 px-8 py-3.5 rounded-full font-label-md text-label-md hover:bg-surface-variant transition-all text-center flex items-center justify-center gap-2 font-bold tracking-wider">
+            View Transport Tiers
+          </a>
+        </div>
+      </div>
+      
+      <div class="flex-grow w-full lg:max-w-[50%] relative aspect-[4/3] rounded-2xl overflow-hidden shadow-ambient bg-surface-container border border-outline-variant/30">
+        <!-- Background blob -->
+        <div class="absolute -top-10 -right-10 w-72 h-72 bg-primary-container/10 rounded-full blur-3xl z-0"></div>
+        <img alt="Premium airport pickup in Bali" class="object-cover w-full h-full relative z-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDT0TLcYGzwuH7HO55dSN6afEPd2O9k9Zf9DoaH0JvLNd-V9nA81ima9b0am0Qo_lGj1JXFObvCZvZuZ94t7VycGd4Nps7_I0e1MyrLDVI9IOIDikvabroMOLWVVHbW542v-x5RfTApxWAKnumxTx1CO8spEw7nc_K8ICT8aOROa95MGHdAprvHaz2tojVgCIdrVXyVFanEsjdXhWfMcQ2Coy3zZ1uOJfPvVU2rcofy5YeBzNb2zXDNLFhCXLbTrwc5wX-V2k_IldXU" onerror="this.src='/static/uploads/units/tier-luxury-e39e56.webp';"/>
+        <div class="absolute bottom-6 left-6 right-6 z-20 glass-card p-4 rounded-xl flex items-center gap-4 shadow-sm">
+          <div class="bg-primary-container/20 p-2.5 rounded-full text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">airport_shuttle</span>
+          </div>
+          <div>
+            <p class="font-label-md text-label-md text-on-surface font-bold">Premium Fleet</p>
+            <p class="font-caption text-caption text-on-surface-variant">Ready for pickup</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search Form Section -->
+    <section class="px-5 md:px-16 max-w-4xl mx-auto -mt-6 relative z-20 mb-24" id="booking-widget">
+      <div class="bg-surface-container-lowest rounded-2xl shadow-ambient border border-outline-variant/30 p-6 md:p-8">
+        <h2 class="font-headline-md text-headline-md text-on-background mb-6 font-extrabold tracking-tight">Find your airport transfer price</h2>
+        
+        <!-- Transfer Type Tabs (Toggle) -->
+        <div class="flex p-1 bg-surface-container rounded-full w-fit mb-8 border border-outline-variant/20">
+          <button id="tab-arrival" class="px-6 py-2 rounded-full font-label-md text-label-md bg-surface-container-lowest shadow-sm text-primary transition-all duration-300 w-32 font-bold">
+            Arrival
+          </button>
+          <button id="tab-departure" class="px-6 py-2 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all duration-300 w-32 font-bold">
+            Departure
+          </button>
+        </div>
+
+        <form id="transfer-search-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Hidden inputs for Google Maps place IDs -->
+          <input type="hidden" name="pickup_place_id" id="pickup_place_id" value="">
+          <input type="hidden" name="destination_place_id" id="destination_place_id" value="">
+          
+          <!-- Location Group -->
+          <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 relative">
+            
+            <!-- Pickup Location input -->
+            <div class="flex flex-col gap-2">
+              <label class="font-caption text-caption text-on-surface-variant ml-1 font-semibold">Pickup Location</label>
+              <div class="relative">
+                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">flight_land</span>
+                <input id="pickup-input" class="w-full bg-surface-container-low border border-outline-variant/40 rounded-xl pl-12 pr-4 py-3.5 text-body-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-not-allowed" readonly type="text" value="I Gusti Ngurah Rai International Airport (DPS Airport, Bali)">
+              </div>
+            </div>
+            
+            <!-- Arrow connecting icon -->
+            <div class="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 translate-y-3.5 z-10 bg-surface-container-lowest rounded-full p-1.5 border border-outline-variant/30">
+              <span class="material-symbols-outlined text-on-surface-variant text-sm font-bold">arrow_forward</span>
+            </div>
+
+            <!-- Destination Location input -->
+            <div class="flex flex-col gap-2">
+              <label class="font-caption text-caption text-on-surface-variant ml-1 font-semibold">Destination</label>
+              <div class="relative">
+                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">location_on</span>
+                <input id="destination-input" class="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-xl pl-12 pr-4 py-3.5 text-body-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" placeholder="Search location in Bali..." type="text">
+              </div>
+            </div>
+
+            <!-- Error text element -->
+            <div id="location-error" class="hidden md:col-span-2 text-error text-caption font-semibold mt-1 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[18px] text-error" style="font-variation-settings: 'FILL' 1;">error</span>
+              <span>Please select a location in Bali.</span>
+            </div>
+
+          </div>
+
+          <!-- Date & Time Group -->
+          <div class="flex flex-col gap-2">
+            <label class="font-caption text-caption text-on-surface-variant ml-1 font-semibold">Date &amp; Time</label>
+            <div class="flex gap-2">
+              <div class="relative flex-1">
+                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">calendar_today</span>
+                <input id="date-input" name="date" class="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-xl pl-12 pr-4 py-3.5 text-body-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" type="date" required>
+              </div>
+              <div class="relative w-32">
+                <input id="time-input" name="time" class="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-xl px-4 py-3.5 text-body-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" type="time" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- Flight Number input -->
+          <div class="flex flex-col gap-2">
+            <label class="font-caption text-caption text-on-surface-variant ml-1 font-semibold">Flight Number (Optional)</label>
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">airplane_ticket</span>
+              <input id="flight-input" name="flight_number" class="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-xl pl-12 pr-4 py-3.5 text-body-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" placeholder="e.g. GA402" type="text">
+            </div>
+          </div>
+
+          <!-- Passengers & Luggage counters -->
+          <div class="md:col-span-2 flex flex-col gap-2 mt-2">
+            <label class="font-caption text-caption text-on-surface-variant ml-1 font-semibold">Passengers &amp; Luggage</label>
+            <div class="flex flex-wrap gap-4">
+              
+              <!-- Stepper: Adults -->
+              <div class="flex items-center gap-4 bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-2 px-4">
+                <span class="material-symbols-outlined text-on-surface-variant">person</span>
+                <span class="text-body-md font-body-md w-12 font-medium">Adults</span>
+                <div class="flex items-center gap-3">
+                  <button id="btn-adults-sub" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center hover:bg-surface-container-highest text-on-surface transition-colors font-bold" type="button">
+                    <span class="material-symbols-outlined text-sm">remove</span>
+                  </button>
+                  <span id="label-adults" class="font-label-md text-label-md w-4 text-center font-bold">2</span>
+                  <input type="hidden" name="adults_count" id="adults_count" value="2">
+                  <button id="btn-adults-add" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center hover:bg-surface-container-highest text-on-surface transition-colors font-bold" type="button">
+                    <span class="material-symbols-outlined text-sm">add</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Stepper: Luggage -->
+              <div class="flex items-center gap-4 bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-2 px-4">
+                <span class="material-symbols-outlined text-on-surface-variant">luggage</span>
+                <span class="text-body-md font-body-md w-16 font-medium">Luggage</span>
+                <div class="flex items-center gap-3">
+                  <button id="btn-luggage-sub" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center hover:bg-surface-container-highest text-on-surface transition-colors font-bold" type="button">
+                    <span class="material-symbols-outlined text-sm">remove</span>
+                  </button>
+                  <span id="label-luggage" class="font-label-md text-label-md w-4 text-center font-bold">2</span>
+                  <input type="hidden" name="luggage_count" id="luggage_count" value="2">
+                  <button id="btn-luggage-add" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center hover:bg-surface-container-highest text-on-surface transition-colors font-bold" type="button">
+                    <span class="material-symbols-outlined text-sm">add</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="md:col-span-2 mt-6 flex justify-end">
+            <button id="submit-btn" class="bg-primary text-on-primary font-label-md text-label-md px-10 py-4 rounded-full shadow-ambient hover:opacity-90 active:scale-95 duration-150 transition-all w-full md:w-auto font-bold uppercase tracking-wider" type="submit">
+              Search Available Transport
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer (matches home.html exactly) ──────────────────────────────────── -->
+  <footer class="hf-footer">
+    <div class="hf-container hf-footer-grid">
+      <div>
+        <h3>Bro Dewata</h3>
+        <p>Your trusted local fixer for effortless discovery across the island of gods.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <a href="/transportation">Transportation</a>
+        <a href="/#destinations">Destinations</a>
+        <a href="/#packages">Packages</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <a href="/#contact">Contact</a>
+        <a href="/admin/login">Admin</a>
+      </div>
+      <div>
+        <h4>Bali</h4>
+        <p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <!-- Load Google Maps Places Autocomplete only if API key is provided -->
+  {% if google_maps_api_key %}
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=places"></script>
+  {% endif %}
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      // Mobile navbar toggle logic
+      const mobileToggle = document.getElementById("mobile-toggle");
+      const mobileMenu = document.getElementById("mobile-menu");
+      if (mobileToggle && mobileMenu) {
+        mobileToggle.addEventListener("click", function() {
+          mobileMenu.classList.toggle("open");
+        });
+      }
+
+      // Scroll to widget logic
+      const ctaGetPrice = document.getElementById("cta-get-price");
+      if (ctaGetPrice) {
+        ctaGetPrice.addEventListener("click", function() {
+          document.getElementById('booking-widget').scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+
+      // Define locked values
+      const AIRPORT_TEXT = "I Gusti Ngurah Rai International Airport (DPS Airport, Bali)";
+
+      // Setup State
+      let isArrival = true; // Tab selected: Arrival (default) or Departure
+      let pickupAutocomplete = null;
+      let destinationAutocomplete = null;
+
+      const tabArrival = document.getElementById("tab-arrival");
+      const tabDeparture = document.getElementById("tab-departure");
+      const pickupInput = document.getElementById("pickup-input");
+      const destinationInput = document.getElementById("destination-input");
+      const pickupPlaceIdInput = document.getElementById("pickup_place_id");
+      const destinationPlaceIdInput = document.getElementById("destination_place_id");
+
+      // Steppers counters logic
+      setupStepper("btn-adults-sub", "btn-adults-add", "label-adults", "adults_count", 2, 1, 10);
+      setupStepper("btn-luggage-sub", "btn-luggage-add", "label-luggage", "luggage_count", 2, 0, 10);
+
+      function setupStepper(subBtnId, addBtnId, labelId, hiddenInputId, initialVal, minVal, maxVal) {
+        const subBtn = document.getElementById(subBtnId);
+        const addBtn = document.getElementById(addBtnId);
+        const label = document.getElementById(labelId);
+        const hiddenInput = document.getElementById(hiddenInputId);
+        let count = initialVal;
+
+        if (subBtn && addBtn && label && hiddenInput) {
+          subBtn.addEventListener("click", function() {
+            if (count > minVal) {
+              count--;
+              label.textContent = count;
+              hiddenInput.value = count;
+            }
+          });
+          addBtn.addEventListener("click", function() {
+            if (count < maxVal) {
+              count++;
+              label.textContent = count;
+              hiddenInput.value = count;
+            }
+          });
+        }
+      }
+
+      const errorDiv = document.getElementById("location-error");
+      function showLocationError() {
+        if (errorDiv) {
+          errorDiv.classList.remove("hidden");
+        }
+      }
+      function hideLocationError() {
+        if (errorDiv) {
+          errorDiv.classList.add("hidden");
+        }
+      }
+
+      // Input change clear listeners to avoid stale place_ids on manual edits
+      destinationInput.addEventListener("input", function() {
+        hideLocationError();
+        if (destinationInput.value.trim() === "") {
+          destinationPlaceIdInput.value = "";
+        }
+      });
+      pickupInput.addEventListener("input", function() {
+        hideLocationError();
+        if (pickupInput.value.trim() === "") {
+          pickupPlaceIdInput.value = "";
+        }
+      });
+
+      // Helper to manually validate if selected place is within Bali
+      function isValidBaliPlace(place) {
+        if (!place) return false;
+        
+        // 1. Check formatted_address
+        const formattedAddress = place.formatted_address || "";
+        if (formattedAddress.toLowerCase().includes("bali")) {
+          return true;
+        }
+
+        // 2. Check address_components
+        const components = place.address_components || [];
+        for (let i = 0; i < components.length; i++) {
+          const types = components[i].types || [];
+          if (types.includes("administrative_area_level_1")) {
+            const name = components[i].long_name || "";
+            const shortName = components[i].short_name || "";
+            if (name.toLowerCase().includes("bali") || shortName.toLowerCase().includes("bali")) {
+              return true;
+            }
+          }
+        }
+
+        return false;
+      }
+
+      // Initialize Places Autocomplete
+      function initAutocomplete() {
+        if (typeof google === 'undefined' || !google.maps || !google.maps.places) {
+          console.warn("Google Maps Places API not loaded. Autocomplete will be disabled. " + 
+                       "Please ensure that:\n" +
+                       "1. GOOGLE_MAPS_API_KEY is defined in your .env file.\n" +
+                       "2. The FastAPI server has been restarted to reload the environment variables.\n" +
+                       "3. There are no network errors or API key restrictions in the browser console/network tab.");
+          return;
+        }
+
+        // Define strict Bali coordinate bounds
+        const baliBounds = new google.maps.LatLngBounds(
+          new google.maps.LatLng(-8.90, 114.40),
+          new google.maps.LatLng(-8.00, 115.75)
+        );
+
+        const options = {
+          bounds: baliBounds,
+          strictBounds: true,
+          componentRestrictions: { country: "id" },
+          fields: ["place_id", "name", "formatted_address", "geometry", "address_components"],
+          types: ["geocode", "establishment"]
+        };
+
+        // Initialize autocomplete only on the editable input field
+        if (isArrival) {
+          if (pickupAutocomplete) {
+            google.maps.event.clearInstanceListeners(pickupInput);
+            pickupAutocomplete = null;
+          }
+          destinationAutocomplete = new google.maps.places.Autocomplete(destinationInput, options);
+          destinationAutocomplete.addListener("place_changed", function() {
+            const place = destinationAutocomplete.getPlace();
+            hideLocationError();
+
+            if (!place || !place.geometry) {
+              showLocationError();
+              destinationInput.value = "";
+              destinationPlaceIdInput.value = "";
+              return;
+            }
+
+            if (!isValidBaliPlace(place)) {
+              showLocationError();
+              destinationInput.value = "";
+              destinationPlaceIdInput.value = "";
+              console.log("[Destination Autocomplete] Refused outside Bali:", place.name);
+              return;
+            }
+
+            destinationPlaceIdInput.value = place.place_id || "";
+            console.log("[Destination Autocomplete] Chosen:", place.name, "PlaceID:", place.place_id);
+          });
+        } else {
+          if (destinationAutocomplete) {
+            google.maps.event.clearInstanceListeners(destinationInput);
+            destinationAutocomplete = null;
+          }
+          pickupAutocomplete = new google.maps.places.Autocomplete(pickupInput, options);
+          pickupAutocomplete.addListener("place_changed", function() {
+            const place = pickupAutocomplete.getPlace();
+            hideLocationError();
+
+            if (!place || !place.geometry) {
+              showLocationError();
+              pickupInput.value = "";
+              pickupPlaceIdInput.value = "";
+              return;
+            }
+
+            if (!isValidBaliPlace(place)) {
+              showLocationError();
+              pickupInput.value = "";
+              pickupPlaceIdInput.value = "";
+              console.log("[Pickup Autocomplete] Refused outside Bali:", place.name);
+              return;
+            }
+
+            pickupPlaceIdInput.value = place.place_id || "";
+            console.log("[Pickup Autocomplete] Chosen:", place.name, "PlaceID:", place.place_id);
+          });
+        }
+      }
+
+      // Initialize if script exists
+      initAutocomplete();
+
+      // Tab Swapping logic
+      function updateTabStates() {
+        hideLocationError();
+
+        if (isArrival) {
+          // Arrival Mode: Pickup is locked, Destination is editable
+          tabArrival.className = "px-6 py-2 rounded-full font-label-md text-label-md bg-surface-container-lowest shadow-sm text-primary transition-all duration-300 w-32 font-bold";
+          tabDeparture.className = "px-6 py-2 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all duration-300 w-32 font-bold";
+
+          // Lock pickup
+          pickupInput.value = AIRPORT_TEXT;
+          pickupInput.readOnly = true;
+          pickupInput.placeholder = "";
+          pickupInput.classList.remove("bg-surface-container-lowest");
+          pickupInput.classList.add("bg-surface-container-low", "cursor-not-allowed");
+          pickupPlaceIdInput.value = "airport_locked";
+
+          // Unlock destination
+          destinationInput.value = "";
+          destinationInput.readOnly = false;
+          destinationInput.placeholder = "Search location in Bali...";
+          destinationInput.classList.remove("bg-surface-container-low", "cursor-not-allowed");
+          destinationInput.classList.add("bg-surface-container-lowest");
+          destinationPlaceIdInput.value = "";
+
+          // Disable/remove autocomplete listener from the locked pickup field
+          if (pickupAutocomplete) {
+            google.maps.event.clearInstanceListeners(pickupInput);
+            pickupAutocomplete = null;
+          }
+          // Initialize autocomplete on active editable fields
+          initAutocomplete();
+        } else {
+          // Departure Mode: Destination is locked, Pickup is editable
+          tabDeparture.className = "px-6 py-2 rounded-full font-label-md text-label-md bg-surface-container-lowest shadow-sm text-primary transition-all duration-300 w-32 font-bold";
+          tabArrival.className = "px-6 py-2 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all duration-300 w-32 font-bold";
+
+          // Lock destination
+          destinationInput.value = AIRPORT_TEXT;
+          destinationInput.readOnly = true;
+          destinationInput.placeholder = "";
+          destinationInput.classList.remove("bg-surface-container-lowest");
+          destinationInput.classList.add("bg-surface-container-low", "cursor-not-allowed");
+          destinationPlaceIdInput.value = "airport_locked";
+
+          // Unlock pickup
+          pickupInput.value = "";
+          pickupInput.readOnly = false;
+          pickupInput.placeholder = "Search location in Bali...";
+          pickupInput.classList.remove("bg-surface-container-low", "cursor-not-allowed");
+          pickupInput.classList.add("bg-surface-container-lowest");
+          pickupPlaceIdInput.value = "";
+
+          // Disable/remove autocomplete listener from the locked destination field
+          if (destinationAutocomplete) {
+            google.maps.event.clearInstanceListeners(destinationInput);
+            destinationAutocomplete = null;
+          }
+          // Initialize autocomplete on active editable fields
+          initAutocomplete();
+        }
+      }
+
+      tabArrival.addEventListener("click", function() {
+        if (!isArrival) {
+          isArrival = true;
+          updateTabStates();
+        }
+      });
+
+      tabDeparture.addEventListener("click", function() {
+        if (isArrival) {
+          isArrival = false;
+          updateTabStates();
+        }
+      });
+
+      // Default state init on load
+      isArrival = true;
+      updateTabStates();
+
+      // Form submission click interceptor
+      const searchForm = document.getElementById("transfer-search-form");
+      if (searchForm) {
+        searchForm.addEventListener("submit", function(event) {
+          event.preventDefault();
+
+          // Hide error first
+          hideLocationError();
+
+          // Search submit validation checks
+          if (isArrival) {
+            if (!destinationPlaceIdInput.value || destinationPlaceIdInput.value === "" || destinationPlaceIdInput.value === "airport_locked") {
+              showLocationError();
+              destinationInput.focus();
+              return;
+            }
+          } else {
+            if (!pickupPlaceIdInput.value || pickupPlaceIdInput.value === "" || pickupPlaceIdInput.value === "airport_locked") {
+              showLocationError();
+              pickupInput.focus();
+              return;
+            }
+          }
+          
+          const payload = {
+            transfer_type: isArrival ? "Arrival" : "Departure",
+            pickup_place_id: pickupPlaceIdInput.value,
+            pickup_name: pickupInput.value,
+            destination_place_id: destinationPlaceIdInput.value,
+            destination_name: destinationInput.value,
+            date: document.getElementById("date-input").value,
+            time: document.getElementById("time-input").value,
+            adults: parseInt(document.getElementById("adults_count").value, 10) || 2,
+            luggage: parseInt(document.getElementById("luggage_count").value, 10) || 2,
+            selected_stop_place_ids: []
+          };
+
+          // Disable submit button and show loading spinner
+          const submitBtn = document.getElementById("submit-btn");
+          const originalText = submitBtn.innerHTML;
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = "<span class='flex items-center justify-center gap-2'><span class='animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full'></span> Searching...</span>";
+
+          fetch("/api/airport-transfer/search", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+          })
+          .then(function(resp) {
+            if (!resp.ok) {
+              throw new Error("Search request failed");
+            }
+            return resp.json();
+          })
+          .then(function(data) {
+            // Save search params and API result to sessionStorage
+            sessionStorage.setItem("last_search_payload", JSON.stringify(payload));
+            sessionStorage.setItem("last_search_response", JSON.stringify(data));
+            // Redirect in the same tab
+            window.location.href = "/transportation/airport-transfer/result";
+          })
+          .catch(function(err) {
+            console.error("[Airport Search Error]", err);
+            alert("Failed to search transport options. Please check your connection and try again.");
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+          });
+        });
+      }
+
+    });
+  </script>
+</body>
+</html>

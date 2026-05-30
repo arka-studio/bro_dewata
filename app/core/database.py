@@ -24,6 +24,33 @@ _client: AsyncIOMotorClient | None = None
 _database: AsyncIOMotorDatabase | None = None
 
 
+async def init_cache_indexes() -> None:
+    """Create indexes for caching collections, including TTL indexes."""
+    import pymongo
+    try:
+        # 1. Place cache indexes
+        place_col = get_collection("google_place_cache")
+        await place_col.create_index("place_id", unique=True)
+        await place_col.create_index([("location", pymongo.GEOSPHERE)])
+        await place_col.create_index("expires_at", expireAfterSeconds=0)
+
+        # 2. Route cache indexes
+        route_col = get_collection("google_route_cache")
+        await route_col.create_index("route_hash", unique=True)
+        await route_col.create_index("pickup.place_id")
+        await route_col.create_index("destination.place_id")
+        await route_col.create_index("expires_at", expireAfterSeconds=0)
+
+        # 3. Stop cache indexes
+        stop_col = get_collection("google_route_stop_cache")
+        await stop_col.create_index([("route_hash", 1), ("category", 1)], unique=True)
+        await stop_col.create_index("expires_at", expireAfterSeconds=0)
+        
+        logger.info("MongoDB cache indexes initialized.")
+    except Exception as e:
+        logger.error("Failed to initialize MongoDB cache indexes: %s", e)
+
+
 async def connect_to_mongo() -> None:
     """Open the MongoDB connection pool."""
     global _client, _database
@@ -37,6 +64,9 @@ async def connect_to_mongo() -> None:
     # Verify connectivity
     await _client.admin.command("ping")
     logger.info("MongoDB Atlas connected → database: '%s'", settings.MONGO_DB_NAME)
+    
+    # Initialize cache indexes
+    await init_cache_indexes()
 
 
 async def close_mongo_connection() -> None:

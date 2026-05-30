@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GENAI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
+    GOOGLE_MAPS_API_KEY: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
