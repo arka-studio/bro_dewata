@@ -436,9 +436,12 @@ def _render_combined_htmx_response(
         selected_stop_detail = stops_details[0]
 
     # 2. Render stop cards for the current category
-    places = search_response.get("optional_stops", {}).get(category, [])
+    # Filter: only show places with rating >= 4.0, max 6 results
+    all_places = search_response.get("optional_stops", {}).get(category, [])
+    places = [p for p in all_places if p.get("rating", 0) >= 4.0][:6]
     search_failed = search_response.get("search_failures", {}).get(category, False)
-    logger.info("[HTMX RENDER] Rendering _stop_cards.html. category=%s, stops_found=%d, search_failed=%s", category, len(places), search_failed)
+    logger.info("[HTMX RENDER] Rendering _stop_cards.html. category=%s, stops_found=%d (filtered from %d), search_failed=%s",
+                category, len(places), len(all_places), search_failed)
     stop_cards_html = templates.get_template("partials/transportation/_stop_cards.html").render(
         request=request,
         places=places,
@@ -448,7 +451,7 @@ def _render_combined_htmx_response(
         search_failed=search_failed
     )
 
-    # 3. Render itinerary partial
+    # 3. Render itinerary partial with OOB swap target
     logger.info("[HTMX RENDER] Rendering _route_itinerary.html. stops_details=%s", [s.get("name") for s in stops_details])
     itinerary_html = templates.get_template("partials/transportation/_route_itinerary.html").render(
         request=request,
@@ -457,7 +460,7 @@ def _render_combined_htmx_response(
         stops=stops_details
     )
 
-    # 4. Render estimated total partial
+    # 4. Render estimated total partial with OOB swap target
     chosen_tier = next((v for v in search_response.get("vehicle_options", []) if v["id"] == active_vehicle_tier_id), None)
     if not chosen_tier and search_response.get("vehicle_options"):
         chosen_tier = search_response["vehicle_options"][0]
@@ -483,22 +486,22 @@ def _render_combined_htmx_response(
     # 5. Build client synchronization script
     search_response_json = json.dumps(search_response)
     selected_stop_ids_json = json.dumps(selected_stop_ids)
-    
+
     sync_script_html = f"""
     <script>
       (function() {{
         // Update client searchResponse state
         window.searchResponse = {search_response_json};
-        
+
         // Sync sessionStorage
         sessionStorage.setItem("last_search_response", JSON.stringify(window.searchResponse));
-        
+
         // Sync hidden input stops IDs
         const formInput = document.getElementById("form-selected-stop-place-ids");
         if (formInput) {{
           formInput.value = {selected_stop_ids_json}.join(",");
         }}
-        
+
         // Redraw Google Route and markers
         if (typeof window.drawGoogleRoute === "function") {{
           window.drawGoogleRoute();
@@ -518,12 +521,17 @@ def _render_combined_htmx_response(
     </script>
     """
 
-    # Combine all together
+    # --- OOB (Out-Of-Band) strategy ---
+    # The main hx-target is #stops-grid (innerHTML):
+    #   - stop_cards_html goes into #stops-grid directly
+    #   - sync_script_html also goes into #stops-grid (HTMX executes scripts in main swap target)
+    # itinerary and estimated_total use hx-swap-oob so HTMX routes them
+    # to their own containers without polluting the carousel.
     combined_html = f"""
     {stop_cards_html}
-    {itinerary_html}
-    {estimated_total_html}
     {sync_script_html}
+    <div id="itinerary-container" hx-swap-oob="innerHTML">{itinerary_html}</div>
+    <div id="estimated-total-container" hx-swap-oob="innerHTML">{estimated_total_html}</div>
     """
 
     return HTMLResponse(content=combined_html)
@@ -560,9 +568,12 @@ async def get_airport_transfer_stops(request: Request, category: str = "restaura
             encoded_polyline=encoded_polyline,
             category=category
         )
-        places = stops_doc.get("places", [])
+        all_places = stops_doc.get("places", [])
+        # Filter: only show places with rating >= 4.0, limit to max 6
+        places = [p for p in all_places if p.get("rating", 0) >= 4.0][:6]
         search_failed = stops_doc.get("search_failed", False)
-        logger.info("[HTMX STOPS] Stops found count=%d, search_failed=%s", len(places), search_failed)
+        logger.info("[HTMX STOPS] Stops found count=%d (filtered from %d), search_failed=%s",
+                    len(places), len(all_places), search_failed)
 
         return templates.TemplateResponse(
             "partials/transportation/_stop_cards.html",

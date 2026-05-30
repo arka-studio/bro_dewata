@@ -494,17 +494,17 @@
           </div>
 
           <!-- Places detour suggestion carousel -->
-          <div class="relative group">
-            <button onclick="document.getElementById('stops-grid').scrollBy({left: -300, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-10 bg-surface text-on-surface w-10 h-10 rounded-full shadow-md border border-outline-variant/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0 hidden md:flex hover:bg-surface-container">
-              <span class="material-symbols-outlined">chevron_left</span>
+          <div class="relative">
+            <button id="stop-carousel-prev" onclick="document.getElementById('stops-grid').scrollBy({left: -290, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -ml-5 z-10 bg-white text-on-surface w-10 h-10 rounded-full shadow-lg border border-outline-variant/30 hidden md:flex items-center justify-center hover:bg-surface-container hover:shadow-xl transition-all duration-200 hover:scale-105">
+              <span class="material-symbols-outlined text-[20px]">chevron_left</span>
             </button>
-            
-            <div id="stops-grid" class="flex overflow-x-auto gap-4 snap-x snap-mandatory hide-scrollbar pb-2 pt-1 px-1">
+
+            <div id="stops-grid" class="flex overflow-x-auto gap-4 snap-x snap-mandatory hide-scrollbar pb-3 pt-1 px-1">
               <!-- Dynamically populated stop cards -->
             </div>
 
-            <button onclick="document.getElementById('stops-grid').scrollBy({left: 300, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-10 bg-surface text-on-surface w-10 h-10 rounded-full shadow-md border border-outline-variant/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0 hidden md:flex hover:bg-surface-container">
-              <span class="material-symbols-outlined">chevron_right</span>
+            <button id="stop-carousel-next" onclick="document.getElementById('stops-grid').scrollBy({left: 290, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 -mr-5 z-10 bg-white text-on-surface w-10 h-10 rounded-full shadow-lg border border-outline-variant/30 hidden md:flex items-center justify-center hover:bg-surface-container hover:shadow-xl transition-all duration-200 hover:scale-105">
+              <span class="material-symbols-outlined text-[20px]">chevron_right</span>
             </button>
           </div>
         </section>
@@ -515,6 +515,9 @@
             <!-- Populated dynamically -->
           </div>
         </section>
+
+        <!-- Hidden OOB sync script target -->
+        <div id="stops-sync-script" style="display:none;"></div>
 
       </div>
 
@@ -685,8 +688,99 @@
       }
     };
 
+    // ─── Stop Toggle Handler (Add / Remove) ──────────────────────────────────
+    // Handles stop selection purely client-side for instant feedback,
+    // then fires a lightweight GET to refresh the carousel selected-state UI.
+    window.handleStopToggle = function(btn) {
+      const placeId    = btn.dataset.placeId;
+      const action     = btn.dataset.action; // "add" or "remove"
+      const formInput  = document.getElementById("form-selected-stop-place-ids");
+      if (!formInput || !placeId) return;
+
+      // Parse current stop IDs
+      let selectedIds = formInput.value
+        ? formInput.value.split(",").map(s => s.trim()).filter(Boolean)
+        : [];
+
+      if (action === "add") {
+        if (selectedIds.length >= 3) {
+          // Show inline error briefly
+          btn.textContent = "Max 3 stops!";
+          btn.disabled = true;
+          setTimeout(() => { btn.textContent = "Add Stop"; btn.disabled = false; }, 2000);
+          return;
+        }
+        if (!selectedIds.includes(placeId)) {
+          selectedIds.push(placeId);
+        }
+      } else {
+        selectedIds = selectedIds.filter(id => id !== placeId);
+      }
+
+      // 1. Update hidden form input immediately
+      formInput.value = selectedIds.join(",");
+
+      // 2. Instant visual update on the card (before server round-trip)
+      const card = btn.closest("[data-place-id]");
+      if (card) {
+        if (action === "add") {
+          // Switch card to selected style
+          card.classList.remove("border-outline-variant/30");
+          card.classList.add("border-2", "border-primary", "stop-card-selected");
+
+          // Inject check icon if not present
+          if (!card.querySelector(".stop-check-icon")) {
+            const icon = document.createElement("div");
+            icon.className = "stop-check-icon absolute top-3.5 right-3.5 bg-primary text-on-primary rounded-full p-1 flex items-center justify-center shadow-sm";
+            icon.innerHTML = '<span class="material-symbols-outlined text-[15px] font-bold">check</span>';
+            card.appendChild(icon);
+          }
+
+          // Switch button to "Remove Stop"
+          btn.dataset.action = "remove";
+          btn.textContent = "Remove Stop";
+          btn.className = "stop-action-btn w-full py-2.5 bg-primary/10 text-primary rounded-xl font-label-md text-label-md font-bold transition-all hover:bg-primary/20 active:scale-95 duration-100";
+        } else {
+          // Switch card back to unselected style
+          card.classList.remove("border-2", "border-primary", "stop-card-selected");
+          card.classList.add("border-outline-variant/30");
+
+          // Remove check icon
+          const icon = card.querySelector(".stop-check-icon");
+          if (icon) icon.remove();
+
+          // Switch button to "Add Stop"
+          btn.dataset.action = "add";
+          btn.textContent = "Add Stop";
+          btn.className = "stop-action-btn w-full py-2.5 border border-outline/20 text-primary hover:border-primary hover:bg-surface rounded-xl font-label-md text-label-md font-bold transition-all active:scale-95 duration-100";
+        }
+      }
+
+      // 3. Re-render itinerary & estimated total immediately (client-side, no round-trip)
+      if (typeof window.renderItineraryClientSide === "function")     window.renderItineraryClientSide();
+      if (typeof window.renderEstimatedTotalClientSide === "function") window.renderEstimatedTotalClientSide();
+      if (typeof window.drawGoogleRoute === "function")               window.drawGoogleRoute();
+
+      // 4. Lightweight GET to refresh stop cards carousel from server
+      //    (confirms server-side state, updates any other card states if needed)
+      if (typeof htmx !== "undefined") {
+        htmx.ajax("GET", "/transportation/airport-transfer/stops", {
+          target: "#stops-grid",
+          swap: "innerHTML",
+          values: {
+            pickup_place_id:    document.getElementById("form-pickup-place-id")?.value || "",
+            pickup_name:        document.getElementById("form-pickup-name")?.value || "",
+            destination_place_id: document.getElementById("form-destination-place-id")?.value || "",
+            destination_name:   document.getElementById("form-destination-name")?.value || "",
+            selected_stop_place_ids: formInput.value,
+            category:           window.activeCategory || "restaurant"
+          }
+        });
+      }
+    };
+
     // Client-side initial renderers
-    function renderItineraryClientSide() {
+    window.renderItineraryClientSide = function renderItineraryClientSide() {
       const container = document.getElementById("itinerary-container");
       if (!container) return;
 
@@ -747,7 +841,7 @@
       `;
     }
 
-    function renderEstimatedTotalClientSide() {
+    window.renderEstimatedTotalClientSide = function renderEstimatedTotalClientSide() {
       const container = document.getElementById("estimated-total-container");
       if (!container) return;
 
