@@ -122,18 +122,22 @@
                     </div>
                     <div class="rounded-lg bg-surface-container p-4">
                         <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">Base Price</p>
-                        <p class="font-bold text-on-surface mt-1">{{ item.pricing.base_price if item.pricing else '-' }}</p>
+                        <p class="font-bold text-on-surface mt-1">{{ (item.pricing.base_price | format_currency(item.pricing.currency)) if item.pricing else '-' }}</p>
                     </div>
                     <div class="rounded-lg bg-surface-container p-4">
                         <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">Min Charge</p>
-                        <p class="font-bold text-on-surface mt-1">{{ item.pricing.min_charge if item.pricing else '-' }}</p>
+                        <p class="font-bold text-on-surface mt-1">{{ (item.pricing.min_charge | format_currency(item.pricing.currency)) if item.pricing else '-' }}</p>
                     </div>
                     <div class="rounded-lg bg-surface-container p-4">
                         <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">6h / 10h / 12h</p>
                         <p class="font-bold text-on-surface mt-1">
-                            {{ item.pricing.price_6h if item.pricing and item.pricing.price_6h else '-' }} /
-                            {{ item.pricing.price_10h if item.pricing and item.pricing.price_10h else '-' }} /
-                            {{ item.pricing.price_12h if item.pricing and item.pricing.price_12h else '-' }}
+                            {% if item.pricing %}
+                            {{ item.pricing.price_6h | format_currency(item.pricing.currency) }} /
+                            {{ item.pricing.price_10h | format_currency(item.pricing.currency) }} /
+                            {{ item.pricing.price_12h | format_currency(item.pricing.currency) }}
+                            {% else %}
+                            - / - / -
+                            {% endif %}
                         </p>
                     </div>
                 </div>

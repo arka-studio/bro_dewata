@@ -7,9 +7,9 @@
   <div
     class="relative w-full max-w-xl bg-surface rounded-3xl shadow-2xl border border-outline-variant/30 overflow-hidden animate-fade-in animate-zoom-in">
 
-    <div class="p-8 space-y-6">
+    <div class="p-8 space-y-6 max-h-[90vh] overflow-y-auto no-scrollbar">
       <div class="flex items-center justify-between">
-        <h2 class="text-headline-md font-bold text-on-surface tracking-tight">Add Activity Experience</h2>
+        <h2 class="text-headline-md font-bold text-on-surface tracking-tight">Add Activity Product</h2>
         <button onclick="document.getElementById('activity-modal').remove()"
           class="p-2 rounded-full hover:bg-surface-container transition-colors">
           <span class="material-symbols-outlined">close</span>
@@ -20,34 +20,36 @@
         hx-target="#experience-list"
         hx-swap="beforeend"
         hx-on::after-request="if(event.detail.successful) document.getElementById('activity-modal').remove()"
-        class="flex flex-col gap-8">
+        class="flex flex-col gap-6">
         
         <input type="hidden" name="vendor_id" value="{{ vendor_id }}">
 
         <!-- Row 1: Full Width Name -->
         <div class="w-full">
-          <label for="name" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Experience Name</label>
+          <label for="name" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Product Name</label>
           <input type="text" id="name" name="name" required placeholder="e.g. White Water Rafting"
             class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
         </div>
 
-        <!-- Row 2: Two Columns -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Row 2: Two Columns (Adult & Child Price with Rupiah formatting) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="flex flex-col">
-            <label for="price_adult" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Adult Price (Rp)</label>
-            <input type="number" id="price_adult" name="price_adult" required placeholder="500000"
+            <label for="price_adult_display" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Adult Price (Rp)</label>
+            <input type="text" id="price_adult_display" required placeholder="Rp 500.000"
               class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+            <input type="hidden" id="price_adult" name="price_adult" required>
           </div>
 
           <div class="flex flex-col">
-            <label for="price_child" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Child Price (Rp)</label>
-            <input type="number" id="price_child" name="price_child" required placeholder="350000"
+            <label for="price_child_display" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Child Price (Rp)</label>
+            <input type="text" id="price_child_display" required placeholder="Rp 350.000"
               class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+            <input type="hidden" id="price_child" name="price_child" required>
           </div>
         </div>
 
-        <!-- Row 3: Two Columns -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Row 3: Two Columns (Minimum Pax & Available Sessions Selector) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="flex flex-col">
             <label for="min_pax" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Minimum Pax</label>
             <input type="number" id="min_pax" name="min_pax" required value="2"
@@ -55,24 +57,34 @@
           </div>
 
           <div class="flex flex-col">
-            <label for="sessions" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Available Sessions</label>
-            <input type="text" id="sessions" name="sessions" required placeholder="08:00, 14:00"
-              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+            <label class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Available Sessions</label>
+            <div class="flex flex-wrap gap-2" id="sessions-container">
+              {% for time in ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"] %}
+              <button type="button" data-time="{{ time }}"
+                class="session-pill px-3 py-1.5 rounded-full border border-outline-variant/30 bg-surface-container-low text-[11px] text-on-surface-variant font-bold cursor-pointer select-none transition-all hover:bg-surface-container active:scale-95">
+                {{ time }}
+              </button>
+              {% endfor %}
+            </div>
+            <input type="hidden" id="sessions" name="sessions" required>
           </div>
         </div>
 
-        <!-- Row 4: Two Columns -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div class="flex flex-col">
-            <label for="meeting_point_lat" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Latitude</label>
-            <input type="number" step="any" id="meeting_point_lat" name="meeting_point_lat" required placeholder="-8.4095"
-              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
-          </div>
+        <!-- Group: Home Base (Latitude & Longitude) -->
+        <div class="border border-outline-variant/30 rounded-2xl p-5 space-y-4 bg-surface-container-low/20">
+          <p class="text-label-sm text-primary uppercase tracking-[0.2em] font-bold pb-2 border-b border-outline-variant/10">Home Base</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="flex flex-col">
+              <label for="meeting_point_lat" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Latitude</label>
+              <input type="number" step="any" id="meeting_point_lat" name="meeting_point_lat" required placeholder="-8.4095"
+                class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+            </div>
 
-          <div class="flex flex-col">
-            <label for="meeting_point_lng" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Longitude</label>
-            <input type="number" step="any" id="meeting_point_lng" name="meeting_point_lng" required placeholder="115.1889"
-              class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+            <div class="flex flex-col">
+              <label for="meeting_point_lng" class="block text-label-sm text-on-surface-variant uppercase tracking-[0.15em] mb-3 ml-1 font-bold">Longitude</label>
+              <input type="number" step="any" id="meeting_point_lng" name="meeting_point_lng" required placeholder="115.1889"
+                class="input-field !bg-surface-container-highest/40 focus:!bg-surface-container-highest transition-all">
+            </div>
           </div>
         </div>
 
@@ -82,10 +94,57 @@
             class="btn-secondary flex-1 !h-14 font-bold">Cancel</button>
           <button type="submit" class="btn-primary flex-1 !h-14 font-bold">
             <span class="material-symbols-outlined text-[20px]">add</span>
-            Add Experience
+            Add Product
           </button>
         </div>
       </form>
     </div>
   </div>
 </div>
+
+<script>
+(function() {
+  // Helper to format text input to Rupiah and set hidden numeric field
+  function formatRupiahInput(displayInput, hiddenInput) {
+    displayInput.addEventListener("input", function(e) {
+      let value = this.value.replace(/\D/g, "");
+      hiddenInput.value = value;
+      if (value === "") {
+        this.value = "";
+        return;
+      }
+      let formatted = Number(value).toLocaleString("id-ID", { maximumFractionDigits: 0 });
+      this.value = "Rp " + formatted;
+    });
+  }
+
+  const adultDisplay = document.getElementById("price_adult_display");
+  const adultHidden = document.getElementById("price_adult");
+  const childDisplay = document.getElementById("price_child_display");
+  const childHidden = document.getElementById("price_child");
+
+  formatRupiahInput(adultDisplay, adultHidden);
+  formatRupiahInput(childDisplay, childHidden);
+
+  // Available sessions tap picker logic
+  const sessionPills = document.querySelectorAll(".session-pill");
+  const sessionsHidden = document.getElementById("sessions");
+  const selectedSessions = new Set();
+
+  sessionPills.forEach(pill => {
+    pill.addEventListener("click", function() {
+      const time = this.dataset.time;
+      if (selectedSessions.has(time)) {
+        selectedSessions.delete(time);
+        this.classList.remove("!bg-primary", "!text-on-primary", "!border-transparent");
+      } else {
+        selectedSessions.add(time);
+        this.classList.add("!bg-primary", "!text-on-primary", "!border-transparent");
+      }
+      
+      // Update hidden input with comma separated sessions
+      sessionsHidden.value = Array.from(selectedSessions).sort().join(", ");
+    });
+  });
+})();
+</script>

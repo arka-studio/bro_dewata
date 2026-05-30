@@ -43,10 +43,16 @@ _DEFAULT_TIERS = [
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 async def _seed_if_empty(collection_name: str, seed_data: list) -> None:
-    """Insert seed documents if the collection is empty."""
+    """Insert seed documents only if the collection has never been seeded before."""
     col = get_collection(collection_name)
-    if await col.count_documents({}) == 0:
-        await col.insert_many(seed_data)
+    config_col = get_collection("system_config")
+    
+    # Check if this collection has already been seeded once
+    flag = await config_col.find_one({"seeded_collection": collection_name})
+    if not flag:
+        if await col.count_documents({}) == 0:
+            await col.insert_many(seed_data)
+        await config_col.insert_one({"seeded_collection": collection_name})
 
 
 def _strip_mongo_id(doc: dict) -> dict:
@@ -230,7 +236,15 @@ async def create_tier(
     id: str = Form(...),
     label: str = Form(...),
     description: str = Form(None),
-    cover: UploadFile = File(None)
+    cover: UploadFile = File(None),
+    is_active: str = Form("true"),
+    currency: str = Form("IDR"),
+    base_price: str = Form("0"),
+    price_per_km: str = Form("0"),
+    min_charge: str = Form("0"),
+    price_6h: str = Form("0"),
+    price_12h: str = Form("0"),
+    overtime_per_hour: str = Form("0")
 ):
     """Register a new service tier in MongoDB."""
     col = get_collection("master_tiers")
@@ -244,12 +258,36 @@ async def create_tier(
     if cover and cover.filename:
         cover_url = await image_engine.process_tier_image(cover, id)
 
+    def parse_price(val: str) -> float:
+        if not val or not val.strip():
+            return 0.0
+        try:
+            parsed = float(val)
+            return max(0.0, parsed)
+        except ValueError:
+            return 0.0
+
+    is_active_bool = is_active.lower() == "true"
+
     new_tier = {
         "id": id,
         "label": label,
         "description": description,
         "cover_url": cover_url,
-        "is_active": True
+        "is_active": is_active_bool,
+        "pricing": {
+            "currency": currency or "IDR",
+            "distance": {
+                "base_price": parse_price(base_price),
+                "price_per_km": parse_price(price_per_km),
+                "min_charge": parse_price(min_charge)
+            },
+            "hourly": {
+                "price_6h": parse_price(price_6h),
+                "price_12h": parse_price(price_12h),
+                "overtime_per_hour": parse_price(overtime_per_hour)
+            }
+        }
     }
     
     await col.insert_one(new_tier)
@@ -263,7 +301,7 @@ async def create_tier(
 async def edit_tier_form(request: Request, tier_id: str):
     """Return the edit tier modal form."""
     col = get_collection("master_tiers")
-    tier = await col.find_one({"id": tier_id})
+    tier = await col.find_one({"$or": [{"id": tier_id}, {"_id": tier_id}]})
     if not tier:
         raise HTTPException(status_code=404, detail="Tier not found.")
         
@@ -279,23 +317,66 @@ async def update_tier(
     tier_id: str,
     label: str = Form(...),
     description: str = Form(None),
-    cover: UploadFile = File(None)
+    cover: UploadFile = File(None),
+    is_active: str = Form("true"),
+    currency: str = Form("IDR"),
+    base_price: str = Form("0"),
+    price_per_km: str = Form("0"),
+    min_charge: str = Form("0"),
+    price_6h: str = Form("0"),
+    price_12h: str = Form("0"),
+    overtime_per_hour: str = Form("0")
 ):
     """Update an existing service tier in MongoDB."""
     col = get_collection("master_tiers")
     
+    def parse_price(val: str) -> float:
+        if not val or not val.strip():
+            return 0.0
+        try:
+            parsed = float(val)
+            return max(0.0, parsed)
+        except ValueError:
+            return 0.0
+
+    is_active_bool = is_active.lower() == "true"
+
     update_data = {
         "label": label,
-        "description": description
+        "description": description,
+        "is_active": is_active_bool,
+        "pricing": {
+            "currency": currency or "IDR",
+            "distance": {
+                "base_price": parse_price(base_price),
+                "price_per_km": parse_price(price_per_km),
+                "min_charge": parse_price(min_charge)
+            },
+            "hourly": {
+                "price_6h": parse_price(price_6h),
+                "price_12h": parse_price(price_12h),
+                "overtime_per_hour": parse_price(overtime_per_hour)
+            }
+        }
     }
 
     if cover and cover.filename:
         cover_url = await image_engine.process_tier_image(cover, tier_id)
         update_data["cover_url"] = cover_url
     
-    await col.update_one({"id": tier_id}, {"$set": update_data})
+    await col.update_one({"$or": [{"id": tier_id}, {"_id": tier_id}]}, {"$set": update_data})
     
     response = HTMLResponse(status_code=204)
     response.headers["HX-Trigger"] = "tierUpdated"
     return response
+
+
+@router.delete("/tiers/{tier_id}", response_class=HTMLResponse)
+async def delete_tier(tier_id: str):
+    """Delete a service tier from MongoDB."""
+    col = get_collection("master_tiers")
+    res = await col.delete_one({"$or": [{"id": tier_id}, {"_id": tier_id}]})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Tier not found.")
+    return HTMLResponse(content="")
 

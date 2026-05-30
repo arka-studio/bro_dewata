@@ -110,8 +110,7 @@
                         <p class="text-[10px] text-on-surface-variant uppercase tracking-widest">{{ product.display_price_caption }}</p>
                         <div class="flex items-baseline gap-1">
                             {% if product.display_price %}
-                            <span class="text-label-small text-on-surface-variant">{{ product.display_currency|default('IDR') }}</span>
-                            <span class="text-title-large font-black text-primary">{{ "{:,.0f}".format(product.display_price) }}</span>
+                            <span class="text-title-large font-black text-primary">{{ product.display_price | format_currency(product.display_currency|default('IDR')) }}</span>
                             {% else %}
                             <span class="text-title-medium font-bold text-primary line-clamp-1">{{ product.display_category }}</span>
                             {% endif %}

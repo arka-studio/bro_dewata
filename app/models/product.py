@@ -8,7 +8,7 @@ A Product is a composed tour package built from:
 """
 
 from typing import List, Optional
-from pydantic import Field
+from pydantic import BaseModel, Field
 from app.models.base import MongoBaseModel
 
 
@@ -28,6 +28,11 @@ class PricingRule(MongoBaseModel):
         return round(self.base_price * (1 - self.discount_pct / 100), 2)
 
 
+class TransportSpecifications(BaseModel):
+    passenger_capacity: int = Field(default=0, ge=0)
+    luggage_capacity: int = Field(default=0, ge=0)
+
+
 class TransportDetail(MongoBaseModel):
     """FR-10: Transport-specific unit details."""
     unit_type: str = Field(..., description="e.g., Luxury SUV, Minivan")
@@ -37,7 +42,8 @@ class TransportDetail(MongoBaseModel):
     plate_number: str = Field(...)
     exterior_photo_url: str = Field(...)
     interior_photo_url: str = Field(...)
-    specifications: dict = Field(default_factory=dict, description="e.g., {'seats': 7, 'luggage': 4}")
+    specifications: TransportSpecifications = Field(default_factory=TransportSpecifications)
+
 
 class ActivityDetail(MongoBaseModel):
     """FR-12: Activity-specific location and scheduling."""
@@ -45,12 +51,14 @@ class ActivityDetail(MongoBaseModel):
     time_slots: List[str] = Field(default_factory=list, description="List of daily available slots, e.g., ['09:00', '14:00']")
     pickup_extra_charge: float = Field(default=0.0, ge=0)
 
+
 class ProductModel(MongoBaseModel):
     """A composed tour package document."""
     name: str = Field(..., min_length=2, max_length=160)
     slug: str = Field(..., pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     vendor_slug: str = Field(..., description="Reference to vendors.slug")
     category_id: str = Field(..., description="Reference to master_categories.id")
+    service_types: List[str] = Field(default_factory=list, description="Available service types")
     description: Optional[str] = None
     cover_url: Optional[str] = None           # WebP path from image_engine
     
@@ -73,6 +81,7 @@ class ProductCreateSchema(MongoBaseModel):
     slug: str = Field(..., pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     vendor_slug: str
     category_id: str
+    service_types: List[str] = Field(default_factory=list)
     description: Optional[str] = None
     amenities: List[str] = Field(default_factory=list)
     transport: Optional[TransportDetail] = None

@@ -14,55 +14,112 @@
         <div>
             <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Product Factory</p>
             <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
-                {{ "Edit Experience" if product else "Add New Experience" }}
+                {{ "Edit Product" if product else "Add New Product" }}
             </h1>
         </div>
     </div>
 
+    {% if success %}
+    <div class="card !bg-primary/10 border !border-primary/20 text-primary flex items-center gap-3 p-5 rounded-3xl mb-stack-md animate-fade-in">
+        <span class="material-symbols-outlined text-[24px] text-primary">check_circle</span>
+        <div>
+            <p class="text-body-md font-bold">Success</p>
+            <p class="text-label-sm text-on-surface-variant/80 mt-0.5">{{ success }}</p>
+        </div>
+    </div>
+    {% endif %}
+
     <form action="{{ '/products/' + product.slug + '/update' if product else '/products/' }}" method="POST"
-        enctype="multipart/form-data" class="space-y-stack-lg">
+        enctype="multipart/form-data" class="space-y-stack-md">
 
-        <!-- Basic Info Section -->
+        <!-- Basic Information -->
         <div class="card space-y-6">
-            <h3 class="text-title-medium text-on-surface font-bold border-b border-outline-variant/20 pb-3">Basic
-                Information</h3>
-
-            <div class="space-y-6">
-                {% if vendor.vendor_type != 'TRANSPORT' %}
+            <h3 class="text-title-medium text-on-surface font-bold border-b border-outline-variant/20 pb-3">Basic Information</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="input-label">Experience Name</label>
+                    <label class="input-label">Product Name</label>
                     <input type="text" name="name" required value="{{ product.name if product else '' }}"
-                        placeholder="e.g. Mount Batur Sunrise Trekking" class="input-field w-full">
+                        placeholder="e.g. Toyota Avanza" class="input-field w-full">
                 </div>
-                {% endif %}
 
                 <div class="space-y-2">
                     <label class="input-label">URL Slug</label>
-                    <input type="text" name="slug" required value="{{ product.slug if product else '' }}"
+                    <input type="text" name="slug" value="{{ product.slug if product else '' }}"
                         {{ 'readonly bg-surface-container-low opacity-60' if product else '' }}
-                        placeholder="e.g. mt-batur-sunrise-trek" class="input-field w-full">
+                        placeholder="e.g. toyota-avanza-n-6-ewe" class="input-field w-full">
+                    {% if not product %}
+                    <p class="text-[10px] text-on-surface-variant px-1 italic">Leave empty to auto-generate from Brand, Model & Plate Number</p>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-2">
+                    <label class="input-label">Vendor</label>
+                    <input type="text" readonly value="{{ vendor.name }}" class="input-field w-full bg-surface-container-low opacity-60">
+                    <input type="hidden" name="vendor_slug" value="{{ vendor.slug }}">
                 </div>
 
                 <div class="space-y-2">
                     <label class="input-label">Category</label>
-                    <select name="category_id" class="input-field w-full">
-                        {% for cat in categories %}
-                        <option value="{{ cat.id }}" {{ 'selected' if product and product.category_id==cat.id else ''
-                            }}>{{ cat.label }}</option>
-                        {% endfor %}
-                    </select>
+                    <input type="text" readonly value="Transport" class="input-field w-full bg-surface-container-low opacity-60">
+                    <input type="hidden" name="category_id" value="transport">
                 </div>
+            </div>
 
-                <div class="space-y-2">
-                    <label class="input-label">Description</label>
-                    <textarea name="description" rows="4" class="input-field w-full py-4 h-32"
-                        placeholder="Describe the experience...">{{ product.description if product else '' }}</textarea>
-                </div>
+            <div class="space-y-2">
+                <label class="input-label">Description</label>
+                <textarea name="description" rows="4" class="input-field w-full py-4 h-32"
+                    placeholder="Describe the transport unit...">{{ product.description if product else '' }}</textarea>
+            </div>
+
+            <div class="space-y-2">
+                <label class="input-label">Status</label>
+                <select name="is_published" class="input-field w-full">
+                    <option value="true" {{ 'selected' if product and product.is_published else '' }}>Published</option>
+                    <option value="false" {{ 'selected' if not product or not product.is_published else '' }}>Draft</option>
+                </select>
             </div>
         </div>
 
-        {% if vendor.vendor_type == 'TRANSPORT' %}
-        <!-- Transport Detail Section -->
+        <!-- Transport Service Categories -->
+        <div class="card space-y-6">
+            <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
+                <h3 class="text-title-medium text-on-surface font-bold">Transport Service Categories</h3>
+                <span class="material-symbols-outlined text-primary">local_taxi</span>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {% for service in [
+                    ("Airport Transfer", "airport_transfer", "local_airport"),
+                    ("Airport Drop Off", "airport_dropoff", "flight_takeoff"),
+                    ("Drop Off", "drop_off", "hail"),
+                    ("Tour 6 Hours", "tour_6h", "schedule"),
+                    ("Tour 12 Hours", "tour_12h", "pace")
+                ] %}
+                <label class="cursor-pointer block relative group select-none">
+                    <input type="checkbox" name="service_types" value="{{ service[1] }}"
+                        {{ 'checked' if product and product.service_types and service[1] in product.service_types else '' }}
+                        class="hidden peer">
+                    <!-- Card Body -->
+                    <div class="p-4 rounded-2xl border border-outline-variant/30 bg-surface-container-low 
+                                peer-checked:bg-primary/10 peer-checked:border-primary peer-checked:text-primary
+                                hover:bg-surface-container-highest transition-all flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[24px] text-on-surface-variant group-hover:text-primary peer-checked:text-primary transition-colors">{{ service[2] }}</span>
+                        <div class="flex-1 min-w-0">
+                            <span class="block text-body-sm font-semibold truncate">{{ service[0] }}</span>
+                        </div>
+                        <div class="w-5 h-5 rounded-md border-2 border-outline-variant/50 flex items-center justify-center
+                                    peer-checked:bg-primary peer-checked:border-primary transition-all">
+                            <span class="material-symbols-outlined text-[14px] text-on-primary font-bold hidden peer-checked:block">check</span>
+                        </div>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+            <p class="text-[10px] text-on-surface-variant italic">Please select at least one transport service category.</p>
+        </div>
+
+        <!-- Transport Details -->
         <div class="card space-y-6">
             <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
                 <h3 class="text-title-medium text-on-surface font-bold">Transport Unit Details</h3>
@@ -74,74 +131,122 @@
                     <label class="input-label">Unit Type</label>
                     <input type="text" name="unit_type" required
                         value="{{ product.transport.unit_type if product and product.transport else '' }}"
-                        placeholder="e.g. Luxury SUV" class="input-field w-full">
+                        placeholder="e.g. Standard SUV" class="input-field w-full">
                 </div>
+                
                 <div class="space-y-2">
                     <label class="input-label">Service Tier</label>
                     <select name="tier" class="input-field w-full">
                         {% for tier in tiers %}
-                        <option value="{{ tier.id }}" {{ 'selected' if product and product.transport and
-                            product.transport.tier==tier.id else '' }}>{{ tier.label }}</option>
+                        <option value="{{ tier.id }}" 
+                            {{ 'selected' if product and product.transport and product.transport.tier == tier.id else '' }}>
+                            {{ tier.label }}
+                        </option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="space-y-2">
-                    <label class="input-label">Plate Number</label>
-                    <input type="text" name="plate_number" required
-                        value="{{ product.transport.plate_number if product and product.transport else '' }}"
-                        placeholder="DK 1234 ABC" class="input-field w-full">
-                </div>
+
                 <div class="space-y-2">
                     <label class="input-label">Brand</label>
                     <input type="text" name="brand" required
                         value="{{ product.transport.brand if product and product.transport else '' }}"
-                        placeholder="Toyota" class="input-field w-full">
+                        placeholder="e.g. Toyota" class="input-field w-full">
                 </div>
+
                 <div class="space-y-2">
                     <label class="input-label">Model</label>
                     <input type="text" name="model_name" required
                         value="{{ product.transport.model if product and product.transport else '' }}"
-                        placeholder="Alphard" class="input-field w-full">
+                        placeholder="e.g. Avanza" class="input-field w-full">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="input-label">Plate Number</label>
+                    <input type="text" name="plate_number" required
+                        value="{{ product.transport.plate_number if product and product.transport else '' }}"
+                        placeholder="e.g. N 6 EWE" class="input-field w-full">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="input-label">Passengers</label>
+                        <input type="number" min="0" name="passenger_capacity" required
+                            value="{{ product.transport.specifications.passenger_capacity if product and product.transport and product.transport.specifications else '4' }}"
+                            class="input-field w-full">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="input-label">Luggage Bags</label>
+                        <input type="number" min="0" name="luggage_capacity" required
+                            value="{{ product.transport.specifications.luggage_capacity if product and product.transport and product.transport.specifications else '2' }}"
+                            class="input-field w-full">
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <div class="space-y-6 pt-2">
+        <!-- Photos Section -->
+        <div class="card space-y-6">
+            <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
+                <h3 class="text-title-medium text-on-surface font-bold">Photos & Media</h3>
+                <span class="material-symbols-outlined text-primary">image</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Cover Image -->
                 <div class="space-y-2">
-                    <label class="input-label">Exterior Photo {{ '(Optional for edit)' if product else '(Required)'
-                        }}</label>
+                    <label class="input-label">Cover Image {{ '(Optional for edit)' if product else '(Optional)' }}</label>
+                    {% if product and product.cover_url %}
+                    <div class="mb-2 h-20 w-32 rounded-lg overflow-hidden border border-outline-variant">
+                        <img src="/{{ product.cover_url }}" class="w-full h-full object-cover">
+                    </div>
+                    {% endif %}
+                    <input type="file" name="cover_photo" accept="image/*"
+                        class="block w-full text-sm text-on-surface-variant file:mr-4 file:py-2.5 file:px-6 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary">
+                </div>
+
+                <!-- Exterior Photo -->
+                <div class="space-y-2">
+                    <label class="input-label">Exterior Photo {{ '(Optional for edit)' if product else '(Optional)' }}</label>
                     {% if product and product.transport and product.transport.exterior_photo_url %}
                     <div class="mb-2 h-20 w-32 rounded-lg overflow-hidden border border-outline-variant">
                         <img src="/{{ product.transport.exterior_photo_url }}" class="w-full h-full object-cover">
                     </div>
                     {% endif %}
-                    <input type="file" name="exterior_photo" accept="image/*" {{ '' if product else 'required' }}
+                    <input type="file" name="exterior_photo" accept="image/*"
                         class="block w-full text-sm text-on-surface-variant file:mr-4 file:py-2.5 file:px-6 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary">
                 </div>
+
+                <!-- Interior Photo -->
                 <div class="space-y-2">
-                    <label class="input-label">Interior Photo {{ '(Optional for edit)' if product else '(Required)'
-                        }}</label>
+                    <label class="input-label">Interior Photo {{ '(Optional for edit)' if product else '(Optional)' }}</label>
                     {% if product and product.transport and product.transport.interior_photo_url %}
                     <div class="mb-2 h-20 w-32 rounded-lg overflow-hidden border border-outline-variant">
                         <img src="/{{ product.transport.interior_photo_url }}" class="w-full h-full object-cover">
                     </div>
                     {% endif %}
-                    <input type="file" name="interior_photo" accept="image/*" {{ '' if product else 'required' }}
+                    <input type="file" name="interior_photo" accept="image/*"
                         class="block w-full text-sm text-on-surface-variant file:mr-4 file:py-2.5 file:px-6 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary">
                 </div>
             </div>
         </div>
-        {% endif %}
 
         <!-- Amenities Section -->
         <div class="card space-y-6">
-            <h3 class="text-title-medium text-on-surface font-bold border-b border-outline-variant/20 pb-3">Amenities &
-                Facilities</h3>
+            <h3 class="text-title-medium text-on-surface font-bold border-b border-outline-variant/20 pb-3">Amenities & Facilities</h3>
             <div class="flex flex-wrap gap-3">
-                {% for amenity in ["WiFi", "AC", "Mineral Water", "Insurance", "Parking Fee", "Entry Ticket", "Lunch",
-                "Snacks", "First Aid Kit"] %}
+                {% for amenity in [
+                    "AC",
+                    "Parking Fee",
+                    "Mineral Water",
+                    "WiFi",
+                    "Insurance",
+                    "English Speaking Driver",
+                    "Baby Seat",
+                    "First Aid Kit"
+                ] %}
                 <label class="cursor-pointer group">
-                    <input type="checkbox" name="amenities" value="{{ amenity }}" {{ 'checked' if product and amenity in
-                        product.amenities else '' }} class="hidden peer">
+                    <input type="checkbox" name="amenities" value="{{ amenity }}" 
+                        {{ 'checked' if product and amenity in product.amenities else '' }} class="hidden peer">
                     <div class="px-4 py-2 rounded-full border border-outline-variant text-body-sm 
                                 peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary
                                 hover:bg-surface-container transition-all flex items-center gap-2">
@@ -153,79 +258,12 @@
             </div>
         </div>
 
-        <!-- Pricing Section -->
-        <div class="card space-y-6">
-            <h3 class="text-title-medium text-on-surface font-bold border-b border-outline-variant/20 pb-3">Pricing
-                Engine</h3>
-
-            <div class="space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="space-y-2">
-                        <label class="input-label">Base Price</label>
-                        <input type="number" name="base_price" required
-                            value="{{ product.pricing.base_price if product and product.pricing else '' }}"
-                            class="input-field w-full" placeholder="0">
-                    </div>
-                    <div class="space-y-2">
-                        <label class="input-label">Currency</label>
-                        <select name="currency" class="input-field w-full">
-                            <option value="IDR" {{ 'selected' if product and product.pricing and
-                                product.pricing.currency=='IDR' else '' }}>IDR</option>
-                            <option value="USD" {{ 'selected' if product and product.pricing and
-                                product.pricing.currency=='USD' else '' }}>USD</option>
-                        </select>
-                    </div>
-                    <div class="space-y-2">
-                        <label class="input-label">Price per KM</label>
-                        <input type="number" name="price_per_km"
-                            value="{{ product.pricing.price_per_km if product and product.pricing else '' }}"
-                            class="input-field w-full" placeholder="0">
-                    </div>
-                    <div class="space-y-2">
-                        <label class="input-label">Minimal Charge</label>
-                        <input type="number" name="min_charge"
-                            value="{{ product.pricing.min_charge if product and product.pricing else '' }}"
-                            class="input-field w-full" placeholder="0">
-                    </div>
-                </div>
-
-                {% if vendor.vendor_type == 'TRANSPORT' %}
-                <div class="border-t border-outline-variant/20 pt-6">
-                    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-4">Rental Duration Prices (Optional)</p>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div class="space-y-2">
-                            <label class="input-label">6 Hours Price</label>
-                            <input type="number" name="price_6h" 
-                                   value="{{ product.pricing.price_6h if product and product.pricing else '' }}"
-                                   class="input-field w-full" placeholder="0">
-                        </div>
-                        <div class="space-y-2">
-                            <label class="input-label">10 Hours Price</label>
-                            <input type="number" name="price_10h" 
-                                   value="{{ product.pricing.price_10h if product and product.pricing else '' }}"
-                                   class="input-field w-full" placeholder="0">
-                        </div>
-                        <div class="space-y-2">
-                            <label class="input-label">12 Hours Price</label>
-                            <input type="number" name="price_12h" 
-                                   value="{{ product.pricing.price_12h if product and product.pricing else '' }}"
-                                   class="input-field w-full" placeholder="0">
-                        </div>
-                    </div>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-
-
-
         <!-- Submit Section -->
         <div class="pt-8">
             <button type="submit"
                 class="btn-primary w-full !h-16 !text-headline-sm shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-transform">
-                {{ "Update Experience" if product else "Publish Experience" }}
+                {{ "Update Product" if product else "Create Product" }}
             </button>
-            <input type="hidden" name="vendor_slug" value="{{ vendor.slug }}">
         </div>
 
     </form>

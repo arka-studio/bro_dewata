@@ -296,7 +296,17 @@ async def get_vendor_ui(request: Request, slug: str, admin: dict = Depends(requi
 
     tiers_col = get_collection("master_tiers")
     tiers_docs = await tiers_col.find({}).to_list(length=100)
-    tier_map = {t.get("id") or t.get("id_slug"): t for t in tiers_docs}
+    
+    tier_map = {}
+    for t in tiers_docs:
+        t_id = t.get("id")
+        t_slug = t.get("id_slug")
+        t_obj_id = str(t.get("_id"))
+        if t_id:
+            tier_map[str(t_id).lower()] = t
+        if t_slug:
+            tier_map[str(t_slug).lower()] = t
+        tier_map[t_obj_id] = t
 
     for p in products:
         p["_id"] = str(p["_id"])
@@ -304,11 +314,86 @@ async def get_vendor_ui(request: Request, slug: str, admin: dict = Depends(requi
         if cat_id in cat_map:
             p["category"] = cat_map[cat_id]
         
-        # Attach tier if it's a transport product
+        # Get tier document
+        tier_doc = None
         if p.get("transport") and p["transport"].get("tier"):
-            tier_id = p["transport"]["tier"]
-            if tier_id in tier_map:
-                p["tier"] = tier_map[tier_id]
+            tier_id = str(p["transport"]["tier"]).lower()
+            tier_doc = tier_map.get(tier_id)
+            if not tier_doc:
+                tier_doc = tier_map.get(p["transport"]["tier"])
+            
+            if tier_doc:
+                p["tier"] = tier_doc
+        
+        starting_price = None
+        currency = "IDR"
+        pricing_source = None
+        tier_label = None
+        
+        if tier_doc:
+            tier_label = tier_doc.get("label")
+            pricing = tier_doc.get("pricing") or {}
+            currency = pricing.get("currency", "IDR")
+            
+            candidates = []
+            service_types = p.get("service_types") or []
+            
+            # 1. Distance candidates: airport_transfer, airport_dropoff, drop_off
+            distance = pricing.get("distance") or {}
+            if any(st in service_types for st in ["airport_transfer", "airport_dropoff", "drop_off"]):
+                min_charge = distance.get("min_charge")
+                try:
+                    min_charge_val = float(min_charge)
+                    if min_charge_val > 0:
+                        candidates.append(min_charge_val)
+                except (ValueError, TypeError):
+                    pass
+            
+            # 2. Hourly candidates: tour_6h
+            hourly = pricing.get("hourly") or {}
+            if "tour_6h" in service_types:
+                price_6h = hourly.get("price_6h")
+                try:
+                    price_6h_val = float(price_6h)
+                    if price_6h_val > 0:
+                        candidates.append(price_6h_val)
+                except (ValueError, TypeError):
+                    pass
+            
+            # 3. Hourly candidates: tour_12h
+            if "tour_12h" in service_types:
+                price_12h = hourly.get("price_12h")
+                try:
+                    price_12h_val = float(price_12h)
+                    if price_12h_val > 0:
+                        candidates.append(price_12h_val)
+                except (ValueError, TypeError):
+                    pass
+            
+            if candidates:
+                starting_price = min(candidates)
+                pricing_source = "tier"
+        
+        # 8. Jangan pakai product pricing sebagai sumber utama
+        # Fallback to product.pricing if no tier price could be computed
+        if starting_price is None:
+            legacy_pricing = p.get("pricing") or {}
+            legacy_val = legacy_pricing.get("min_charge") or legacy_pricing.get("base_price")
+            if legacy_val:
+                try:
+                    legacy_price_val = float(legacy_val)
+                    if legacy_price_val > 0:
+                        starting_price = legacy_price_val
+                        currency = legacy_pricing.get("currency", "IDR")
+                        pricing_source = "legacy"
+                        # TODO: remove legacy product.pricing fallback after tier pricing migration is complete.
+                except (ValueError, TypeError):
+                    pass
+        
+        p["starting_price"] = starting_price
+        p["currency"] = currency
+        p["pricing_source"] = pricing_source
+        p["tier_label"] = tier_label
 
     return templates.TemplateResponse(
         "admin/vendor_detail.html",

@@ -234,7 +234,7 @@
         <div class="card-footer">
           <div>
             <p class="price-label">{{ price_label }}</p>
-            {% if item.price %}<p class="price">{{ item.currency or 'IDR' }} {{ "{:,.0f}".format(item.price) }}</p>{% else %}<p class="price">Explore</p>{% endif %}
+            {% if item.price %}<p class="price">{{ item.price | format_currency(item.currency or 'IDR') }}</p>{% else %}<p class="price">Explore</p>{% endif %}
           </div>
           <span class="view">View <span class="material-symbols-outlined">arrow_forward</span></span>
         </div>
@@ -242,14 +242,25 @@
     </a>
     {%- endmacro %}
 
-    {% if experiences %}
     <section class="section">
       <div class="container">
-        <div class="section-head"><div><p class="eyebrow">Popular Transportation</p><h2 class="section-title">Hand-picked things to do in Bali.</h2></div></div>
-        <div class="grid grid-3">{% for item in experiences[:6] %}{{ card(item) }}{% endfor %}</div>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Popular Transportation</p>
+            <h2 class="section-title">Our Transport Tiers</h2>
+          </div>
+        </div>
+        {% if experiences %}
+        <div class="grid grid-3">
+          {% for item in experiences %}{{ card(item) }}{% endfor %}
+        </div>
+        {% else %}
+        <div class="card border-dashed border-2 text-center py-10 opacity-60" style="background: var(--card); border: 2px dashed var(--border); border-radius: 16px; padding: 40px; text-align: center;">
+          <p class="card-copy" style="font-size: 16px;">No transport tiers available yet.</p>
+        </div>
+        {% endif %}
       </div>
     </section>
-    {% endif %}
 
     {% if destinations %}
     <section id="destinations" class="section white">

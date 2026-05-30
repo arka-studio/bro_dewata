@@ -129,9 +129,19 @@ async def add_experience_page(
     tiers_col = get_collection("master_tiers")
     vendors_col = get_collection("vendors")
     
+    # Programmatically ensure 'transport' category is available
+    transport_cat = await categories_col.find_one({"id": "transport"})
+    if not transport_cat:
+        await categories_col.insert_one({
+            "id": "transport",
+            "label": "Transport",
+            "description": "Standard & premium private transport services.",
+            "is_active": True
+        })
+        
     categories = await categories_col.find().to_list(length=100)
     regions = await regions_col.find().to_list(length=100)
-    tiers = await tiers_col.find().to_list(length=100)
+    tiers = await tiers_col.find({"is_active": {"$ne": False}}).to_list(length=100)
     
     # Determine which vendor context to use
     active_vendor = None
@@ -172,6 +182,7 @@ async def add_experience_page(
 async def edit_experience_page(
     request: Request, 
     product_slug: str,
+    success: Optional[str] = None,
     user: dict = Depends(require_user)
 ):
     """Render the page to edit an existing experience."""
@@ -188,9 +199,19 @@ async def edit_experience_page(
     tiers_col = get_collection("master_tiers")
     vendors_col = get_collection("vendors")
     
+    # Programmatically ensure 'transport' category is available
+    transport_cat = await categories_col.find_one({"id": "transport"})
+    if not transport_cat:
+        await categories_col.insert_one({
+            "id": "transport",
+            "label": "Transport",
+            "description": "Standard & premium private transport services.",
+            "is_active": True
+        })
+        
     categories = await categories_col.find().to_list(length=100)
     regions = await regions_col.find().to_list(length=100)
-    tiers = await tiers_col.find().to_list(length=100)
+    tiers = await tiers_col.find({"is_active": {"$ne": False}}).to_list(length=100)
     
     vendor_doc = await vendors_col.find_one({"slug": vendor_slug})
     if vendor_doc:
@@ -206,6 +227,7 @@ async def edit_experience_page(
             "regions": regions,
             "tiers": tiers,
             "product": product,
+            "success": success,
             "title": f"Edit {product['name']} — Bro Dewata"
         }
     )

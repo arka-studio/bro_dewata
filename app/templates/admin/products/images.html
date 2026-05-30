@@ -15,21 +15,23 @@
 
   <section class="card space-y-5">
     {% if source == "products" %}
-    <div class="grid md:grid-cols-3 gap-5">
+    <div class="grid md:grid-cols-3" style="gap: 24px;">
       {% set exterior = item.transport.exterior_photo_url if item.transport else '' %}
       {% set interior = item.transport.interior_photo_url if item.transport else '' %}
       {% for photo in [("cover_url", "Cover URL", item.cover_url or ""), ("transport.exterior_photo_url", "Exterior Photo URL", exterior), ("transport.interior_photo_url", "Interior Photo URL", interior)] %}
-      <div class="space-y-3">
-        <label class="input-label">{{ photo[1] }}</label>
-        <div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container-highest" style="aspect-ratio: 4 / 3;">
-          <div class="absolute inset-0 flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant/20 text-[40px]">image</span></div>
-          <img data-preview="{{ photo[0] }}" src="{{ photo[2] if photo[2].startswith('http') or photo[2].startswith('/') else '/' + photo[2] }}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.style.display='none';">
+      <div class="card-tonal !p-5 border border-outline-variant/30 flex flex-col justify-between h-full space-y-4">
+        <div class="space-y-3">
+          <label class="input-label !ml-0 font-bold text-on-surface">{{ photo[1] }}</label>
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-highest" style="aspect-ratio: 4 / 3;">
+            <div class="absolute inset-0 flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant/20 text-[40px]">image</span></div>
+            <img data-preview="{{ photo[0] }}" src="{{ photo[2] if photo[2].startswith('http') or photo[2].startswith('/') else '/' + photo[2] }}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.style.display='none';">
+          </div>
+          <input name="{{ photo[0] }}" value="{{ photo[2] }}" class="input-field w-full text-body-sm !h-11 !px-4">
         </div>
-        <input name="{{ photo[0] }}" value="{{ photo[2] }}" class="input-field w-full">
-        <div class="flex gap-2">
-          <button type="button" data-clear="{{ photo[0] }}" class="btn-secondary !h-10 !px-3">Remove</button>
+        <div class="flex gap-2 pt-2">
+          <button type="button" data-clear="{{ photo[0] }}" class="btn-secondary !h-10 !px-4 !text-[11px] flex-1">Remove</button>
           {% if photo[0] != "cover_url" %}
-          <button type="button" data-set-cover="{{ photo[0] }}" class="btn-secondary !h-10 !px-3">Set Cover</button>
+          <button type="button" data-set-cover="{{ photo[0] }}" class="btn-secondary !h-10 !px-4 !text-[11px] flex-1">Set Cover</button>
           {% endif %}
         </div>
       </div>

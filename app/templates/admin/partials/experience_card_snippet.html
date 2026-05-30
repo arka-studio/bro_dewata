@@ -16,7 +16,7 @@
       <span class="text-label-xs text-on-surface-variant opacity-70">Activity</span>
       <span class="hidden sm:inline w-1 h-1 rounded-full bg-outline-variant"></span>
       <span class="text-label-xs font-bold text-primary">
-        Mulai Dari Rp {{ "{:,.0f}".format(experience.activity_details.price_adult) }}
+        Mulai Dari {{ experience.activity_details.price_adult | format_rupiah }}
       </span>
     </div>
   </div>

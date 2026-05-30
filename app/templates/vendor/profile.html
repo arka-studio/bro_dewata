@@ -133,10 +133,10 @@
         <!-- Experiences Stub -->
         <section class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h3 class="text-label-sm text-on-surface-variant uppercase tracking-widest">Your Listed Experiences</h3>
-            <a href="/admin/vendor/experiences/add" class="btn-primary !h-10 !px-5 !text-[11px] w-full sm:w-auto !justify-center">
+            <h3 class="text-label-sm text-on-surface-variant uppercase tracking-widest">Your Listed Products</h3>
+            <a href="/admin/vendor/experiences/add?vendor_slug={{ vendor.slug }}" class="btn-primary !h-10 !px-5 !text-[11px] w-full sm:w-auto !justify-center">
               <span class="material-symbols-outlined text-[16px]">add</span>
-              Add Experience
+              Add Product
             </a>
           </div>
   </div>
@@ -146,8 +146,8 @@
           <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-4">
             <span class="material-symbols-outlined text-[32px] text-on-surface-variant/30">travel_explore</span>
           </div>
-          <p class="text-on-surface-variant mb-6">You haven't listed any experiences yet.</p>
-          <a href="/admin/vendor/experiences/add" class="btn-secondary">Start listing</a>
+          <p class="text-on-surface-variant mb-6">You haven't listed any products yet.</p>
+          <a href="/admin/vendor/experiences/add?vendor_slug={{ vendor.slug }}" class="btn-secondary">Start listing</a>
         </div>
       </section>
 

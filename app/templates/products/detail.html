@@ -111,8 +111,7 @@
                     <div>
                         <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Mulai Dari</p>
                         <div class="flex items-baseline gap-2">
-                            <span class="text-headline-sm text-on-surface-variant font-medium">{{ product.pricing.currency }}</span>
-                            <span class="text-display-sm font-black text-primary">{{ "{:,.0f}".format(product.pricing.min_charge or product.pricing.base_price) }}</span>
+                            <span class="text-display-sm font-black text-primary">{{ (product.pricing.min_charge or product.pricing.base_price) | format_currency(product.pricing.currency) }}</span>
                         </div>
                     </div>
 
@@ -123,14 +122,14 @@
                                 <span class="material-symbols-outlined text-[18px] text-primary">add_road</span>
                                 <span class="text-label-md text-on-surface-variant">Extra Distance</span>
                             </div>
-                            <span class="text-body-sm font-bold text-on-surface">{{ product.pricing.currency }} {{ "{:,.0f}".format(product.pricing.price_per_km) }}/KM</span>
+                            <span class="text-body-sm font-bold text-on-surface">{{ product.pricing.price_per_km | format_currency(product.pricing.currency) }}/KM</span>
                         </div>
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <span class="material-symbols-outlined text-[18px] text-primary">payments</span>
                                 <span class="text-label-md text-on-surface-variant">Min. Charge</span>
                             </div>
-                            <span class="text-body-sm font-bold text-on-surface">{{ product.pricing.currency }} {{ "{:,.0f}".format(product.pricing.min_charge) }}</span>
+                            <span class="text-body-sm font-bold text-on-surface">{{ product.pricing.min_charge | format_currency(product.pricing.currency) }}</span>
                         </div>
                     </div>
 

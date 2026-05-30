@@ -121,7 +121,7 @@
         <div class="flex items-end justify-between gap-3 border-t border-outline-variant/10 pt-3">
           <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">{{ product.category_id|replace('-', ' ')|title }}</p>
           {% if product.price %}
-          <p class="text-title-medium font-black text-primary whitespace-nowrap">{{ product.currency }} {{ "{:,.0f}".format(product.price) }}</p>
+          <p class="text-title-medium font-black text-primary whitespace-nowrap">{{ product.price | format_currency(product.currency) }}</p>
           {% endif %}
         </div>
       </div>

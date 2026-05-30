@@ -6,7 +6,7 @@
   <!-- Modal Content -->
   <div class="relative w-full max-w-lg bg-surface rounded-3xl shadow-2xl border border-outline-variant/30 overflow-hidden animate-fade-in animate-zoom-in">
     
-    <div class="p-8 space-y-6">
+    <div class="p-8 space-y-6 max-h-[90vh] overflow-y-auto no-scrollbar">
       <div class="flex items-center justify-between">
         <h2 class="text-headline-md font-bold text-on-surface tracking-tight">
             {{ "Edit Service Tier" if tier else "Add New Service Tier" }}
@@ -21,41 +21,122 @@
             hx-encoding="multipart/form-data"
             hx-swap="none" 
             hx-on::after-request="if(event.detail.successful) { document.getElementById('tier-modal').remove(); window.location.reload(); }"
-            class="space-y-5">
+            class="space-y-6">
         
-        <div class="space-y-2">
-          <label for="id" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Tier ID (Slug)</label>
-          <input type="text" id="id" name="id" required 
-                 value="{{ tier.id if tier else '' }}"
-                 {{ 'readonly bg-surface-container-low opacity-60' if tier else '' }}
-                 placeholder="e.g. standard"
-                 class="input-field w-full">
-          {% if not tier %}
-          <p class="text-[10px] text-on-surface-variant px-1 italic">Lowercase, no spaces. e.g. "luxury-plus"</p>
-          {% endif %}
+        <!-- Section: Basic Info -->
+        <div class="space-y-4">
+          <p class="text-label-sm text-primary uppercase tracking-[0.2em] font-bold pb-2 border-b border-outline-variant/10">Basic Info</p>
+
+          <div class="space-y-2">
+            <label for="id" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Tier ID (Slug)</label>
+            <input type="text" id="id" name="id" required 
+                   value="{{ tier.id if tier else '' }}"
+                   {{ 'readonly bg-surface-container-low opacity-60' if tier else '' }}
+                   placeholder="e.g. standard"
+                   class="input-field w-full">
+            {% if not tier %}
+            <p class="text-[10px] text-on-surface-variant px-1 italic">Lowercase, no spaces. e.g. "luxury-plus"</p>
+            {% endif %}
+          </div>
+
+          <div class="space-y-2">
+            <label for="label" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Display Label</label>
+            <input type="text" id="label" name="label" required 
+                   value="{{ tier.label if tier else '' }}"
+                   placeholder="e.g. Standard"
+                   class="input-field w-full">
+          </div>
+
+          <div class="space-y-2">
+            <label for="description" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Description (Example Units)</label>
+            <textarea id="description" name="description" placeholder="e.g. Avanza, Xenia, Ertiga"
+                      class="input-field w-full min-h-[100px] py-3">{{ tier.description if tier else '' }}</textarea>
+          </div>
+
+          <div class="space-y-2">
+            <label for="cover" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Unit Default Image (Optional)</label>
+            <input type="file" id="cover" name="cover" accept="image/*"
+                   class="input-field w-full py-2">
+            {% if tier and tier.cover_url %}
+            <p class="text-[10px] text-primary px-1">Current: {{ tier.cover_url.split('/')[-1] }}</p>
+            {% endif %}
+          </div>
+
+          <div class="space-y-2">
+            <label for="is_active" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Status</label>
+            <select id="is_active" name="is_active" class="input-field w-full">
+              <option value="true" {{ 'selected' if not tier or tier.is_active else '' }}>Active</option>
+              <option value="false" {{ 'selected' if tier and not tier.is_active else '' }}>Inactive</option>
+            </select>
+          </div>
         </div>
 
-        <div class="space-y-2">
-          <label for="label" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Display Label</label>
-          <input type="text" id="label" name="label" required 
-                 value="{{ tier.label if tier else '' }}"
-                 placeholder="e.g. Standard"
-                 class="input-field w-full">
+        <!-- Section: Distance Pricing -->
+        <div class="border border-outline-variant/30 rounded-2xl p-5 space-y-4 bg-surface-container-low/20">
+          <p class="text-label-sm text-primary uppercase tracking-[0.2em] font-bold pb-2 border-b border-outline-variant/10">Distance Pricing</p>
+          
+          <div class="space-y-4">
+            <div class="space-y-2">
+              <label for="currency" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Currency</label>
+              <select id="currency" name="currency" class="input-field w-full">
+                <option value="IDR" {{ 'selected' if not tier or (tier.pricing and tier.pricing.currency == 'IDR') else '' }}>IDR</option>
+                <option value="USD" {{ 'selected' if tier and (tier.pricing and tier.pricing.currency == 'USD') else '' }}>USD</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label for="base_price" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Base Price</label>
+                <input type="number" step="any" min="0" id="base_price" name="base_price" required
+                       value="{{ tier.pricing.distance.base_price if tier and tier.pricing and tier.pricing.distance else '0' }}"
+                       class="input-field w-full">
+              </div>
+
+              <div class="space-y-2">
+                <label for="price_per_km" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Price per KM</label>
+                <input type="number" step="any" min="0" id="price_per_km" name="price_per_km" required
+                       value="{{ tier.pricing.distance.price_per_km if tier and tier.pricing and tier.pricing.distance else '0' }}"
+                       class="input-field w-full">
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label for="min_charge" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Minimum Charge</label>
+              <input type="number" step="any" min="0" id="min_charge" name="min_charge" required
+                     value="{{ tier.pricing.distance.min_charge if tier and tier.pricing and tier.pricing.distance else '0' }}"
+                     class="input-field w-full">
+            </div>
+          </div>
         </div>
 
-        <div class="space-y-2">
-          <label for="description" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Description (Example Units)</label>
-          <textarea id="description" name="description" placeholder="e.g. Avanza, Xenia, Ertiga"
-                    class="input-field w-full min-h-[100px] py-3">{{ tier.description if tier else '' }}</textarea>
-        </div>
+        <!-- Section: Hourly / Tour Pricing -->
+        <div class="border border-outline-variant/30 rounded-2xl p-5 space-y-4 bg-surface-container-low/20">
+          <p class="text-label-sm text-primary uppercase tracking-[0.2em] font-bold pb-2 border-b border-outline-variant/10">Hourly / Tour Pricing</p>
+          
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label for="price_6h" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">6 Hours Price</label>
+                <input type="number" step="any" min="0" id="price_6h" name="price_6h" required
+                       value="{{ tier.pricing.hourly.price_6h if tier and tier.pricing and tier.pricing.hourly else '0' }}"
+                       class="input-field w-full">
+              </div>
 
-        <div class="space-y-2">
-          <label for="cover" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Unit Default Image (Optional)</label>
-          <input type="file" id="cover" name="cover" accept="image/*"
-                 class="input-field w-full py-2">
-          {% if tier and tier.cover_url %}
-          <p class="text-[10px] text-primary px-1">Current: {{ tier.cover_url.split('/')[-1] }}</p>
-          {% endif %}
+              <div class="space-y-2">
+                <label for="price_12h" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">12 Hours Price</label>
+                <input type="number" step="any" min="0" id="price_12h" name="price_12h" required
+                       value="{{ tier.pricing.hourly.price_12h if tier and tier.pricing and tier.pricing.hourly else '0' }}"
+                       class="input-field w-full">
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label for="overtime_per_hour" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Overtime per Hour</label>
+              <input type="number" step="any" min="0" id="overtime_per_hour" name="overtime_per_hour" required
+                     value="{{ tier.pricing.hourly.overtime_per_hour if tier and tier.pricing and tier.pricing.hourly else '0' }}"
+                     class="input-field w-full">
+            </div>
+          </div>
         </div>
 
         <div class="pt-4 flex gap-3">

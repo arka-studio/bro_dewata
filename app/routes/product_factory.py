@@ -14,7 +14,7 @@ import logging
 import re
 
 from app.core.database import get_collection
-from app.models.product import ProductModel, PricingRule, TransportDetail, ActivityDetail
+from app.models.product import ProductModel, PricingRule, TransportDetail, ActivityDetail, TransportSpecifications
 from app.core.image_engine import process_product_image
 
 router = APIRouter()
@@ -283,127 +283,147 @@ async def list_products(
 @router.post("/", status_code=status.HTTP_201_CREATED, summary="Create a tour package")
 async def create_product(
     name:        Optional[str] = Form(None),
-    slug:        str           = Form(...),
+    slug:        Optional[str] = Form(None),
     vendor_slug: str           = Form(...),
     category_id: str           = Form(...),
     description: Optional[str] = Form(None),
-    add_ons:     Optional[str] = Form(None),   # comma-separated
-    base_price:  Optional[float] = Form(None),
-    currency:    str           = Form("IDR"),
-    discount_pct: float        = Form(0.0),
-    price_per_km: Optional[float] = Form(None),
-    min_charge:  Optional[float] = Form(None),
-    amenities:   Optional[str] = Form(None),   # comma-separated
-    price_6h:    Optional[float] = Form(None),
-    price_10h:   Optional[float] = Form(None),
-    price_12h:   Optional[float] = Form(None),
+    is_published: str          = Form("false"),
+    service_types: List[str]   = Form([]),
+    amenities:   List[str]     = Form([]),
     # Transport fields
-    unit_type:   Optional[str] = Form(None),
-    tier:        str           = Form("STANDARD"),
-    brand:       Optional[str] = Form(None),
-    model_name:  Optional[str] = Form(None),
-    plate_number:Optional[str] = Form(None),
+    unit_type:   str           = Form(...),
+    tier:        str           = Form(...),
+    brand:       str           = Form(...),
+    model_name:  str           = Form(...),
+    plate_number:str           = Form(...),
+    passenger_capacity: str    = Form("0"),
+    luggage_capacity: str      = Form("0"),
+    cover_photo: Optional[UploadFile] = File(None),
     exterior_photo: Optional[UploadFile] = File(None),
     interior_photo: Optional[UploadFile] = File(None),
-    # Activity fields
-    lat:         Optional[float] = Form(None),
-    lng:         Optional[float] = Form(None),
-    time_slots:  Optional[str] = Form(None),   # comma-separated
 ):
-    slug = slug.lower().strip()
+    def slugify(text: str) -> str:
+        text = text.lower().strip()
+        text = re.sub(r"[^a-z0-9]+", "-", text)
+        text = re.sub(r"-+", "-", text)
+        return text.strip("-")
+
+    # Dynamic auto-slug generation if empty
+    if not slug or not slug.strip():
+        slug = slugify(f"{brand} {model_name} {plate_number}")
+    else:
+        slug = slugify(slug)
+
+    # Validations
+    if not name or not name.strip():
+        raise HTTPException(status_code=400, detail="Product Name is required.")
+    if not vendor_slug or not vendor_slug.strip():
+        raise HTTPException(status_code=400, detail="Vendor is required.")
+    if not category_id or not category_id.strip():
+        raise HTTPException(status_code=400, detail="Category is required.")
+    if not service_types:
+        raise HTTPException(status_code=400, detail="Please select at least one transport service category.")
+    if not unit_type or not unit_type.strip():
+        raise HTTPException(status_code=400, detail="Unit Type is required.")
+    if not tier or not tier.strip():
+        raise HTTPException(status_code=400, detail="Service Tier is required.")
+    if not brand or not brand.strip():
+        raise HTTPException(status_code=400, detail="Brand is required.")
+    if not model_name or not model_name.strip():
+        raise HTTPException(status_code=400, detail="Model is required.")
+    if not plate_number or not plate_number.strip():
+        raise HTTPException(status_code=400, detail="Plate Number is required.")
+
+    try:
+        pass_cap = int(passenger_capacity)
+        if pass_cap < 0:
+            raise ValueError()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Passenger capacity must be a non-negative number.")
+
+    try:
+        lug_cap = int(luggage_capacity)
+        if lug_cap < 0:
+            raise ValueError()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Luggage capacity must be a non-negative number.")
+
     col = get_collection("products")
 
     # Duplicate slug guard
     if await col.find_one({"slug": slug}):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"A product with slug '{slug}' already exists.",
+            detail="Slug already exists. Please use another slug.",
         )
 
-    pricing = None
-    if base_price is not None:
-        pricing = PricingRule(
-            currency=currency,
-            base_price=base_price,
-            discount_pct=discount_pct,
-            price_per_km=price_per_km,
-            min_charge=min_charge,
-            price_6h=price_6h,
-            price_10h=price_10h,
-            price_12h=price_12h,
-        )
-
-    # Fetch vendor to check type if name is missing
-    vendors_col = get_collection("vendors")
-    vendor = await vendors_col.find_one({"slug": vendor_slug})
+    ext_url = ""
+    int_url = ""
     
-    # Auto-generate name for Transport vendors if not provided
-    if not name and vendor and vendor.get("vendor_type") == "TRANSPORT":
-        name = f"{brand} {model_name}" if brand and model_name else "Transport Unit"
+    if exterior_photo and exterior_photo.filename:
+        ext_url = await process_product_image(exterior_photo, unit_type, brand, model_name, plate_number)
+    
+    if interior_photo and interior_photo.filename:
+        int_url = await process_product_image(interior_photo, unit_type, brand, model_name, plate_number)
 
-    if not name:
-        raise HTTPException(status_code=400, detail="Product name is required.")
+    cover_url = ""
+    if cover_photo and cover_photo.filename:
+        cover_url = await process_product_image(cover_photo, unit_type, brand, model_name, plate_number)
 
-    transport = None
-    cover_url = None
-    if unit_type and brand and model_name and plate_number:
-        ext_url = ""
-        int_url = ""
-        
-        if exterior_photo and exterior_photo.filename:
-            ext_url = await process_product_image(exterior_photo, unit_type, brand, model_name, plate_number)
-            # We don't automatically set cover_url = ext_url here anymore
-            # because the user wants the tier cover regardless.
-        
-        if interior_photo and interior_photo.filename:
-            int_url = await process_product_image(interior_photo, unit_type, brand, model_name, plate_number)
+    # Fallback to exterior photo if cover image is empty
+    if not cover_url and ext_url:
+        cover_url = ext_url
 
-        # Always try to get from tier for transport products
-        if tier:
-            tiers_col = get_collection("master_tiers")
-            tier_doc = await tiers_col.find_one({"id": tier.lower()})
-            if not tier_doc:
-                tier_doc = await tiers_col.find_one({"id_slug": tier.lower()})
-            if tier_doc:
-                cover_url = tier_doc.get("cover_url")
+    # Fallback to default tier cover if both are empty
+    if not cover_url and tier:
+        tiers_col = get_collection("master_tiers")
+        tier_doc = await tiers_col.find_one({"id": tier.lower()})
+        if not tier_doc:
+            tier_doc = await tiers_col.find_one({"id_slug": tier.lower()})
+        if tier_doc:
+            cover_url = tier_doc.get("cover_url")
 
-        transport = TransportDetail(
-            unit_type=unit_type,
-            tier=tier,
-            brand=brand,
-            model=model_name,
-            plate_number=plate_number,
-            exterior_photo_url=ext_url,
-            interior_photo_url=int_url
+    transport = TransportDetail(
+        unit_type=unit_type,
+        tier=tier,
+        brand=brand,
+        model=model_name,
+        plate_number=plate_number,
+        exterior_photo_url=ext_url,
+        interior_photo_url=int_url,
+        specifications=TransportSpecifications(
+            passenger_capacity=pass_cap,
+            luggage_capacity=lug_cap
         )
+    )
 
-    activity = None
-    if lat is not None and lng is not None:
-        activity = ActivityDetail(
-            coordinates=[lng, lat],
-            time_slots=[s.strip() for s in time_slots.split(",")] if time_slots else [],
-            pickup_extra_charge=0.0
-        )
+    is_published_bool = is_published.lower() == "true"
 
     product = ProductModel(
         name=name,
         slug=slug,
         vendor_slug=vendor_slug,
         category_id=category_id,
+        service_types=service_types,
         description=description,
         cover_url=cover_url,
-        amenities=[a.strip() for a in amenities.split(",")] if amenities else [],
+        amenities=amenities,
         transport=transport,
-        activity=activity,
-        add_ons=[a.strip() for a in add_ons.split(",")] if add_ons else [],
-        pricing=pricing,
+        activity=None,
+        add_ons=[],
+        pricing=None,
+        is_published=is_published_bool,
+        rating=0.0
     )
 
     result = await col.insert_one(
         product.model_dump(by_alias=True, exclude={"id"})
     )
     from fastapi.responses import RedirectResponse
-    return RedirectResponse(url=f"/admin/vendors/{vendor_slug}", status_code=303)
+    return RedirectResponse(
+        url=f"/admin/vendor/experiences/{slug}/edit?success=Product+created+successfully.",
+        status_code=303
+    )
 
 
 @router.get("/{slug}", response_class=HTMLResponse, summary="Get product details")
@@ -479,7 +499,7 @@ async def update_product(
     name:         Optional[str] = Form(None),
     description:  str           = Form(...),
     category_id:  str           = Form(...),
-    base_price:   float         = Form(...),
+    base_price:   Optional[float] = Form(None),
     currency:     str           = Form("IDR"),
     discount_pct: float         = Form(0.0),
     price_per_km: Optional[float] = Form(None),
@@ -494,6 +514,11 @@ async def update_product(
     plate_number: Optional[str] = Form(None),
     brand:        Optional[str] = Form(None),
     model_name:   Optional[str] = Form(None),
+    passenger_capacity: str     = Form("0"),
+    luggage_capacity: str       = Form("0"),
+    service_types: List[str]    = Form([]),
+    is_published: str           = Form("false"),
+    cover_photo:  Optional[UploadFile] = File(None),
     exterior_photo: Optional[UploadFile] = File(None),
     interior_photo: Optional[UploadFile] = File(None),
     # Vendor context
@@ -504,23 +529,31 @@ async def update_product(
     if not existing:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    # Update pricing
-    pricing = PricingRule(
-        currency=currency,
-        base_price=base_price,
-        discount_pct=discount_pct,
-        price_per_km=price_per_km,
-        min_charge=min_charge,
-        price_6h=price_6h,
-        price_10h=price_10h,
-        price_12h=price_12h
-    )
+    if not service_types:
+        raise HTTPException(status_code=400, detail="Please select at least one transport service category.")
+
+    is_published_bool = is_published.lower() == "true"
+
+    try:
+        pass_cap = int(passenger_capacity)
+        if pass_cap < 0:
+            pass_cap = 0
+    except ValueError:
+        pass_cap = 0
+
+    try:
+        lug_cap = int(luggage_capacity)
+        if lug_cap < 0:
+            lug_cap = 0
+    except ValueError:
+        lug_cap = 0
 
     update_data = {
         "description": description,
         "category_id": category_id,
-        "pricing": pricing.model_dump(),
         "amenities": amenities,
+        "service_types": service_types,
+        "is_published": is_published_bool,
     }
 
     if name:
@@ -536,17 +569,25 @@ async def update_product(
             "tier": tier,
             "plate_number": plate_number,
             "brand": brand,
-            "model": model_name
+            "model": model_name,
+            "specifications": {
+                "passenger_capacity": pass_cap,
+                "luggage_capacity": lug_cap
+            }
         })
         
         if exterior_photo and exterior_photo.filename:
             path = await process_product_image(exterior_photo, unit_type, brand, model_name, plate_number)
             transport_data["exterior_photo_url"] = path
-            # Note: We are NOT setting update_data["cover_url"] here 
-            # because the user wants to prioritize the tier cover.
         if interior_photo and interior_photo.filename:
             path = await process_product_image(interior_photo, unit_type, brand, model_name, plate_number)
             transport_data["interior_photo_url"] = path
+
+        if cover_photo and cover_photo.filename:
+            path = await process_product_image(cover_photo, unit_type, brand, model_name, plate_number)
+            update_data["cover_url"] = path
+        elif not existing.get("cover_url") and transport_data.get("exterior_photo_url"):
+            update_data["cover_url"] = transport_data["exterior_photo_url"]
             
         # Always try to get/refresh from tier fallback for transport products
         if tier:
@@ -554,15 +595,16 @@ async def update_product(
             tier_doc = await tiers_col.find_one({"id": tier.lower()})
             if not tier_doc:
                 tier_doc = await tiers_col.find_one({"id_slug": tier.lower()})
-            if tier_doc and tier_doc.get("cover_url"):
-                update_data["cover_url"] = tier_doc["cover_url"]
+            if tier_doc and tier_doc.get("cover_url") and not cover_photo:
+                if not update_data.get("cover_url") and not existing.get("cover_url"):
+                    update_data["cover_url"] = tier_doc["cover_url"]
 
         update_data["transport"] = transport_data
 
     await products_col.update_one({"slug": slug}, {"$set": update_data})
     
     from fastapi.responses import RedirectResponse
-    return RedirectResponse(url=f"/admin/vendors/{vendor_slug}", status_code=303)
+    return RedirectResponse(url=f"/admin/vendor/experiences/{slug}/edit?success=Product+updated+successfully.", status_code=303)
 
 
 @router.delete("/{slug}", summary="Delete an experience")

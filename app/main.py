@@ -167,22 +167,60 @@ async def index(request: Request):
     packages_col = get_collection("packages")
     categories_col = get_collection("master_categories")
 
-    products = await products_col.find(
-        {"is_popular": True, "is_published": {"$ne": False}}
-    ).sort("updated_at", -1).to_list(length=6)
+    # Fetch active tiers from master_tiers for transport section
+    tiers_col = get_collection("master_tiers")
+    active_tiers = await tiers_col.find({"is_active": {"$ne": False}}).to_list(length=100)
+    
+    # Sort tiers
+    def tier_sort_key(tier):
+        if "sort_order" in tier and tier["sort_order"] is not None:
+            return (0, tier["sort_order"])
+        manual_order = ["standard", "premium", "luxury", "minibus"]
+        t_id = str(tier.get("id") or tier.get("id_slug") or tier.get("_id")).lower()
+        if t_id in manual_order:
+            return (1, manual_order.index(t_id))
+        return (2, t_id)
+        
+    active_tiers.sort(key=tier_sort_key)
+    
     popular_products = []
-    for product in products:
-        pricing = product.get("pricing") or {}
+    for tier in active_tiers:
+        pricing = tier.get("pricing") or {}
+        distance = pricing.get("distance") or {}
+        hourly = pricing.get("hourly") or {}
+        
+        # Calculate starting price
+        starting_price = None
+        min_charge = distance.get("min_charge")
+        try:
+            if min_charge and float(min_charge) > 0:
+                starting_price = float(min_charge)
+        except (ValueError, TypeError):
+            pass
+            
+        if starting_price is None:
+            candidates = []
+            for p_val in [distance.get("base_price"), hourly.get("price_6h"), hourly.get("price_12h")]:
+                try:
+                    if p_val and float(p_val) > 0:
+                        candidates.append(float(p_val))
+                except (ValueError, TypeError):
+                    pass
+            if candidates:
+                starting_price = min(candidates)
+                
+        currency = pricing.get("currency", "IDR")
+        tier_id = str(tier.get("id") or tier.get("id_slug") or tier.get("_id")).lower()
+        
         popular_products.append({
-            "name": product.get("name") or "Untitled Experience",
-            "slug": product.get("slug"),
-            "category_id": product.get("category_id") or "experience",
-            "image": _home_image_url(
-                product.get("cover_url")
-                or ((product.get("transport") or {}).get("exterior_photo_url"))
-            ),
-            "currency": pricing.get("currency", "IDR"),
-            "price": pricing.get("min_charge") or pricing.get("base_price"),
+            "name": tier.get("label") or tier_id.title(),
+            "slug": tier_id,
+            "category_id": "transport",
+            "description": tier.get("description") or "Private transport unit for Bali trips.",
+            "image": _home_image_url(tier.get("cover_url")),
+            "currency": currency,
+            "price": starting_price,
+            "href": f"/products/?category_id=all&tier={tier_id}"
         })
 
     categories = await categories_col.find(
@@ -197,18 +235,6 @@ async def index(request: Request):
         for category in categories
     ]
     product_query = {"is_published": {"$ne": False}}
-    if not popular_products:
-        fallback_products = await products_col.find(product_query).sort("updated_at", -1).to_list(length=6)
-        for product in fallback_products:
-            pricing = product.get("pricing") or {}
-            popular_products.append({
-                "name": product.get("name") or "Untitled Experience",
-                "slug": product.get("slug"),
-                "category_id": product.get("category_id") or "experience",
-                "image": _home_image_url(product.get("cover_url") or ((product.get("transport") or {}).get("exterior_photo_url"))),
-                "currency": pricing.get("currency", "IDR"),
-                "price": _home_price(pricing),
-            })
 
     if not popular_categories:
         fallback_categories = await categories_col.find({"is_active": {"$ne": False}}).sort("label", 1).to_list(length=8)
@@ -260,12 +286,13 @@ async def index(request: Request):
         {
             "name": product.get("name"),
             "slug": product.get("slug"),
-            "category": _home_label(product.get("category_id")),
+            "category": product.get("name"),
             "location": "Bali",
+            "description": product.get("description"),
             "image": product.get("image"),
             "currency": product.get("currency") or "IDR",
             "price": product.get("price"),
-            "href": f"/products/{product.get('slug')}",
+            "href": product.get("href"),
         }
         for product in popular_products
     ]
