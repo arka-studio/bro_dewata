@@ -4,6 +4,25 @@ from app.services.airport_transfer_pricing import AirportTransferPricingService
 
 logger = logging.getLogger(__name__)
 
+AIRPORT_LOCKED_SENTINEL = "airport_locked"
+NGURAH_RAI_AIRPORT_PLACE_ID = "ChIJM2khUBZE0i0RH8x73W3acd8"
+NGURAH_RAI_AIRPORT_LABEL = "I Gusti Ngurah Rai International Airport (DPS Airport, Bali)"
+
+
+def normalize_airport_place_id(place_id: str, name: str) -> tuple[str, str]:
+    """Convert the legacy locked airport sentinel into a real Google Place ID.
+
+    The airport transfer form uses `airport_locked` for the read-only airport
+    input. Google Routes API cannot route with that internal sentinel, so the
+    backend must normalize it before requesting a driving route.
+    """
+    if place_id == AIRPORT_LOCKED_SENTINEL:
+        logger.info(
+            "[Airport Transfer Search] Normalized airport_locked to Ngurah Rai Google Place ID."
+        )
+        return NGURAH_RAI_AIRPORT_PLACE_ID, name or NGURAH_RAI_AIRPORT_LABEL
+    return place_id, name
+
 
 class AirportTransferSearchService:
     """
@@ -26,6 +45,9 @@ class AirportTransferSearchService:
     ) -> dict:
         """Execute a complete airport transfer search, calculating polylines and pricing tiers, and caching outcomes."""
         stops = selected_stop_place_ids or []
+
+        pickup_place_id, pickup_name = normalize_airport_place_id(pickup_place_id, pickup_name)
+        destination_place_id, destination_name = normalize_airport_place_id(destination_place_id, destination_name)
         
         # 1. Fetch / Resolve the route
         route_doc, route_cache_status = await GoogleMapsCacheService.get_route(
