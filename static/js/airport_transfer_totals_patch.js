@@ -47,6 +47,26 @@
     return String(tier.cover_url).startsWith("/") ? tier.cover_url : "/" + tier.cover_url;
   }
 
+  function getMainVehicleBadge() {
+    const card = document.getElementById("recommended-card");
+    if (!card) return null;
+    return document.getElementById("recommended-vehicle-badge")
+      || card.querySelector(".bg-primary.text-on-primary")
+      || card.firstElementChild;
+  }
+
+  function setMainVehicleBadge(chosenTier) {
+    const badge = getMainVehicleBadge();
+    if (!badge || !chosenTier) return;
+    const recommendedTierId = getRecommendedTierId();
+    const firstTierId = window.searchResponse && window.searchResponse.vehicle_options && window.searchResponse.vehicle_options[0]
+      ? window.searchResponse.vehicle_options[0].id
+      : null;
+    const effectiveRecommendedId = recommendedTierId || firstTierId;
+    const isRecommended = effectiveRecommendedId && chosenTier.id === effectiveRecommendedId;
+    badge.textContent = isRecommended ? "Recommended for your group" : "Selected vehicle";
+  }
+
   function calculatePaidStops(selectedStopIds) {
     const selectedStops = [];
     let stopFeeTotal = 0;
@@ -88,9 +108,6 @@
     const chosenTier = getChosenTier();
     if (!chosenTier || !window.searchResponse) return;
 
-    const recommendedTierId = getRecommendedTierId();
-    const isRecommended = recommendedTierId && chosenTier.id === recommendedTierId;
-    const header = document.querySelector("#recommended-card > div:first-child");
     const title = document.getElementById("recommended-title");
     const image = document.getElementById("recommended-img");
     const pax = document.getElementById("recommended-pax");
@@ -98,9 +115,10 @@
     const price = document.getElementById("recommended-price");
     const mainButton = document.getElementById("btn-select-main-car");
 
-    if (header) {
-      header.textContent = isRecommended ? "Recommended for your group" : "Selected vehicle";
-    }
+    setMainVehicleBadge(chosenTier);
+    setTimeout(function () { setMainVehicleBadge(chosenTier); }, 50);
+    setTimeout(function () { setMainVehicleBadge(chosenTier); }, 200);
+
     if (title) title.textContent = chosenTier.label || "Selected Vehicle";
     if (image) {
       image.src = vehicleImageUrl(chosenTier);
@@ -110,7 +128,7 @@
     if (luggage) luggage.textContent = (chosenTier.max_luggage || "-") + " bags";
     if (price) price.textContent = formatCurrency(getTierBasePrice(chosenTier));
     if (mainButton) {
-      mainButton.textContent = isRecommended ? "Selected recommended car" : "Selected car";
+      mainButton.textContent = "Selected car";
       mainButton.disabled = true;
       mainButton.className = "w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full shadow-sm duration-100 transition-all font-bold uppercase tracking-wider opacity-90 cursor-default";
     }
@@ -160,7 +178,10 @@
     const tierInput = document.getElementById("form-active-vehicle-tier-id");
     if (tierInput) tierInput.value = tierId;
 
+    setMainVehicleBadge(tier);
     window.updateVehicleDisplayVisuals();
+    setTimeout(function () { setMainVehicleBadge(tier); }, 100);
+    setTimeout(function () { setMainVehicleBadge(tier); }, 300);
   };
 
   window.renderEstimatedTotalClientSide = function renderEstimatedTotalClientSidePatched() {
