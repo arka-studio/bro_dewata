@@ -5,7 +5,22 @@ import threading
 
 logger = logging.getLogger(__name__)
 
-MAX_DISTANCE_FROM_ROUTE_M = 50.0
+CATEGORY_DISTANCE_LIMITS_M = {
+    "restaurant": 100.0,
+    "coffee_shop": 200.0,
+    "convenience_store": 300.0,
+    "pharmacy": 300.0,
+    "atm": 500.0,
+    "mini_market": 300.0,
+}
+DEFAULT_DISTANCE_LIMIT_M = 200.0
+CONVENIENCE_STORE_ALLOWED_BRANDS = (
+    "mini mart",
+    "minimart",
+    "indomaret",
+    "alfamart",
+    "circle k",
+)
 AIRPORT_LOCKED_SENTINEL = "airport_locked"
 NGURAH_RAI_AIRPORT_PLACE_ID = "ChIJM2khUBZE0i0RH8x73W3acd8"
 NGURAH_RAI_AIRPORT_LABEL = "I Gusti Ngurah Rai International Airport (DPS Airport, Bali)"
@@ -38,21 +53,21 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
         GoogleMapsCacheService._airport_locked_route_patch_applied = True
         logger.info("Airport transfer route patch applied: airport_locked normalized globally")
 
-    if not getattr(GoogleMapsCacheService, "_max_50m_stop_filter_patch_applied", False):
+    if not getattr(GoogleMapsCacheService, "_category_stop_filter_patch_applied", False):
         original_search_along_route = GoogleMapsCacheService.search_along_route
 
-        async def search_along_route_max_50m(route_hash: str, encoded_polyline: str, category: str):
+        async def search_along_route_category_filter(route_hash: str, encoded_polyline: str, category: str):
             stops_doc, cache_status = await original_search_along_route(
                 route_hash=route_hash,
                 encoded_polyline=encoded_polyline,
                 category=category,
             )
-            _filter_stop_doc_distance(stops_doc)
+            _filter_stop_doc(stops_doc, category=category)
             return stops_doc, cache_status
 
-        GoogleMapsCacheService.search_along_route = staticmethod(search_along_route_max_50m)
-        GoogleMapsCacheService._max_50m_stop_filter_patch_applied = True
-        logger.info("Airport transfer GoogleMapsCacheService stop filter applied: max distance %sm", MAX_DISTANCE_FROM_ROUTE_M)
+        GoogleMapsCacheService.search_along_route = staticmethod(search_along_route_category_filter)
+        GoogleMapsCacheService._category_stop_filter_patch_applied = True
+        logger.info("Airport transfer category stop filter applied: %s", CATEGORY_DISTANCE_LIMITS_M)
 
     if getattr(AirportTransferSearchService, "_stable_stop_catalog_patch_applied", False):
         return
@@ -87,7 +102,7 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
         )
 
         if not selected_stop_ids:
-            _filter_stop_response_distance(selected_response)
+            _filter_stop_response(selected_response)
             return selected_response
 
         base_response = await original_perform_search(
@@ -103,7 +118,7 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
             selected_stop_place_ids=[],
         )
 
-        _filter_stop_response_distance(base_response, keep_place_ids=selected_stop_ids)
+        _filter_stop_response(base_response, keep_place_ids=selected_stop_ids)
         selected_response["optional_stops"] = base_response.get("optional_stops", {})
         selected_response["search_failures"] = base_response.get("search_failures", {})
         selected_response.setdefault("cache_status", {})["stops"] = base_response.get("cache_status", {}).get("stops", "miss")
@@ -113,7 +128,7 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
 
     AirportTransferSearchService.perform_search = staticmethod(perform_search_with_stable_stop_catalog)
     AirportTransferSearchService._stable_stop_catalog_patch_applied = True
-    logger.info("Airport transfer stop catalog patch applied: stable carousel, max distance %sm", MAX_DISTANCE_FROM_ROUTE_M)
+    logger.info("Airport transfer stop catalog patch applied: stable carousel with category distance limits")
 
 
 def _normalize_airport_place(place_id: str | None, name: str | None) -> tuple[str | None, str | None]:
@@ -122,24 +137,50 @@ def _normalize_airport_place(place_id: str | None, name: str | None) -> tuple[st
     return place_id, name
 
 
-def _filter_stop_doc_distance(stops_doc: dict, keep_place_ids: list[str] | None = None) -> None:
-    keep_place_ids = set(keep_place_ids or [])
+def _category_distance_limit(category: str | None) -> float:
+    return CATEGORY_DISTANCE_LIMITS_M.get(category or "", DEFAULT_DISTANCE_LIMIT_M)
+
+
+def _is_allowed_convenience_store(place: dict) -> bool:
+    searchable = " ".join([
+        str(place.get("name") or ""),
+        str(place.get("address") or ""),
+        str(place.get("vicinity") or ""),
+    ]).lower()
+    return any(brand in searchable for brand in CONVENIENCE_STORE_ALLOWED_BRANDS)
+
+
+def _place_allowed(place: dict, category: str | None, keep_place_ids: set[str]) -> bool:
+    if place.get("place_id") in keep_place_ids:
+        return True
+
+    if category == "convenience_store" and not _is_allowed_convenience_store(place):
+        return False
+
+    limit_m = _category_distance_limit(category)
+    return float(place.get("distance_from_route_m") or 999999) <= limit_m
+
+
+def _filter_stop_doc(stops_doc: dict, category: str | None = None, keep_place_ids: list[str] | None = None) -> None:
+    keep_place_ids_set = set(keep_place_ids or [])
+    doc_category = category or stops_doc.get("category")
     places = stops_doc.get("places") or []
     stops_doc["places"] = [
         place for place in places
-        if place.get("place_id") in keep_place_ids
-        or float(place.get("distance_from_route_m") or 999999) <= MAX_DISTANCE_FROM_ROUTE_M
+        if _place_allowed(place, doc_category, keep_place_ids_set)
     ]
+    stops_doc["category_distance_limit_m"] = _category_distance_limit(doc_category)
+    if doc_category == "convenience_store":
+        stops_doc["allowed_brands"] = list(CONVENIENCE_STORE_ALLOWED_BRANDS)
 
 
-def _filter_stop_response_distance(search_response: dict, keep_place_ids: list[str] | None = None) -> None:
-    keep_place_ids = set(keep_place_ids or [])
+def _filter_stop_response(search_response: dict, keep_place_ids: list[str] | None = None) -> None:
+    keep_place_ids_set = set(keep_place_ids or [])
     optional_stops = search_response.get("optional_stops") or {}
     for category, places in list(optional_stops.items()):
         optional_stops[category] = [
             place for place in places
-            if place.get("place_id") in keep_place_ids
-            or float(place.get("distance_from_route_m") or 999999) <= MAX_DISTANCE_FROM_ROUTE_M
+            if _place_allowed(place, category, keep_place_ids_set)
         ]
 
 
