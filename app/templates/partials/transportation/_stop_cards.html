@@ -11,7 +11,14 @@
     <span class="font-bold text-lg text-red-800">Failed to load route-based stops. Check server logs.</span>
   </div>
 {% elif not places %}
-  <div class="flex-none w-full py-10 text-center text-on-surface-variant font-medium bg-surface-container-low rounded-2xl border border-dashed border-outline-variant/30 px-6">
+  <div class="flex-none w-full py-10 text-center text-on-surface-variant font-medium bg-surface-container-low rounded-2xl border border-dashed border-outline-variant/30 px-6"
+       {% if category == "restaurant" %}
+       hx-get="/transportation/airport-transfer/stops?category=restaurant"
+       hx-trigger="load delay:250ms once"
+       hx-include="#result-booking-form"
+       hx-target="#stops-grid"
+       hx-swap="innerHTML"
+       {% endif %}>
     No detour locations found along this route segment.
   </div>
 {% else %}
