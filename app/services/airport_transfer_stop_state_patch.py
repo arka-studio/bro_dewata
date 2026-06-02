@@ -60,7 +60,7 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
             selected_stop_place_ids=[],
         )
 
-        _filter_stop_distance(base_response)
+        _filter_stop_distance(base_response, keep_place_ids=selected_stop_ids)
         selected_response["optional_stops"] = base_response.get("optional_stops", {})
         selected_response["search_failures"] = base_response.get("search_failures", {})
         selected_response.setdefault("cache_status", {})["stops"] = base_response.get("cache_status", {}).get("stops", "miss")
@@ -73,12 +73,14 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
     logger.info("Airport transfer stop catalog patch applied: stable carousel, max distance %sm", MAX_DISTANCE_FROM_ROUTE_M)
 
 
-def _filter_stop_distance(search_response: dict) -> None:
+def _filter_stop_distance(search_response: dict, keep_place_ids: list[str] | None = None) -> None:
+    keep_place_ids = set(keep_place_ids or [])
     optional_stops = search_response.get("optional_stops") or {}
     for category, places in list(optional_stops.items()):
         optional_stops[category] = [
             place for place in places
-            if float(place.get("distance_from_route_m") or 999999) <= MAX_DISTANCE_FROM_ROUTE_M
+            if place.get("place_id") in keep_place_ids
+            or float(place.get("distance_from_route_m") or 999999) <= MAX_DISTANCE_FROM_ROUTE_M
         ]
 
 
