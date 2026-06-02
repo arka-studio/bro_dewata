@@ -1,3 +1,4 @@
+import importlib
 import logging
 import sys
 import threading
@@ -83,6 +84,13 @@ def _filter_stop_distance(search_response: dict) -> None:
 
 def install_when_airport_transfer_search_is_ready(attempt: int = 1) -> None:
     module = sys.modules.get("app.services.airport_transfer_search")
+    if module is None:
+        try:
+            module = importlib.import_module("app.services.airport_transfer_search")
+        except Exception as exc:
+            logger.debug("Airport transfer service import not ready on attempt %s: %s", attempt, exc)
+            module = None
+
     service_class = getattr(module, "AirportTransferSearchService", None) if module else None
     maps_service = getattr(module, "GoogleMapsCacheService", None) if module else None
 
