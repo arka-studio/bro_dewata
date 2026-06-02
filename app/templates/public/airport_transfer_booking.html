@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <style>
+    :root { --surface:#f8f9fa; --card:#fff; --text:#111827; --muted:#6b7280; --green:#00b14f; --green-dark:#006e2e; --border:#e5e7eb; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--surface); color:var(--text); font-family:Inter,system-ui,sans-serif; }
+    .hn-header{position:sticky;top:0;z-index:50;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(229,231,235,.9)}
+    .hn-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hn-nav-inner{height:76px;display:flex;align-items:center;justify-content:space-between}.hn-brand{display:flex;align-items:center;gap:12px;font-weight:800;color:var(--green-dark);text-decoration:none}.hn-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:#e6f7ed;color:var(--green-dark);font-size:12px;font-weight:900}.hn-menu-btn{border:1px solid var(--border);background:#fff;border-radius:999px;width:40px;height:40px;display:grid;place-items:center}.hf-footer{margin-top:72px;background:#fff;border-top:1px solid var(--border);padding:64px 0}.hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hf-footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:32px}.hf-footer h3{font-size:24px;font-weight:800;color:var(--green-dark);margin:0 0 16px}.hf-footer h4{font-size:13px;font-weight:800;margin:0 0 14px}.hf-footer p,.hf-footer a{display:block;color:var(--muted);font-size:14px;line-height:1.8;text-decoration:none;margin-bottom:8px}
+    @media(max-width:760px){.hf-footer-grid{grid-template-columns:1fr 1fr}.hn-nav-inner{height:64px}}
+    .form-input{width:100%;border:1px solid #d1d5db;border-radius:14px;padding:12px 14px;font-size:14px;background:#fff}.form-input:focus{outline:2px solid rgba(0,177,79,.22);border-color:var(--green)}.label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#374151;margin-bottom:7px;display:block}.card{background:#fff;border:1px solid var(--border);border-radius:24px;box-shadow:0 10px 30px rgba(15,23,42,.04)}
+  </style>
+</head>
+<body data-whatsapp-number="{{ whatsapp_number }}">
+  <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/"><span class="hn-brand-mark">BD</span><span>Bro Dewata</span></a><button class="hn-menu-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span></button></nav></div></header>
+
+  <main class="w-[min(1180px,calc(100%-40px))] mx-auto py-10 md:py-14">
+    <div id="empty-state" class="hidden card p-8 text-center">
+      <h1 class="text-2xl font-extrabold mb-2">Booking data not found</h1>
+      <p class="text-gray-500 mb-6">Please start again from the airport transfer search page.</p>
+      <a href="/transportation/airport-transfer" class="inline-flex bg-green-700 text-white px-5 py-3 rounded-full font-bold">Start Search</a>
+    </div>
+
+    <section id="booking-page" class="hidden">
+      <div class="mb-8">
+        <p class="text-green-700 font-extrabold uppercase tracking-wide text-sm mb-2">Airport Transfer</p>
+        <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-3">Complete your booking details</h1>
+        <p class="text-gray-500 max-w-2xl">Review your transfer summary, add contact and flight details, then submit for WhatsApp confirmation.</p>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 space-y-6">
+          <form id="booking-form" class="space-y-6">
+            <div class="card p-6">
+              <h2 class="text-xl font-extrabold mb-5">Customer Details</h2>
+              <div class="grid md:grid-cols-2 gap-4">
+                <div><label class="label">Full Name *</label><input name="full_name" required class="form-input" placeholder="Your full name"></div>
+                <div><label class="label">WhatsApp Number *</label><input name="whatsapp" required class="form-input" placeholder="+62..."></div>
+                <div><label class="label">Email</label><input type="email" name="email" class="form-input" placeholder="email@example.com"></div>
+                <div><label class="label">Country / Nationality</label><input name="country" class="form-input" placeholder="Indonesia"></div>
+              </div>
+            </div>
+
+            <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Flight Details</h2><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Flight Number</label><input name="flight_number" class="form-input" placeholder="GA / SQ / QZ..."></div><div><label class="label">Airline</label><input name="airline" class="form-input" placeholder="Garuda Indonesia"></div><div><label class="label">Arrival Time</label><input name="arrival_time" class="form-input" placeholder="Optional"></div><div><label class="label">Departure Time</label><input name="departure_time" class="form-input" placeholder="Optional"></div></div><p class="text-sm text-gray-500 mt-4">You can update flight details later via WhatsApp if not available yet.</p></div>
+
+            <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Pickup / Drop-off Details</h2><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Hotel / Villa / Building</label><input name="hotel_or_building" class="form-input" placeholder="Hotel or villa name"></div><div><label class="label">Room / Lobby / Meeting Point</label><input name="meeting_point" class="form-input" placeholder="Lobby, room number, gate..."></div><div><label class="label">Name Sign Text</label><input name="name_sign" class="form-input" placeholder="Name on driver sign"></div><div><label class="label">Children</label><input type="number" min="0" name="children" class="form-input" value="0"></div></div></div>
+
+            <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Special Assistance</h2><div class="grid sm:grid-cols-2 gap-3 text-sm font-semibold text-gray-700"><label class="flex gap-2 items-center"><input type="checkbox" name="baby_seat"> Baby seat</label><label class="flex gap-2 items-center"><input type="checkbox" name="elderly_passenger"> Elderly passenger</label><label class="flex gap-2 items-center"><input type="checkbox" name="wheelchair"> Wheelchair assistance</label><label class="flex gap-2 items-center"><input type="checkbox" name="extra_luggage"> Extra luggage</label></div><div class="mt-5"><label class="label">Special Request / Notes</label><textarea name="notes" class="form-input min-h-[110px]" placeholder="Driver notes, luggage details, surfboard, baby seat request..."></textarea></div></div>
+          </form>
+        </div>
+
+        <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+          <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Booking Summary</h2><div id="summary-content" class="space-y-4 text-sm"></div></div>
+          <div class="card p-6 border-2 border-green-700"><h2 class="text-xl font-extrabold mb-4">Price Summary</h2><div id="price-content" class="space-y-3 text-sm"></div><button id="submit-booking" class="mt-6 w-full bg-green-700 text-white py-4 rounded-full font-extrabold uppercase tracking-wide hover:bg-green-800 active:scale-[0.99]">Submit Booking & Continue to WhatsApp</button><p id="submit-status" class="text-sm text-gray-500 mt-3"></p></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/destinations">Destinations</a><a href="/#packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
+  <script src="/static/js/airport_transfer_booking.js"></script>
+</body>
+</html>
