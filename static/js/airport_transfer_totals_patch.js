@@ -30,6 +30,23 @@
     return window.searchResponse.vehicle_options.find(v => v.id === window.activeVehicleTierId) || window.searchResponse.vehicle_options[0];
   }
 
+  function getRecommendedTierId() {
+    return window.searchResponse && window.searchResponse.recommended_tier
+      ? window.searchResponse.recommended_tier.id
+      : null;
+  }
+
+  function getTierBasePrice(tier) {
+    if (!tier) return 0;
+    const breakdown = tier.price_breakdown || {};
+    return Number(breakdown.raw_price || breakdown.base_price || tier.price || 0);
+  }
+
+  function vehicleImageUrl(tier) {
+    if (!tier || !tier.cover_url) return "";
+    return String(tier.cover_url).startsWith("/") ? tier.cover_url : "/" + tier.cover_url;
+  }
+
   function calculatePaidStops(selectedStopIds) {
     const selectedStops = [];
     let stopFeeTotal = 0;
@@ -50,11 +67,11 @@
 
   window.calculateAirportTransferEstimate = function () {
     const chosenTier = getChosenTier();
-    if (!chosenTier || !chosenTier.price_breakdown) return null;
+    if (!chosenTier) return null;
 
     const selectedStopIds = getSelectedStopIds();
     const { selectedStops, stopFeeTotal } = calculatePaidStops(selectedStopIds);
-    const basePrice = Number(chosenTier.price_breakdown.raw_price || chosenTier.price_breakdown.base_price || chosenTier.price || 0);
+    const basePrice = getTierBasePrice(chosenTier);
     const total = roundUp(basePrice + stopFeeTotal);
 
     return {
@@ -65,6 +82,85 @@
       stopFeeTotal,
       total,
     };
+  };
+
+  window.updateVehicleDisplayVisuals = function updateVehicleDisplayVisualsPatched() {
+    const chosenTier = getChosenTier();
+    if (!chosenTier || !window.searchResponse) return;
+
+    const recommendedTierId = getRecommendedTierId();
+    const isRecommended = recommendedTierId && chosenTier.id === recommendedTierId;
+    const header = document.querySelector("#recommended-card > div:first-child");
+    const title = document.getElementById("recommended-title");
+    const image = document.getElementById("recommended-img");
+    const pax = document.getElementById("recommended-pax");
+    const luggage = document.getElementById("recommended-luggage");
+    const price = document.getElementById("recommended-price");
+    const mainButton = document.getElementById("btn-select-main-car");
+
+    if (header) {
+      header.textContent = isRecommended ? "Recommended for your group" : "Selected vehicle";
+    }
+    if (title) title.textContent = chosenTier.label || "Selected Vehicle";
+    if (image) {
+      image.src = vehicleImageUrl(chosenTier);
+      image.alt = chosenTier.label || "Selected Vehicle";
+    }
+    if (pax) pax.textContent = "Max " + (chosenTier.max_pax || "-");
+    if (luggage) luggage.textContent = (chosenTier.max_luggage || "-") + " bags";
+    if (price) price.textContent = formatCurrency(getTierBasePrice(chosenTier));
+    if (mainButton) {
+      mainButton.textContent = isRecommended ? "Selected recommended car" : "Selected car";
+      mainButton.disabled = true;
+      mainButton.className = "w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full shadow-sm duration-100 transition-all font-bold uppercase tracking-wider opacity-90 cursor-default";
+    }
+
+    renderVehicleSwitcher(chosenTier.id);
+
+    if (typeof window.renderEstimatedTotalClientSide === "function") {
+      window.renderEstimatedTotalClientSide();
+    }
+  };
+
+  function renderVehicleSwitcher(activeTierId) {
+    const altContainer = document.getElementById("alt-vehicles-list");
+    if (!altContainer || !window.searchResponse || !Array.isArray(window.searchResponse.vehicle_options)) return;
+
+    altContainer.innerHTML = "";
+
+    window.searchResponse.vehicle_options.forEach(function (tier) {
+      const isActive = tier.id === activeTierId;
+      if (isActive) return;
+
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "w-full text-left bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-4 flex justify-between items-center hover:border-primary hover:shadow-sm cursor-pointer transition-all duration-300 active:scale-[0.99]";
+      option.onclick = function () {
+        window.selectVehicleTier(tier.id);
+      };
+      option.innerHTML = `
+        <div>
+          <h4 class="font-label-md text-label-md text-on-surface font-extrabold">${tier.label}</h4>
+          <p class="font-caption text-caption text-on-surface-variant font-medium">Max ${tier.max_pax} pax · ${tier.max_luggage} bags</p>
+          <p class="font-caption text-caption text-primary font-bold mt-1">Tap to switch</p>
+        </div>
+        <span class="font-label-md text-label-md font-black text-on-surface">${formatCurrency(getTierBasePrice(tier))}</span>
+      `;
+      altContainer.appendChild(option);
+    });
+  }
+
+  window.selectVehicleTier = function selectVehicleTierPatched(tierId) {
+    if (!window.searchResponse || !Array.isArray(window.searchResponse.vehicle_options)) return;
+    const tier = window.searchResponse.vehicle_options.find(v => v.id === tierId);
+    if (!tier) return;
+
+    window.activeVehicleTierId = tierId;
+
+    const tierInput = document.getElementById("form-active-vehicle-tier-id");
+    if (tierInput) tierInput.value = tierId;
+
+    window.updateVehicleDisplayVisuals();
   };
 
   window.renderEstimatedTotalClientSide = function renderEstimatedTotalClientSidePatched() {
@@ -117,18 +213,7 @@
     `;
   };
 
-  if (!window.__airportTransferTotalsSelectPatchApplied && typeof window.selectVehicleTier === "function") {
-    const originalSelectVehicleTier = window.selectVehicleTier;
-    window.selectVehicleTier = function (tierId) {
-      originalSelectVehicleTier(tierId);
-      if (typeof window.renderEstimatedTotalClientSide === "function") {
-        window.renderEstimatedTotalClientSide();
-      }
-    };
-    window.__airportTransferTotalsSelectPatchApplied = true;
-  }
-
-  if (!window.__airportTransferTotalsWhatsappPatchApplied && typeof window.handleWhatsappSupport === "function") {
+  if (!window.__airportTransferWhatsappEstimatePatchApplied && typeof window.handleWhatsappSupport === "function") {
     const originalWhatsappSupport = window.handleWhatsappSupport;
     window.handleWhatsappSupport = function () {
       const estimate = window.calculateAirportTransferEstimate && window.calculateAirportTransferEstimate();
@@ -137,10 +222,15 @@
       }
       return originalWhatsappSupport();
     };
-    window.__airportTransferTotalsWhatsappPatchApplied = true;
+    window.__airportTransferWhatsappEstimatePatchApplied = true;
   }
 
-  if (typeof window.renderEstimatedTotalClientSide === "function") {
-    window.renderEstimatedTotalClientSide();
+  if (window.searchResponse) {
+    if (!window.activeVehicleTierId) {
+      window.activeVehicleTierId = window.searchResponse.recommended_tier
+        ? window.searchResponse.recommended_tier.id
+        : (window.searchResponse.vehicle_options && window.searchResponse.vehicle_options[0] ? window.searchResponse.vehicle_options[0].id : null);
+    }
+    window.updateVehicleDisplayVisuals();
   }
 })();
