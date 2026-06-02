@@ -6,11 +6,38 @@ import threading
 logger = logging.getLogger(__name__)
 
 MAX_DISTANCE_FROM_ROUTE_M = 50.0
+AIRPORT_LOCKED_SENTINEL = "airport_locked"
+NGURAH_RAI_AIRPORT_PLACE_ID = "ChIJM2khUBZE0i0RH8x73W3acd8"
+NGURAH_RAI_AIRPORT_LABEL = "I Gusti Ngurah Rai International Airport (DPS Airport, Bali)"
 _PATCH_DELAY_SECONDS = 0.05
 _PATCH_MAX_ATTEMPTS = 40
 
 
 def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMapsCacheService):
+    if not getattr(GoogleMapsCacheService, "_airport_locked_route_patch_applied", False):
+        original_get_route = GoogleMapsCacheService.get_route
+
+        async def get_route_with_real_airport_place_id(
+            pickup_place_id: str,
+            pickup_name: str,
+            destination_place_id: str,
+            destination_name: str,
+            intermediate_stops: list[str] | None = None,
+        ):
+            pickup_place_id, pickup_name = _normalize_airport_place(pickup_place_id, pickup_name)
+            destination_place_id, destination_name = _normalize_airport_place(destination_place_id, destination_name)
+            return await original_get_route(
+                pickup_place_id=pickup_place_id,
+                pickup_name=pickup_name,
+                destination_place_id=destination_place_id,
+                destination_name=destination_name,
+                intermediate_stops=intermediate_stops,
+            )
+
+        GoogleMapsCacheService.get_route = staticmethod(get_route_with_real_airport_place_id)
+        GoogleMapsCacheService._airport_locked_route_patch_applied = True
+        logger.info("Airport transfer route patch applied: airport_locked normalized globally")
+
     if not getattr(GoogleMapsCacheService, "_max_50m_stop_filter_patch_applied", False):
         original_search_along_route = GoogleMapsCacheService.search_along_route
 
@@ -87,6 +114,12 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
     AirportTransferSearchService.perform_search = staticmethod(perform_search_with_stable_stop_catalog)
     AirportTransferSearchService._stable_stop_catalog_patch_applied = True
     logger.info("Airport transfer stop catalog patch applied: stable carousel, max distance %sm", MAX_DISTANCE_FROM_ROUTE_M)
+
+
+def _normalize_airport_place(place_id: str | None, name: str | None) -> tuple[str | None, str | None]:
+    if place_id == AIRPORT_LOCKED_SENTINEL:
+        return NGURAH_RAI_AIRPORT_PLACE_ID, name or NGURAH_RAI_AIRPORT_LABEL
+    return place_id, name
 
 
 def _filter_stop_doc_distance(stops_doc: dict, keep_place_ids: list[str] | None = None) -> None:
