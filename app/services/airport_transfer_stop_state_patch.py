@@ -11,6 +11,22 @@ _PATCH_MAX_ATTEMPTS = 40
 
 
 def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMapsCacheService):
+    if not getattr(GoogleMapsCacheService, "_max_50m_stop_filter_patch_applied", False):
+        original_search_along_route = GoogleMapsCacheService.search_along_route
+
+        async def search_along_route_max_50m(route_hash: str, encoded_polyline: str, category: str):
+            stops_doc, cache_status = await original_search_along_route(
+                route_hash=route_hash,
+                encoded_polyline=encoded_polyline,
+                category=category,
+            )
+            _filter_stop_doc_distance(stops_doc)
+            return stops_doc, cache_status
+
+        GoogleMapsCacheService.search_along_route = staticmethod(search_along_route_max_50m)
+        GoogleMapsCacheService._max_50m_stop_filter_patch_applied = True
+        logger.info("Airport transfer GoogleMapsCacheService stop filter applied: max distance %sm", MAX_DISTANCE_FROM_ROUTE_M)
+
     if getattr(AirportTransferSearchService, "_stable_stop_catalog_patch_applied", False):
         return
 
@@ -44,7 +60,7 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
         )
 
         if not selected_stop_ids:
-            _filter_stop_distance(selected_response)
+            _filter_stop_response_distance(selected_response)
             return selected_response
 
         base_response = await original_perform_search(
@@ -60,7 +76,7 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
             selected_stop_place_ids=[],
         )
 
-        _filter_stop_distance(base_response, keep_place_ids=selected_stop_ids)
+        _filter_stop_response_distance(base_response, keep_place_ids=selected_stop_ids)
         selected_response["optional_stops"] = base_response.get("optional_stops", {})
         selected_response["search_failures"] = base_response.get("search_failures", {})
         selected_response.setdefault("cache_status", {})["stops"] = base_response.get("cache_status", {}).get("stops", "miss")
@@ -73,7 +89,17 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
     logger.info("Airport transfer stop catalog patch applied: stable carousel, max distance %sm", MAX_DISTANCE_FROM_ROUTE_M)
 
 
-def _filter_stop_distance(search_response: dict, keep_place_ids: list[str] | None = None) -> None:
+def _filter_stop_doc_distance(stops_doc: dict, keep_place_ids: list[str] | None = None) -> None:
+    keep_place_ids = set(keep_place_ids or [])
+    places = stops_doc.get("places") or []
+    stops_doc["places"] = [
+        place for place in places
+        if place.get("place_id") in keep_place_ids
+        or float(place.get("distance_from_route_m") or 999999) <= MAX_DISTANCE_FROM_ROUTE_M
+    ]
+
+
+def _filter_stop_response_distance(search_response: dict, keep_place_ids: list[str] | None = None) -> None:
     keep_place_ids = set(keep_place_ids or [])
     optional_stops = search_response.get("optional_stops") or {}
     for category, places in list(optional_stops.items()):
