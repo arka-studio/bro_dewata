@@ -1,12 +1,18 @@
 import logging
+import sys
+import threading
 
 logger = logging.getLogger(__name__)
 
 MAX_DISTANCE_FROM_ROUTE_M = 50.0
-STOP_SEARCH_VERSION = 4
+_PATCH_DELAY_SECONDS = 0.05
+_PATCH_MAX_ATTEMPTS = 40
 
 
 def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMapsCacheService):
+    if getattr(AirportTransferSearchService, "_stable_stop_catalog_patch_applied", False):
+        return
+
     original_perform_search = AirportTransferSearchService.perform_search
 
     async def perform_search_with_stable_stop_catalog(
@@ -62,6 +68,7 @@ def patch_airport_transfer_search_service(AirportTransferSearchService, GoogleMa
         return selected_response
 
     AirportTransferSearchService.perform_search = staticmethod(perform_search_with_stable_stop_catalog)
+    AirportTransferSearchService._stable_stop_catalog_patch_applied = True
     logger.info("Airport transfer stop catalog patch applied: stable carousel, max distance %sm", MAX_DISTANCE_FROM_ROUTE_M)
 
 
@@ -72,3 +79,28 @@ def _filter_stop_distance(search_response: dict) -> None:
             place for place in places
             if float(place.get("distance_from_route_m") or 999999) <= MAX_DISTANCE_FROM_ROUTE_M
         ]
+
+
+def install_when_airport_transfer_search_is_ready(attempt: int = 1) -> None:
+    module = sys.modules.get("app.services.airport_transfer_search")
+    service_class = getattr(module, "AirportTransferSearchService", None) if module else None
+    maps_service = getattr(module, "GoogleMapsCacheService", None) if module else None
+
+    if service_class and maps_service:
+        patch_airport_transfer_search_service(service_class, maps_service)
+        return
+
+    if attempt >= _PATCH_MAX_ATTEMPTS:
+        logger.warning("Airport transfer stop catalog patch was not applied after %s attempts", attempt)
+        return
+
+    timer = threading.Timer(
+        _PATCH_DELAY_SECONDS,
+        install_when_airport_transfer_search_is_ready,
+        kwargs={"attempt": attempt + 1},
+    )
+    timer.daemon = True
+    timer.start()
+
+
+install_when_airport_transfer_search_is_ready()
