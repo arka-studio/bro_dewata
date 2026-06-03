@@ -5,3 +5,8 @@ try:
     from app.routes import airport_transfer_booking_routes  # noqa: F401
 except Exception:
     pass
+
+try:
+    from app.routes import dropoff_routes  # noqa: F401
+except Exception:
+    pass
