@@ -24,33 +24,17 @@
   <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/"><span class="hn-brand-mark">BD</span><span>Bro Dewata</span></a><button class="hn-menu-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span></button></nav></div></header>
 
   <main class="w-[min(1180px,calc(100%-40px))] mx-auto py-10 md:py-14">
-    <div id="empty-state" class="hidden card p-8 text-center">
-      <h1 class="text-2xl font-extrabold mb-2">Booking data not found</h1>
-      <p class="text-gray-500 mb-6">Please start again from the airport transfer search page.</p>
-      <a href="/transportation/airport-transfer" class="inline-flex bg-green-700 text-white px-5 py-3 rounded-full font-bold">Start Search</a>
-    </div>
+    <div id="empty-state" class="hidden card p-8 text-center"><h1 class="text-2xl font-extrabold mb-2">Booking data not found</h1><p class="text-gray-500 mb-6">Please start again from the airport transfer search page.</p><a href="/transportation/airport-transfer" class="inline-flex bg-green-700 text-white px-5 py-3 rounded-full font-bold">Start Search</a></div>
 
     <section id="booking-page" class="hidden">
-      <div class="mb-8">
-        <p class="text-green-700 font-extrabold uppercase tracking-wide text-sm mb-2">Airport Transfer</p>
-        <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-3">Complete your booking details</h1>
-        <p class="text-gray-500 max-w-2xl">Review your transfer summary, add contact and flight details, then submit for WhatsApp confirmation.</p>
-      </div>
+      <div class="mb-8"><p class="text-green-700 font-extrabold uppercase tracking-wide text-sm mb-2">Airport Transfer</p><h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-3">Complete your booking details</h1><p class="text-gray-500 max-w-2xl">Your route, destination, date, time, vehicle, stops, and total are already filled from the previous step.</p></div>
 
       <div class="grid lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-7 space-y-6">
           <form id="booking-form" class="space-y-6">
-            <div class="card p-6">
-              <h2 class="text-xl font-extrabold mb-5">Customer Details</h2>
-              <div class="grid md:grid-cols-2 gap-4">
-                <div><label class="label">Full Name *</label><input name="full_name" required class="form-input" placeholder="Your full name"></div>
-                <div><label class="label">WhatsApp Number *</label><input name="whatsapp" required class="form-input" placeholder="+62..."></div>
-                <div><label class="label">Email</label><input type="email" name="email" class="form-input" placeholder="email@example.com"></div>
-                <div><label class="label">Country / Nationality</label><input name="country" class="form-input" placeholder="Indonesia"></div>
-              </div>
-            </div>
+            <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Customer Details</h2><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Full Name *</label><input name="full_name" required class="form-input" placeholder="Your full name"></div><div><label class="label">WhatsApp Number *</label><input name="whatsapp" required class="form-input" placeholder="+62..."></div><div><label class="label">Email</label><input type="email" name="email" class="form-input" placeholder="email@example.com"></div><div><label class="label">Country / Nationality</label><input name="country" class="form-input" placeholder="Indonesia"></div></div></div>
 
-            <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Flight Details</h2><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Flight Number</label><input name="flight_number" class="form-input" placeholder="GA / SQ / QZ..."></div><div><label class="label">Airline</label><input name="airline" class="form-input" placeholder="Garuda Indonesia"></div><div><label class="label">Arrival Time</label><input name="arrival_time" class="form-input" placeholder="Optional"></div><div><label class="label">Departure Time</label><input name="departure_time" class="form-input" placeholder="Optional"></div></div><p class="text-sm text-gray-500 mt-4">You can update flight details later via WhatsApp if not available yet.</p></div>
+            <div class="card p-6"><h2 class="text-xl font-extrabold mb-2">Flight Details</h2><p id="flight-time-summary" class="text-sm text-gray-500 mb-5">Flight time is taken from your previous search.</p><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Flight Number</label><input name="flight_number" class="form-input" placeholder="GA / SQ / QZ..."></div><div><label class="label">Airline</label><input name="airline" class="form-input" placeholder="Garuda Indonesia"></div></div><p class="text-sm text-gray-500 mt-4">Flight number and airline are optional. You can update them later via WhatsApp.</p></div>
 
             <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Pickup / Drop-off Details</h2><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Hotel / Villa / Building</label><input name="hotel_or_building" class="form-input" placeholder="Hotel or villa name"></div><div><label class="label">Room / Lobby / Meeting Point</label><input name="meeting_point" class="form-input" placeholder="Lobby, room number, gate..."></div><div><label class="label">Name Sign Text</label><input name="name_sign" class="form-input" placeholder="Name on driver sign"></div><div><label class="label">Children</label><input type="number" min="0" name="children" class="form-input" value="0"></div></div></div>
 
@@ -58,10 +42,7 @@
           </form>
         </div>
 
-        <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
-          <div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Booking Summary</h2><div id="summary-content" class="space-y-4 text-sm"></div></div>
-          <div class="card p-6 border-2 border-green-700"><h2 class="text-xl font-extrabold mb-4">Price Summary</h2><div id="price-content" class="space-y-3 text-sm"></div><button id="submit-booking" class="mt-6 w-full bg-green-700 text-white py-4 rounded-full font-extrabold uppercase tracking-wide hover:bg-green-800 active:scale-[0.99]">Submit Booking & Continue to WhatsApp</button><p id="submit-status" class="text-sm text-gray-500 mt-3"></p></div>
-        </aside>
+        <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-24"><div class="card p-6"><h2 class="text-xl font-extrabold mb-5">Booking Summary</h2><div id="summary-content" class="space-y-4 text-sm"></div></div><div class="card p-6 border-2 border-green-700"><h2 class="text-xl font-extrabold mb-4">Price Summary</h2><div id="price-content" class="space-y-3 text-sm"></div><button id="submit-booking" class="mt-6 w-full bg-green-700 text-white py-3.5 rounded-full font-extrabold tracking-wide hover:bg-green-800 active:scale-[0.99]">Confirm Booking</button><p class="text-xs text-gray-500 text-center mt-3">Continue to WhatsApp after your booking is saved.</p><p id="submit-status" class="text-sm text-gray-500 mt-3"></p></div></aside>
       </div>
     </section>
   </main>
