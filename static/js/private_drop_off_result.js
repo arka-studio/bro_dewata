@@ -98,7 +98,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'w-full bg-white rounded-xl border border-outline-variant/30 p-4 flex justify-between items-center text-left hover:border-primary transition-all';
-      button.innerHTML = `<div><h4 class="font-extrabold">${tier.label}</h4><p class="text-xs text-on-surface-variant font-semibold">Max ${tier.max_pax} pax · ${tier.max_luggage} bags</p><p class="text-xs text-primary font-bold mt-1">Tap to switch</p></div><span class="font-extrabold whitespace-nowrap">${money(basePrice(tier))}</span>`;
+      button.innerHTML = `<div><h4 class="font-extrabold">${tier.label}</h4><p class="text-xs text-on-surface-variant font-semibold">Max ${tier.max_pax} pax · ${tier.max_luggage} bags</p></div><span class="font-extrabold whitespace-nowrap">${money(basePrice(tier))}</span>`;
       button.addEventListener('click', function () {
         activeVehicleTierId = tier.id;
         sessionStorage.setItem('private_drop_off_active_vehicle_tier_id', activeVehicleTierId);
