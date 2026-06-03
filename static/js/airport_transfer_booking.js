@@ -20,6 +20,12 @@
     return Number(breakdown.raw_price || breakdown.base_price || (tier && tier.price) || 0);
   }
 
+  function transferTimeLabel() {
+    const type = String((payload && payload.transfer_type) || "").toLowerCase();
+    if (type.includes("depart")) return "Departure Time";
+    return "Arrival Time";
+  }
+
   function findStop(stopId) {
     const optionalStops = (response && response.optional_stops) || {};
     for (const cat in optionalStops) {
@@ -64,10 +70,15 @@
   }
 
   function renderSummary() {
+    const flightSummary = document.getElementById("flight-time-summary");
+    if (flightSummary) {
+      flightSummary.innerHTML = `<span class="font-bold text-gray-800">${transferTimeLabel()}:</span> ${payload.time || "-"}. Flight number and airline are optional.`;
+    }
+
     document.getElementById("summary-content").innerHTML = `
       <div><p class="text-gray-500 font-bold uppercase text-xs">Pickup</p><p class="font-bold">${response.route.pickup.name}</p></div>
       <div><p class="text-gray-500 font-bold uppercase text-xs">Destination</p><p class="font-bold">${response.route.destination.name}</p></div>
-      <div class="grid grid-cols-2 gap-3"><div><p class="text-gray-500 font-bold uppercase text-xs">Date</p><p class="font-bold">${payload.date}</p></div><div><p class="text-gray-500 font-bold uppercase text-xs">Time</p><p class="font-bold">${payload.time}</p></div></div>
+      <div class="grid grid-cols-2 gap-3"><div><p class="text-gray-500 font-bold uppercase text-xs">Date</p><p class="font-bold">${payload.date}</p></div><div><p class="text-gray-500 font-bold uppercase text-xs">${transferTimeLabel()}</p><p class="font-bold">${payload.time}</p></div></div>
       <div class="grid grid-cols-2 gap-3"><div><p class="text-gray-500 font-bold uppercase text-xs">Passengers</p><p class="font-bold">${payload.adults} adults</p></div><div><p class="text-gray-500 font-bold uppercase text-xs">Luggage</p><p class="font-bold">${payload.luggage} bags</p></div></div>
       <div><p class="text-gray-500 font-bold uppercase text-xs">Vehicle</p><p class="font-bold">${selectedVehicle.label}</p></div>
       <div><p class="text-gray-500 font-bold uppercase text-xs">Stops</p><p class="font-bold">${selectedStops.length ? selectedStops.map(s => s.name).join(", ") : "No extra stop"}</p></div>
@@ -75,19 +86,28 @@
 
     const stopsPrice = selectedStops.map(function (stop) {
       const fee = String(stop.category || "").toLowerCase() === "restaurant" ? RESTAURANT_STOP_FEE : 0;
-      return `<div class="flex justify-between text-gray-600"><span>Extra Stop (${stop.name})</span><span class="${fee ? 'font-bold text-gray-900' : 'font-bold text-green-700'}">${fee ? '+' + money(fee) : 'Free Stop'}</span></div>`;
+      return `<div class="flex justify-between gap-4 text-gray-600"><span>Extra Stop (${stop.name})</span><span class="${fee ? 'font-bold text-gray-900' : 'font-bold text-green-700'} whitespace-nowrap">${fee ? '+' + money(fee) : 'Free Stop'}</span></div>`;
     }).join("");
 
     document.getElementById("price-content").innerHTML = `
-      <div class="flex justify-between text-gray-600"><span>Base Transfer (${selectedVehicle.label})</span><span class="font-bold text-gray-900">${money(estimate.base)}</span></div>
+      <div class="flex justify-between gap-4 text-gray-600"><span>Base Transfer (${selectedVehicle.label})</span><span class="font-bold text-gray-900 whitespace-nowrap">${money(estimate.base)}</span></div>
       ${stopsPrice}
-      <div class="pt-3 border-t flex justify-between text-xl font-extrabold"><span>Total Estimate</span><span class="text-green-700">${money(estimate.total)}</span></div>
+      <div class="pt-3 border-t flex justify-between gap-4 text-lg font-extrabold"><span>Total Estimate</span><span class="text-green-700 whitespace-nowrap">${money(estimate.total)}</span></div>
     `;
   }
 
   function formObject() {
     const form = document.getElementById("booking-form");
     const data = new FormData(form);
+    const flightTimeKey = String(payload.transfer_type || "").toLowerCase().includes("depart") ? "departure_time" : "arrival_time";
+    const flight = {
+      flight_number: data.get("flight_number"),
+      airline: data.get("airline"),
+      arrival_time: "",
+      departure_time: ""
+    };
+    flight[flightTimeKey] = payload.time || "";
+
     return {
       customer: {
         full_name: data.get("full_name"),
@@ -95,12 +115,7 @@
         email: data.get("email"),
         country: data.get("country")
       },
-      flight: {
-        flight_number: data.get("flight_number"),
-        airline: data.get("airline"),
-        arrival_time: data.get("arrival_time"),
-        departure_time: data.get("departure_time")
-      },
+      flight: flight,
       operational_details: {
         hotel_or_building: data.get("hotel_or_building"),
         meeting_point: data.get("meeting_point"),
@@ -138,7 +153,7 @@
     const button = document.getElementById("submit-booking");
     const status = document.getElementById("submit-status");
     button.disabled = true;
-    button.textContent = "Submitting...";
+    button.textContent = "Saving booking...";
     status.textContent = "Creating your booking...";
 
     try {
@@ -155,7 +170,7 @@
     } catch (err) {
       status.textContent = err.message || "Something went wrong.";
       button.disabled = false;
-      button.textContent = "Submit Booking & Continue to WhatsApp";
+      button.textContent = "Confirm Booking";
     }
   }
 
