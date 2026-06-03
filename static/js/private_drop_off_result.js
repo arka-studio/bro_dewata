@@ -6,9 +6,9 @@
 
   function byId(id) { return document.getElementById(id); }
   function money(value) { return 'IDR ' + Math.round(value || 0).toLocaleString('en-US'); }
-  function basePrice(tier) {
+  function roundedPrice(tier) {
     const breakdown = (tier && tier.price_breakdown) || {};
-    return Number(breakdown.raw_price || breakdown.base_price || tier.price || 0);
+    return Number(breakdown.total || tier.price || breakdown.subtotal || breakdown.raw_price || breakdown.base_price || 0);
   }
   function imageUrl(tier) {
     if (!tier || !tier.cover_url) return '';
@@ -89,7 +89,7 @@
           <span class="bg-surface-container-low px-3 py-1 rounded-full">${active.max_luggage} bags</span>
           <span class="bg-surface-container-low px-3 py-1 rounded-full">Private Driver</span>
         </div>
-        <div class="flex items-end justify-between gap-4"><div><p class="text-xs uppercase tracking-wide text-on-surface-variant font-bold">Price</p><p class="text-sm text-on-surface-variant">Base transfer</p></div><div class="text-2xl font-extrabold">${money(basePrice(active))}</div></div>
+        <div class="flex items-end justify-between gap-4"><div><p class="text-xs uppercase tracking-wide text-on-surface-variant font-bold">Price</p><p class="text-sm text-on-surface-variant">Rounded estimate</p></div><div class="text-2xl font-extrabold">${money(roundedPrice(active))}</div></div>
       </div>`;
 
     byId('other-vehicles').innerHTML = '';
@@ -98,7 +98,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'w-full bg-white rounded-xl border border-outline-variant/30 p-4 flex justify-between items-center text-left hover:border-primary transition-all';
-      button.innerHTML = `<div><h4 class="font-extrabold">${tier.label}</h4><p class="text-xs text-on-surface-variant font-semibold">Max ${tier.max_pax} pax · ${tier.max_luggage} bags</p></div><span class="font-extrabold whitespace-nowrap">${money(basePrice(tier))}</span>`;
+      button.innerHTML = `<div><h4 class="font-extrabold">${tier.label}</h4><p class="text-xs text-on-surface-variant font-semibold">Max ${tier.max_pax} pax · ${tier.max_luggage} bags</p></div><span class="font-extrabold whitespace-nowrap">${money(roundedPrice(tier))}</span>`;
       button.addEventListener('click', function () {
         activeVehicleTierId = tier.id;
         sessionStorage.setItem('private_drop_off_active_vehicle_tier_id', activeVehicleTierId);
@@ -108,8 +108,8 @@
     });
 
     byId('price-summary').innerHTML = `
-      <div class="flex justify-between gap-4 text-on-surface-variant"><span>Base Transfer (${active.label})</span><span class="font-bold text-on-surface whitespace-nowrap">${money(basePrice(active))}</span></div>
-      <div class="pt-3 border-t border-outline-variant/30 flex justify-between gap-4 text-xl font-extrabold"><span>Total Estimate</span><span class="text-primary whitespace-nowrap">${money(basePrice(active))}</span></div>`;
+      <div class="flex justify-between gap-4 text-on-surface-variant"><span>Base Transfer (${active.label})</span><span class="font-bold text-on-surface whitespace-nowrap">${money(roundedPrice(active))}</span></div>
+      <div class="pt-3 border-t border-outline-variant/30 flex justify-between gap-4 text-xl font-extrabold"><span>Total Estimate</span><span class="text-primary whitespace-nowrap">${money(roundedPrice(active))}</span></div>`;
   }
 
   window.initPrivateDropOffResultMap = function () {
