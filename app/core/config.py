@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-in-production"
     DEBUG: bool = True
 
+    # ── Business Contact ─────────────────────────────────────────────────────
+    BRO_DEWATA_WHATSAPP_NUMBER: str = "628123456789"
+
     # ── Image Engine ─────────────────────────────────────────────────────────
     UPLOAD_DIR: str = "static/uploads"
     WEBP_QUALITY: int = 80
