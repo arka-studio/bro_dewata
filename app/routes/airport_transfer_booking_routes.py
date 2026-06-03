@@ -21,7 +21,9 @@ router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
-BRO_DEWATA_WHATSAPP_NUMBER = "628123456789"
+
+def _whatsapp_number() -> str:
+    return settings.BRO_DEWATA_WHATSAPP_NUMBER.strip().replace("+", "").replace(" ", "")
 
 
 @router.get("/transportation/airport-transfer/booking", response_class=HTMLResponse, tags=["Airport Transfer Booking"])
@@ -32,7 +34,7 @@ async def airport_transfer_booking_page(request: Request):
             "request": request,
             "title": "Airport Transfer Booking Details - Bro Dewata",
             "description": "Complete your Bali airport transfer booking details before WhatsApp confirmation.",
-            "whatsapp_number": BRO_DEWATA_WHATSAPP_NUMBER,
+            "whatsapp_number": _whatsapp_number(),
         },
     )
 
@@ -83,7 +85,7 @@ async def create_airport_transfer_booking(request: Request):
     booking_doc["_id"] = str(result.inserted_id)
 
     whatsapp_message = _build_whatsapp_message(booking_doc)
-    whatsapp_url = f"https://wa.me/{BRO_DEWATA_WHATSAPP_NUMBER}?text={quote(whatsapp_message)}"
+    whatsapp_url = f"https://wa.me/{_whatsapp_number()}?text={quote(whatsapp_message)}"
 
     return JSONResponse(
         {
