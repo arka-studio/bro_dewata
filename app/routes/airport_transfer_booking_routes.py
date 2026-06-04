@@ -1,4 +1,4 @@
-"""Public airport transfer booking checkout routes.
+"""Public transportation booking checkout routes.
 
 This module attaches its public routes to the already-included admin_products
 router so we can add the booking flow without changing app/main.py routing.
@@ -22,24 +22,47 @@ templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 
+SERVICE_PREFIX = {
+    "airport_transfer": "AT",
+    "private_drop_off": "DO",
+}
+
+SERVICE_LABEL = {
+    "airport_transfer": "Airport Transfer",
+    "private_drop_off": "Private Drop Off",
+}
+
+
 def _whatsapp_number() -> str:
     return settings.BRO_DEWATA_WHATSAPP_NUMBER.strip().replace("+", "").replace(" ", "")
 
 
-@router.get("/transportation/airport-transfer/booking", response_class=HTMLResponse, tags=["Airport Transfer Booking"])
+def _normalize_service_type(value: str | None) -> str:
+    service_type = (value or "airport_transfer").strip()
+    if service_type not in SERVICE_PREFIX:
+        return "airport_transfer"
+    return service_type
+
+
+@router.get("/transportation/airport-transfer/booking", response_class=HTMLResponse, tags=["Transportation Booking"])
 async def airport_transfer_booking_page(request: Request):
     return templates.TemplateResponse(
         "public/airport_transfer_booking.html",
         {
             "request": request,
-            "title": "Airport Transfer Booking Details - Bro Dewata",
-            "description": "Complete your Bali airport transfer booking details before WhatsApp confirmation.",
+            "title": "Transportation Booking Details - Bro Dewata",
+            "description": "Complete your Bro Dewata transport booking details before WhatsApp confirmation.",
             "whatsapp_number": _whatsapp_number(),
         },
     )
 
 
-@router.post("/api/airport-transfer/bookings", tags=["Airport Transfer Booking"])
+@router.get("/transportation/booking", response_class=HTMLResponse, tags=["Transportation Booking"])
+async def transportation_booking_page(request: Request):
+    return await airport_transfer_booking_page(request)
+
+
+@router.post("/api/airport-transfer/bookings", tags=["Transportation Booking"])
 async def create_airport_transfer_booking(request: Request):
     try:
         payload = await request.json()
@@ -49,6 +72,7 @@ async def create_airport_transfer_booking(request: Request):
     customer = payload.get("customer") or {}
     request_details = payload.get("request_details") or {}
     selected_vehicle = payload.get("selected_vehicle") or {}
+    service_type = _normalize_service_type(payload.get("service_type") or request_details.get("service_type"))
 
     if not customer.get("full_name"):
         raise HTTPException(status_code=422, detail="Full name is required")
@@ -60,11 +84,11 @@ async def create_airport_transfer_booking(request: Request):
         raise HTTPException(status_code=422, detail="Selected vehicle is missing")
 
     now = datetime.now(timezone.utc)
-    booking_code = await _generate_booking_code(now)
+    booking_code = await _generate_booking_code(now, service_type)
 
     booking_doc = {
         "booking_code": booking_code,
-        "service_type": "airport_transfer",
+        "service_type": service_type,
         "status": "pending",
         "customer": customer,
         "flight": payload.get("flight") or {},
@@ -76,7 +100,7 @@ async def create_airport_transfer_booking(request: Request):
         "selected_stops": payload.get("selected_stops") or [],
         "pricing": payload.get("pricing") or {},
         "notes": payload.get("notes") or "",
-        "source": "airport_transfer_booking_page",
+        "source": "transportation_booking_page",
         "created_at": now,
         "updated_at": now,
     }
@@ -98,12 +122,12 @@ async def create_airport_transfer_booking(request: Request):
     )
 
 
-async def _generate_booking_code(now: datetime) -> str:
-    prefix = f"BD-AT-{now.strftime('%Y%m%d')}"
+async def _generate_booking_code(now: datetime, service_type: str) -> str:
+    prefix = f"BD-{SERVICE_PREFIX.get(service_type, 'AT')}-{now.strftime('%Y%m%d')}"
     start_of_day = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
     count = await get_collection("bookings").count_documents(
         {
-            "service_type": "airport_transfer",
+            "service_type": service_type,
             "created_at": {"$gte": start_of_day},
         }
     )
@@ -118,17 +142,28 @@ def _money(value) -> str:
 
 
 def _build_whatsapp_message(booking: dict) -> str:
+    service_type = _normalize_service_type(booking.get("service_type"))
+    if service_type == "private_drop_off":
+        return _build_drop_off_whatsapp_message(booking)
+    return _build_airport_transfer_whatsapp_message(booking)
+
+
+def _common_booking_parts(booking: dict):
     customer = booking.get("customer") or {}
     req = booking.get("request_details") or {}
     route = booking.get("route") or {}
     vehicle = booking.get("selected_vehicle") or {}
     pricing = booking.get("pricing") or {}
-    flight = booking.get("flight") or {}
     ops = booking.get("operational_details") or {}
-    stops = booking.get("selected_stops") or []
-
     pickup = (route.get("pickup") or {}).get("name") or req.get("pickup_name") or "Pickup"
     destination = (route.get("destination") or {}).get("name") or req.get("destination_name") or "Destination"
+    return customer, req, route, vehicle, pricing, ops, pickup, destination
+
+
+def _build_airport_transfer_whatsapp_message(booking: dict) -> str:
+    customer, req, route, vehicle, pricing, ops, pickup, destination = _common_booking_parts(booking)
+    flight = booking.get("flight") or {}
+    stops = booking.get("selected_stops") or []
     stop_names = ", ".join([stop.get("name", "Stop") for stop in stops]) if stops else "No extra stop"
 
     lines = [
@@ -152,6 +187,39 @@ def _build_whatsapp_message(booking: dict) -> str:
         f"Flight: {flight.get('flight_number') or '-'} / {flight.get('airline') or '-'}",
         f"Meeting/Pickup Detail: {ops.get('hotel_or_building') or '-'}; {ops.get('meeting_point') or '-'}",
         f"Name Sign: {ops.get('name_sign') or customer.get('full_name') or '-'}",
+    ]
+
+    notes = booking.get("notes")
+    if notes:
+        lines.extend(["", f"Notes: {notes}"])
+
+    return "\n".join(lines)
+
+
+def _build_drop_off_whatsapp_message(booking: dict) -> str:
+    customer, req, route, vehicle, pricing, ops, pickup, destination = _common_booking_parts(booking)
+
+    lines = [
+        "Hi Bro Dewata! I have submitted a Private Drop Off booking.",
+        f"Booking Code: {booking.get('booking_code')}",
+        "",
+        f"Name: {customer.get('full_name')}",
+        f"WhatsApp: {customer.get('whatsapp')}",
+        f"Email: {customer.get('email') or '-'}",
+        f"Country: {customer.get('country') or '-'}",
+        "",
+        "Service: Private Drop Off",
+        f"Route: {pickup} → {destination}",
+        f"Date/Time: {req.get('date') or '-'} {req.get('time') or ''}",
+        f"Passengers: {req.get('adults') or '-'} adults, {req.get('children') or 0} children",
+        f"Luggage: {req.get('luggage') or '-'} bags",
+        f"Vehicle: {vehicle.get('label') or '-'}",
+        f"Distance: {route.get('distance_text') or '-'}",
+        f"Duration: {route.get('duration_text') or '-'}",
+        f"Estimated Total: {_money(pricing.get('total_estimate') or pricing.get('total'))}",
+        "",
+        f"Pickup Detail: {ops.get('pickup_detail') or ops.get('hotel_or_building') or '-'}",
+        f"Drop-off Detail: {ops.get('dropoff_detail') or ops.get('meeting_point') or '-'}",
     ]
 
     notes = booking.get("notes")
