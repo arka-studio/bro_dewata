@@ -15,3 +15,8 @@ try:
     from app.routes import admin_product_rental_routes  # noqa: F401
 except Exception:
     pass
+
+try:
+    from app.routes import rental_routes  # noqa: F401
+except Exception:
+    pass
