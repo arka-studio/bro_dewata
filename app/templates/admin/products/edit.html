@@ -447,4 +447,7 @@ document.getElementById("admin-product-form").addEventListener("submit", async (
     }
 });
 </script>
+{% if source == "products" %}
+<script src="/static/js/admin_product_rental_settings.js"></script>
+{% endif %}
 {% endblock %}
