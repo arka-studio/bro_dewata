@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
+    <div class="flex items-start gap-4">
+      <a href="/admin/vendor/experiences/{{ product.slug }}/edit" class="p-2 rounded-full hover:bg-surface-container transition-colors" aria-label="Back to unit edit">
+        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+      </a>
+      <div>
+        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Unit Availability</p>
+        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">{{ product.name }}</h1>
+        <p class="text-body-sm text-on-surface-variant mt-1">
+          {{ product.transport.brand if product.transport else '' }} {{ product.transport.model if product.transport else '' }}
+          {% if product.transport and product.transport.plate_number %} · {{ product.transport.plate_number }}{% endif %}
+        </p>
+        {% if vendor %}<p class="text-label-sm text-primary mt-2 font-bold">Vendor: {{ vendor.name }}</p>{% endif %}
+      </div>
+    </div>
+    <a href="/admin/vendor/experiences/{{ product.slug }}/edit" class="btn-secondary !h-10 !px-5 !text-[11px] self-start sm:self-auto">
+      <span class="material-symbols-outlined text-[16px]">edit</span>
+      Edit Unit
+    </a>
+  </div>
+
+  {% if success %}
+  <div class="card !bg-primary/10 border !border-primary/20 text-primary flex items-center gap-3 p-5 rounded-3xl">
+    <span class="material-symbols-outlined text-[24px] text-primary">check_circle</span>
+    <div>
+      <p class="text-body-md font-bold">Success</p>
+      <p class="text-label-sm text-on-surface-variant/80 mt-0.5">{{ success }}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="grid lg:grid-cols-3 gap-6 items-start">
+    <section class="lg:col-span-1 card space-y-5 sticky top-24">
+      <div>
+        <h2 class="text-title-medium font-bold text-on-surface">Block Unit</h2>
+        <p class="text-label-sm text-on-surface-variant mt-1">Use this for maintenance, offline booking, or manual hold.</p>
+      </div>
+      <form action="/admin/vendor/experiences/{{ product.slug }}/calendar/block" method="POST" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <label class="space-y-2">
+            <span class="input-label">Start Date</span>
+            <input type="date" name="start_date" required class="input-field w-full">
+          </label>
+          <label class="space-y-2">
+            <span class="input-label">Start Time</span>
+            <input type="time" name="start_time" required value="09:00" class="input-field w-full">
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="space-y-2">
+            <span class="input-label">End Date</span>
+            <input type="date" name="end_date" required class="input-field w-full">
+          </label>
+          <label class="space-y-2">
+            <span class="input-label">End Time</span>
+            <input type="time" name="end_time" required value="17:00" class="input-field w-full">
+          </label>
+        </div>
+        <label class="space-y-2 block">
+          <span class="input-label">Status</span>
+          <select name="status" class="input-field w-full">
+            <option value="blocked">Blocked</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="booked">Booked</option>
+            <option value="pending_hold">Pending Hold</option>
+          </select>
+        </label>
+        <label class="space-y-2 block">
+          <span class="input-label">Service Type</span>
+          <select name="service_type" class="input-field w-full">
+            <option value="manual_block">Manual Block</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="airport_transfer">Airport Transfer</option>
+            <option value="airport_dropoff">Airport Drop Off</option>
+            <option value="drop_off">Drop Off</option>
+            <option value="rental">Rental</option>
+            <option value="tour_6h">Tour 6H</option>
+            <option value="tour_12h">Tour 12H</option>
+          </select>
+        </label>
+        <label class="space-y-2 block">
+          <span class="input-label">Reason</span>
+          <textarea name="reason" rows="4" class="input-field w-full py-4" placeholder="Example: service rutin bengkel, offline booking, driver unavailable..."></textarea>
+        </label>
+        <button type="submit" class="btn-primary w-full !h-12">
+          <span class="material-symbols-outlined text-[18px]">event_busy</span>
+          Save Block
+        </button>
+      </form>
+    </section>
+
+    <section class="lg:col-span-2 space-y-6">
+      <div class="card space-y-5">
+        <div>
+          <h2 class="text-title-medium font-bold text-on-surface">Filter Calendar</h2>
+          <p class="text-label-sm text-on-surface-variant mt-1">Default availability is available. Only blocked/booked/maintenance periods are stored.</p>
+        </div>
+        <form method="GET" action="/admin/vendor/experiences/{{ product.slug }}/calendar" class="grid sm:grid-cols-4 gap-3 items-end">
+          <label class="space-y-2">
+            <span class="input-label">From</span>
+            <input type="date" name="start_at" value="{{ current_start }}" class="input-field w-full">
+          </label>
+          <label class="space-y-2">
+            <span class="input-label">To</span>
+            <input type="date" name="end_at" value="{{ current_end }}" class="input-field w-full">
+          </label>
+          <label class="space-y-2">
+            <span class="input-label">Status</span>
+            <select name="status" class="input-field w-full">
+              {% for option in status_options %}
+              <option value="{{ option }}" {{ 'selected' if current_status == option else '' }}>{{ option.replace('_', ' ').title() }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="btn-secondary !h-12">
+            <span class="material-symbols-outlined text-[18px]">filter_alt</span>
+            Filter
+          </button>
+        </form>
+      </div>
+
+      <div class="card space-y-5">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-title-medium font-bold text-on-surface">Calendar Blocks</h2>
+            <p class="text-label-sm text-on-surface-variant mt-1">{{ events|length }} records found.</p>
+          </div>
+          <span class="material-symbols-outlined text-primary">calendar_month</span>
+        </div>
+
+        {% if events %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-body-sm">
+            <thead class="text-label-xs uppercase tracking-widest text-on-surface-variant border-b border-outline-variant/30">
+              <tr>
+                <th class="py-3 pr-4">Time</th>
+                <th class="py-3 pr-4">Status</th>
+                <th class="py-3 pr-4">Service</th>
+                <th class="py-3 pr-4">Reason</th>
+                <th class="py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/20">
+              {% for event in events %}
+              <tr>
+                <td class="py-4 pr-4 min-w-[220px]">
+                  <p class="font-bold text-on-surface">{{ event.start_display }}</p>
+                  <p class="text-label-sm text-on-surface-variant">to {{ event.end_display }}</p>
+                  {% if event.booking_code %}<p class="text-label-xs text-primary mt-1 font-bold">{{ event.booking_code }}</p>{% endif %}
+                </td>
+                <td class="py-4 pr-4">
+                  <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {{ 'bg-error/10 text-error' if event.status == 'maintenance' else 'bg-primary/10 text-primary' }}">
+                    {{ event.status_label }}
+                  </span>
+                </td>
+                <td class="py-4 pr-4 font-semibold text-on-surface">{{ event.service_label }}</td>
+                <td class="py-4 pr-4 text-on-surface-variant min-w-[180px]">{{ event.reason or '-' }}</td>
+                <td class="py-4 text-right">
+                  <form action="/admin/vendor/experiences/{{ product.slug }}/calendar/{{ event.id }}/delete" method="POST" onsubmit="return confirm('Remove this calendar block?')">
+                    <button type="submit" class="btn-secondary !h-9 !px-3 !text-[10px]">
+                      <span class="material-symbols-outlined text-[15px]">delete</span>
+                      Remove
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="rounded-2xl border border-dashed border-outline-variant/40 bg-surface-container-low p-8 text-center">
+          <span class="material-symbols-outlined text-primary text-[36px]">event_available</span>
+          <h3 class="text-title-small font-bold text-on-surface mt-3">No blocks found</h3>
+          <p class="text-body-sm text-on-surface-variant mt-1">This unit is available unless a block is added.</p>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
