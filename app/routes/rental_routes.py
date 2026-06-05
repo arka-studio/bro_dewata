@@ -17,7 +17,7 @@ def _whatsapp_number() -> str:
     return settings.BRO_DEWATA_WHATSAPP_NUMBER.strip().replace("+", "").replace(" ", "")
 
 
-def _image_url(value: str | None) -> str:
+def _image_url(value):
     if not value:
         return "/static/uploads/units/tier-standard-6a0955.webp"
     if value.startswith(("http://", "https://", "/")):
@@ -27,12 +27,15 @@ def _image_url(value: str | None) -> str:
 
 def _money(value) -> str:
     try:
-        return f"IDR {int(round(float(value))):,}"
+        amount = float(value or 0)
+        if amount <= 0:
+            return "On request"
+        return f"IDR {int(round(amount)):,}"
     except Exception:
         return "On request"
 
 
-def _label(value: str | None, fallback: str = "On request") -> str:
+def _label(value, fallback="On request") -> str:
     if not value:
         return fallback
     return str(value).replace("_", " ").replace("-", " ").title()
@@ -43,24 +46,35 @@ def _availability_url(unit_name: str) -> str:
     return f"https://wa.me/{_whatsapp_number()}?text={quote(message)}"
 
 
-def _rental_unit(product: dict) -> dict:
+def _rental_unit(product: dict, tier_by_id: dict) -> dict:
     transport = product.get("transport") or {}
     specs = transport.get("specifications") or {}
     rental = product.get("rental") or {}
-    pricing = product.get("pricing") or {}
-    rental_pricing = pricing.get("rental") or {}
+    product_pricing = product.get("pricing") or {}
+    product_rental_pricing = product_pricing.get("rental") or {}
 
-    daily_price = rental_pricing.get("daily_price") or pricing.get("daily_price") or 0
+    tier_id = transport.get("tier") or ""
+    tier = tier_by_id.get(tier_id) or {}
+    tier_pricing = tier.get("pricing") or {}
+    tier_rental_pricing = tier_pricing.get("rental") or {}
+
+    daily_price = tier_rental_pricing.get("daily_price") or product_rental_pricing.get("daily_price") or 0
+    min_days = tier_rental_pricing.get("min_days") or product_rental_pricing.get("min_days") or 1
+    deposit_amount = tier_rental_pricing.get("deposit_amount") or product_rental_pricing.get("deposit_amount") or 0
+    delivery_fee = tier_rental_pricing.get("delivery_fee") or product_rental_pricing.get("delivery_fee") or 0
+
     name = product.get("name") or transport.get("model") or "Rental Unit"
     exterior = transport.get("exterior_photo_url")
     interior = transport.get("interior_photo_url")
-    cover = product.get("cover_url") or exterior or interior
+    cover = product.get("cover_url") or exterior or interior or tier.get("cover_url")
 
     return {
         "name": name,
         "slug": product.get("slug"),
         "description": product.get("description") or "Reliable rental unit for flexible Bali travel.",
-        "unit_type": transport.get("unit_type") or "Rental Car",
+        "unit_type": transport.get("unit_type") or tier.get("label") or "Rental Car",
+        "tier_id": tier_id,
+        "tier_label": tier.get("label") or _label(tier_id, "Tier"),
         "brand": transport.get("brand") or "",
         "model": transport.get("model") or "",
         "cover_url": _image_url(cover),
@@ -68,9 +82,9 @@ def _rental_unit(product: dict) -> dict:
         "interior_photo_url": _image_url(interior or cover),
         "daily_price": daily_price,
         "daily_price_text": _money(daily_price),
-        "min_days": rental_pricing.get("min_days") or 1,
-        "deposit_amount": rental_pricing.get("deposit_amount") or 0,
-        "delivery_fee": rental_pricing.get("delivery_fee") or 0,
+        "min_days": min_days,
+        "deposit_amount": deposit_amount,
+        "delivery_fee": delivery_fee,
         "transmission": _label(rental.get("transmission"), "On request"),
         "fuel": _label(rental.get("fuel"), "On request"),
         "rental_type": _label(rental.get("rental_type"), "Self Drive"),
@@ -86,8 +100,7 @@ def _rental_unit(product: dict) -> dict:
 
 @router.get("/transportation/rental", response_class=HTMLResponse, tags=["Transportation"])
 async def rental_page(request: Request):
-    products_col = get_collection("products")
-    docs = await products_col.find(
+    docs = await get_collection("products").find(
         {
             "category_id": "transport",
             "service_types": "rental",
@@ -95,7 +108,10 @@ async def rental_page(request: Request):
         }
     ).sort("name", 1).to_list(length=100)
 
-    rental_units = [_rental_unit(doc) for doc in docs]
+    tiers = await get_collection("master_tiers").find({}).to_list(length=100)
+    tier_by_id = {tier.get("id"): tier for tier in tiers if tier.get("id")}
+
+    rental_units = [_rental_unit(doc, tier_by_id) for doc in docs]
     featured_unit = rental_units[0] if rental_units else None
 
     return templates.TemplateResponse(
