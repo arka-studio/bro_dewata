@@ -1,5 +1,5 @@
 from fastapi import Form, Request, UploadFile, File, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.core import image_engine
 from app.core.database import get_collection
@@ -56,6 +56,15 @@ def _tier_pricing(
             "delivery_fee": _parse_price(rental_delivery_fee),
         },
     }
+
+
+@router.get("/tiers/{tier_id}/rental-data")
+async def get_tier_rental_data(tier_id: str):
+    doc = await get_collection("master_tiers").find_one({"id": tier_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Tier not found.")
+    pricing = doc.get("pricing") or {}
+    return JSONResponse({"ok": True, "rental": pricing.get("rental") or {}})
 
 
 @router.post("/tiers/register-with-rental", response_class=HTMLResponse)
