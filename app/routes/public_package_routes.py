@@ -1,0 +1,209 @@
+from __future__ import annotations
+
+from urllib.parse import quote
+
+from fastapi import HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+
+from app.core.config import settings
+from app.core.database import get_collection
+from app.routes import admin_packages
+
+router = admin_packages.router
+templates = Jinja2Templates(directory="app/templates")
+templates.env.globals["BASE_URL"] = settings.BASE_URL
+
+DURATION_OPTIONS = {
+    "price_6h": 6,
+    "price_10h": 10,
+    "price_12h": 12,
+}
+
+
+def _whatsapp_number() -> str:
+    return settings.BRO_DEWATA_WHATSAPP_NUMBER.strip().replace("+", "").replace(" ", "")
+
+
+def _image_url(value: str | None) -> str:
+    if not value:
+        return "/static/uploads/units/tier-standard-6a0955.webp"
+    if value.startswith(("http://", "https://", "/")):
+        return value
+    return f"/{value}"
+
+
+def _label(value: str | None, fallback: str = "Package") -> str:
+    if not value:
+        return fallback
+    return str(value).replace("_", " ").replace("-", " ").title()
+
+
+def _number(value, default: float | None = None) -> float | None:
+    if value in (None, ""):
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _money(value, currency: str = "IDR") -> str:
+    amount = _number(value, None)
+    if amount is None or amount <= 0:
+        return "On request"
+    if currency == "IDR":
+        return f"IDR {int(round(amount)):,}"
+    return f"{currency} {amount:,.0f}"
+
+
+def _duration_key(package: dict) -> str:
+    unit = package.get("unit") or {}
+    duration_key = unit.get("duration_key") or package.get("duration_key")
+    if duration_key in DURATION_OPTIONS:
+        return duration_key
+    hours = ((package.get("overtime_policy") or {}).get("included_duration_hours") or unit.get("included_duration_hours"))
+    for key, value in DURATION_OPTIONS.items():
+        if str(hours) == str(value):
+            return key
+    return "price_10h"
+
+
+def _duration_hours(package: dict) -> int:
+    unit = package.get("unit") or {}
+    hours = unit.get("included_duration_hours") or (package.get("overtime_policy") or {}).get("included_duration_hours")
+    try:
+        if hours:
+            return int(float(hours))
+    except (TypeError, ValueError):
+        pass
+    return DURATION_OPTIONS.get(_duration_key(package), 10)
+
+
+def _route_status(package: dict) -> str:
+    route = package.get("route") or {}
+    if package.get("is_route_valid") is True:
+        return "validated"
+    status = route.get("status") or "unchecked"
+    return str(status).replace("_", "-")
+
+
+def _package_whatsapp_url(package: dict) -> str:
+    name = package.get("name") or "a Bali package"
+    message = f"Hi Bro Dewata! I want to ask about the package: {name}."
+    return f"https://wa.me/{_whatsapp_number()}?text={quote(message)}"
+
+
+async def _tier_starting_price(duration_key: str) -> float | None:
+    tiers = await get_collection("master_tiers").find({"is_active": {"$ne": False}}).to_list(length=100)
+    candidates = []
+    for tier in tiers:
+        pricing = tier.get("pricing") or {}
+        hourly = pricing.get("hourly") or {}
+        value = _number(hourly.get(duration_key), None)
+        if value and value > 0:
+            candidates.append(value)
+    return min(candidates) if candidates else None
+
+
+async def _package_starting_price(package: dict) -> tuple[float | None, str, str]:
+    preview = package.get("pricing_preview") or {}
+    currency = preview.get("currency") or ((package.get("unit") or {}).get("snapshot_pricing") or {}).get("currency") or "IDR"
+
+    for key in ("estimated_total_for_2_adult", "estimated_total_2_adults", "unit_total", "unit_price"):
+        value = _number(preview.get(key), None)
+        if value and value > 0:
+            suffix = "for 2 adults" if "estimated_total" in key else "per package"
+            return value, currency, suffix
+
+    unit_snapshot = ((package.get("unit") or {}).get("snapshot_pricing") or {})
+    value = _number(unit_snapshot.get("unit_price"), None)
+    if value and value > 0:
+        return value, unit_snapshot.get("currency") or currency, "per package"
+
+    tier_value = await _tier_starting_price(_duration_key(package))
+    if tier_value:
+        return tier_value, "IDR", "starting price"
+    return None, currency, ""
+
+
+async def _package_card(package: dict) -> dict:
+    price, currency, suffix = await _package_starting_price(package)
+    copywriting = package.get("copywriting") or {}
+    description = (
+        package.get("short_description")
+        or copywriting.get("short_description")
+        or package.get("description")
+        or "A curated Bali itinerary with private transport and local support."
+    )
+    destinations = package.get("destinations") or []
+    duration_hours = _duration_hours(package)
+    card = {
+        "name": package.get("name") or "Curated Bali Package",
+        "slug": package.get("slug"),
+        "description": description,
+        "category": _label(package.get("category_id"), "Package"),
+        "area": _label(package.get("package_area") or package.get("route_area"), "Bali"),
+        "cover_url": _image_url(package.get("cover_url")),
+        "destination_count": len(destinations),
+        "duration_hours": duration_hours,
+        "duration_type": "half-day" if duration_hours <= 6 else "full-day" if duration_hours <= 12 else "multi-day",
+        "price": price,
+        "price_text": _money(price, currency),
+        "price_suffix": suffix,
+        "route_status": _route_status(package),
+        "is_popular": package.get("is_popular") is True,
+        "href": f"/packages/{package.get('slug')}",
+        "whatsapp_url": _package_whatsapp_url(package),
+        "destinations": destinations,
+    }
+    return card
+
+
+@router.get("/packages", response_class=HTMLResponse, tags=["Public Packages"])
+async def packages_page(request: Request, q: str = Query(""), duration: str = Query("all")):
+    query: dict = {"is_published": True}
+    if q:
+        query["$or"] = [
+            {"name": {"$regex": q, "$options": "i"}},
+            {"description": {"$regex": q, "$options": "i"}},
+            {"package_area": {"$regex": q, "$options": "i"}},
+        ]
+    docs = await get_collection("packages").find(query).sort([("is_popular", -1), ("updated_at", -1)]).to_list(length=120)
+    cards = [await _package_card(doc) for doc in docs]
+    if duration in {"half-day", "full-day", "multi-day"}:
+        cards = [card for card in cards if card.get("duration_type") == duration]
+
+    hero_package = next((card for card in cards if card.get("cover_url")), None) or (cards[0] if cards else None)
+    return templates.TemplateResponse(
+        "public/packages.html",
+        {
+            "request": request,
+            "title": "Ready-Made Bali Packages | Bro Dewata",
+            "description": "Browse ready-made Bali travel packages with curated destinations, private transport, and local WhatsApp support.",
+            "packages": cards,
+            "hero_package": hero_package,
+            "current_q": q,
+            "current_duration": duration,
+            "whatsapp_number": _whatsapp_number(),
+        },
+    )
+
+
+@router.get("/packages/{slug}", response_class=HTMLResponse, tags=["Public Packages"])
+async def package_detail_page(request: Request, slug: str):
+    package = await get_collection("packages").find_one({"slug": slug, "is_published": True})
+    if not package:
+        raise HTTPException(status_code=404, detail="Package not found.")
+    card = await _package_card(package)
+    return templates.TemplateResponse(
+        "public/package_detail.html",
+        {
+            "request": request,
+            "title": f"{card['name']} | Bro Dewata Packages",
+            "description": card["description"],
+            "package": card,
+            "raw_package": package,
+            "whatsapp_number": _whatsapp_number(),
+        },
+    )
