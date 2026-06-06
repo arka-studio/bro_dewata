@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bro Dewata - Bali Packages</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary": "#006e2e",
+                        "on-background": "#191c1d",
+                        "background": "#f8f9fa",
+                        "tertiary": "#af294c",
+                        "outline": "#6d7b6c",
+                        "secondary-fixed-dim": "#c8c6c5",
+                        "primary-fixed": "#71fe91",
+                        "error-container": "#ffdad6",
+                        "on-tertiary-fixed": "#400013",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface-dim": "#d9dadb",
+                        "on-error": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-tint": "#006e2e",
+                        "surface-variant": "#e1e3e4",
+                        "on-surface-variant": "#3d4a3d",
+                        "on-primary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "inverse-surface": "#2e3132",
+                        "surface-container-high": "#e7e8e9",
+                        "tertiary-container": "#fd6584",
+                        "secondary-fixed": "#e5e2e1",
+                        "primary-container": "#00b14f",
+                        "on-secondary-fixed": "#1c1b1b",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary-container": "#636262",
+                        "primary-fixed-dim": "#52e078",
+                        "on-secondary-fixed-variant": "#474746",
+                        "secondary": "#5f5e5e",
+                        "on-tertiary-container": "#680024",
+                        "tertiary-fixed-dim": "#ffb2bc",
+                        "inverse-primary": "#52e078",
+                        "on-surface": "#191c1d",
+                        "inverse-on-surface": "#f0f1f2",
+                        "surface-container": "#edeeef",
+                        "on-tertiary-fixed-variant": "#8e0b36",
+                        "surface-container-low": "#f3f4f5",
+                        "surface-bright": "#f8f9fa",
+                        "on-secondary": "#ffffff",
+                        "on-primary-container": "#003a15",
+                        "on-primary-fixed": "#002109",
+                        "on-primary-fixed-variant": "#005321",
+                        "secondary-container": "#e2dfde",
+                        "on-tertiary": "#ffffff",
+                        "surface": "#f8f9fa",
+                        "outline-variant": "#bccbb9",
+                        "tertiary-fixed": "#ffd9dd"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "section-gap": "64px",
+                        "margin-mobile": "20px",
+                        "stack-md": "16px",
+                        "gutter": "24px",
+                        "container-max-width": "1280px",
+                        "unit": "4px",
+                        "stack-sm": "8px",
+                        "margin-desktop": "40px",
+                        "stack-lg": "32px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .soft-shadow { box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04); }
+        .hover-shadow:hover { box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08); }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased pt-20">
+<!-- TopNavBar (Shared Component) -->
+<nav class="bg-surface/90 dark:bg-surface-dim/90 backdrop-blur-md fixed top-0 w-full z-50 border-b border-outline-variant dark:border-outline shadow-sm dark:shadow-none hidden md:flex justify-between items-center px-margin-desktop h-20 max-w-container-max-width mx-auto">
+<div class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed">Bro Dewata</div>
+<div class="flex gap-gutter items-center">
+<a class="font-label-md text-label-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">Home</a>
+<a class="font-label-md text-label-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">Transportation</a>
+<a class="font-label-md text-label-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">Destinations</a>
+<a class="font-label-md text-label-md text-primary dark:text-primary-fixed border-b-2 border-primary dark:border-primary-fixed pb-1" href="#">Packages</a>
+<a class="font-label-md text-label-md text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-primary-fixed transition-colors" href="#">Categories</a>
+</div>
+<div class="flex items-center gap-stack-md">
+<span class="material-symbols-outlined text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-all rounded-full p-2 cursor-pointer">search</span>
+<button class="bg-primary-container text-on-primary-container font-label-md text-label-md px-6 py-3 rounded-full hover:bg-primary-fixed-dim transition-colors active:scale-95 duration-200">Book Now</button>
+</div>
+</nav>
+<main class="max-w-container-max-width mx-auto px-margin-mobile md:px-margin-desktop pb-section-gap">
+<!-- Hero Section -->
+<section class="py-section-gap grid md:grid-cols-2 gap-section-gap items-center">
+<div class="flex flex-col gap-stack-lg">
+<h1 class="font-display-lg text-display-lg text-on-surface">Bali Packages, Made Around Your Trip.</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Choose a ready-made itinerary or build your own custom Bali route with destinations, transport, and local support.</p>
+<div class="flex flex-wrap gap-stack-md pt-stack-sm">
+<button class="bg-primary-container text-on-primary font-label-md text-label-md px-6 py-3 rounded-full hover:opacity-90 transition-opacity">Explore Packages</button>
+<button class="bg-surface text-on-surface border border-outline-variant font-label-md text-label-md px-6 py-3 rounded-full hover:bg-surface-container-low transition-colors">Build Custom Package</button>
+</div>
+<div class="flex flex-wrap gap-gutter pt-stack-lg">
+<div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[20px]">verified</span><span class="font-label-sm text-label-sm text-on-surface-variant">Curated Routes</span></div>
+<div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[20px]">directions_car</span><span class="font-label-sm text-label-sm text-on-surface-variant">Private Transport</span></div>
+<div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[20px]">tune</span><span class="font-label-sm text-label-sm text-on-surface-variant">Customizable</span></div>
+<div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[20px]">forum</span><span class="font-label-sm text-label-sm text-on-surface-variant">WhatsApp Support</span></div>
+</div>
+</div>
+<div class="relative h-[500px] w-full rounded-xl overflow-hidden border border-outline-variant soft-shadow bg-surface-container-lowest">
+<img alt="Bali scenic view" class="absolute inset-0 w-full h-full object-cover opacity-80" data-alt="A breathtaking, wide-angle landscape photograph of Bali. The scene features lush, vivid green rice terraces cascading down a hillside under a bright, clear blue sky. Soft, golden-hour sunlight gently illuminates the verdant landscape, highlighting the intricate textures of the fields. In the background, a distant volcanic peak is subtly visible through a light morning mist. The overall aesthetic is vibrant, expansive, and high-end, evoking a sense of premium tropical travel and natural serenity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDmc5Grdm_DGWBfEoncc8CCUVtwxLiW8iMUGRCStGJDw2cHIuGWiFoGdnP4YBe3hJn1-vqE3qnWaTpvz02lZ2_UqbBzUdivuVXWhmNWVEM9OMA9A9LyqiXKkn1jRfzrgqudaDkOLcKzNkbRp_T5ss-RECEhI8RSxV5aSmCRjoilhm32uAYAWpKYPXr_QcvowXUwRpt2mt4tDSV4AaFQtoQkPA1oWkxEl4hLW-jXhv0tfgTjBZ-_I6W0_YHl7PHgXQBTrTCVVwLEMI2N"/>
+<!-- Floating Itinerary Card Mockup -->
+<div class="absolute bottom-6 left-6 right-6 bg-surface-container-lowest/95 backdrop-blur-sm border border-outline-variant rounded-xl p-stack-md soft-shadow">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-headline-md text-headline-md text-on-surface">Uluwatu Sunset Route</h3>
+<span class="material-symbols-outlined text-primary">map</span>
+</div>
+<div class="flex gap-4 text-on-surface-variant font-label-sm text-label-sm mb-4">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">location_on</span> 3 destinations</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">schedule</span> 10 hours</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2 font-body-sm text-body-sm text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span> Private transport included
+                    </div>
+</div>
+</div>
+</section>
+<!-- Segmented Control -->
+<div class="flex justify-center mb-section-gap">
+<div class="inline-flex bg-surface-container-low rounded-full p-1 border border-outline-variant"><button class="px-8 py-3 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm border border-outline-variant">Ready-Made Packages</button><button class="px-8 py-3 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors">Custom Package</button></div>
+</div>
+<!-- SECTION 1: Ready-Made Packages -->
+<section class="mb-section-gap" id="ready-made-section"><div class="flex flex-col gap-stack-lg"><div class="flex flex-wrap gap-4 items-center justify-between mb-4"><div class="flex gap-2"><button class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md">All</button><button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors">Half Day</button><button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors">Full Day</button><button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors">Multi-Day</button></div><div class="relative"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span><input class="pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-full font-body-sm focus:ring-2 focus:ring-primary w-64" placeholder="Search packages..." type="text"/></div></div><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter"><div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant soft-shadow hover-shadow transition-all group"><div class="h-48 bg-surface-variant relative"><div class="absolute top-3 left-3 bg-primary/90 text-on-primary px-3 py-1 rounded-full font-label-sm text-label-sm">Best Seller</div></div><div class="p-4"><div class="flex justify-between items-start mb-2"><h3 class="font-headline-md text-[20px] text-on-surface">Uluwatu Sunset Route</h3><div class="flex items-center gap-1 text-primary"><span class="material-symbols-outlined text-[18px] fill-1">star</span><span class="font-label-md">4.9</span></div></div><p class="text-body-sm text-on-surface-variant mb-4 line-clamp-2">Experience the magical sunset at Uluwatu Temple followed by a traditional Kecak Fire Dance.</p><div class="flex items-center justify-between pt-4 border-t border-outline-variant"><div class="text-primary font-headline-md text-[18px]">IDR 450k<span class="text-label-sm text-on-surface-variant font-normal">/pax</span></div><button class="bg-primary-container text-on-primary-container px-4 py-2 rounded-full font-label-md text-label-sm hover:bg-primary-fixed-dim transition-colors">View Details</button></div></div></div><div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant soft-shadow hover-shadow transition-all group"><div class="h-48 bg-surface-variant relative"></div><div class="p-4"><div class="flex justify-between items-start mb-2"><h3 class="font-headline-md text-[20px] text-on-surface">Ubud Culture &amp; Nature</h3><div class="flex items-center gap-1 text-primary"><span class="material-symbols-outlined text-[18px] fill-1">star</span><span class="font-label-md">4.8</span></div></div><p class="text-body-sm text-on-surface-variant mb-4 line-clamp-2">Explore the heart of Bali's culture with visits to rice terraces, waterfalls, and local craft villages.</p><div class="flex items-center justify-between pt-4 border-t border-outline-variant"><div class="text-primary font-headline-md text-[18px]">IDR 550k<span class="text-label-sm text-on-surface-variant font-normal">/pax</span></div><button class="bg-primary-container text-on-primary-container px-4 py-2 rounded-full font-label-md text-label-sm hover:bg-primary-fixed-dim transition-colors">View Details</button></div></div></div><div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant soft-shadow hover-shadow transition-all group"><div class="h-48 bg-surface-variant relative"></div><div class="p-4"><div class="flex justify-between items-start mb-2"><h3 class="font-headline-md text-[20px] text-on-surface">Nusa Penida Escape</h3><div class="flex items-center gap-1 text-primary"><span class="material-symbols-outlined text-[18px] fill-1">star</span><span class="font-label-md">4.7</span></div></div><p class="text-body-sm text-on-surface-variant mb-4 line-clamp-2">A full day adventure to the most iconic spots of Nusa Penida island including Kelingking Beach.</p><div class="flex items-center justify-between pt-4 border-t border-outline-variant"><div class="text-primary font-headline-md text-[18px]">IDR 850k<span class="text-label-sm text-on-surface-variant font-normal">/pax</span></div><button class="bg-primary-container text-on-primary-container px-4 py-2 rounded-full font-label-md text-label-sm hover:bg-primary-fixed-dim transition-colors">View Details</button></div></div></div></div></div></section>
+</main>
+<!-- Footer (Shared Component) -->
+<footer class="bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline w-full py-stack-lg mt-auto">
+<div class="flex flex-col md:flex-row justify-between items-center px-margin-desktop max-w-container-max-width mx-auto gap-stack-md">
+<div class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface">Bro Dewata</div>
+<div class="flex flex-wrap justify-center gap-stack-md">
+<a class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed underline transition-opacity duration-300" href="#">Privacy Policy</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed underline transition-opacity duration-300" href="#">Terms of Service</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed underline transition-opacity duration-300" href="#">Contact Us</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed underline transition-opacity duration-300" href="#">About Bali</a>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">© 2024 Bro Dewata Bali. Island Modernity.</div>
+</div>
+</footer>
+</body></html>
