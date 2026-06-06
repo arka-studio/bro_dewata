@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ BASE_URL }}/packages">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config={theme:{extend:{colors:{background:'#f8f9fa',surface:'#f8f9fa','surface-container-lowest':'#ffffff','surface-container-low':'#f3f4f5','surface-container':'#edeeef','surface-container-high':'#e7e8e9','on-surface':'#191c1d','on-surface-variant':'#3d4a3d',primary:'#006e2e','primary-container':'#00b14f','on-primary':'#ffffff','on-primary-container':'#003a15',outline:'#6d7b6c','outline-variant':'#bccbb9',tertiary:'#585f6c'},fontFamily:{sans:['Inter','system-ui','sans-serif']}}}};
+  </script>
+  <style>
+    :root{--surface:#f8f9fa;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}img{display:block;max-width:100%}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}.hn-header{position:sticky;top:0;z-index:50;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(229,231,235,.9)}.hn-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hn-nav-inner{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.hn-brand{display:flex;align-items:center;gap:12px;font-weight:800;color:var(--green-dark);letter-spacing:-.02em}.hn-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:800}.hn-desktop-nav{display:flex;align-items:center;gap:30px}.hn-nav-link{position:relative;font-size:14px;font-weight:600;color:#3d4a3d}.hn-nav-link:hover,.hn-nav-link.active{color:var(--green-dark)}.hn-desktop-nav .hn-nav-link.active::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:2px;border-radius:999px;background:var(--green)}.hn-mobile-toggle{display:none;width:42px;height:42px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--green-dark);place-items:center}.hn-mobile-nav{display:none;padding:0 0 18px;gap:14px}.hn-mobile-nav.open{display:grid}.hn-btn{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:0 22px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.hn-btn-primary{background:var(--green);color:#fff;border:1px solid var(--green)}.hf-container,.section-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hf-footer{background:#fff;border-top:1px solid var(--border);padding:56px 0}.hf-footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.2fr;gap:28px}.hf-footer p,.hf-footer a{color:var(--muted);font-size:14px;line-height:1.75;margin:0 0 8px}.hf-footer h3{margin:0 0 12px;color:var(--green-dark);font-size:24px;font-weight:800}.hf-footer h4{margin:0 0 12px;font-size:14px;font-weight:700}.hf-footer a{display:block}.soft-shadow{box-shadow:0 16px 38px -24px rgba(15,23,42,.35)}.package-card{background:#fff;border:1px solid rgba(188,203,185,.55);border-radius:24px;overflow:hidden;box-shadow:0 14px 30px -24px rgba(15,23,42,.28);transition:.2s}.package-card:hover{transform:translateY(-2px);box-shadow:0 22px 44px -26px rgba(15,23,42,.38);border-color:rgba(0,110,46,.25)}.package-image{aspect-ratio:16/10;background:#e7e8e9}.package-image img{width:100%;height:100%;object-fit:cover}.hero-card{position:relative;border-radius:28px;overflow:hidden;background:#fff;border:1px solid rgba(188,203,185,.55);box-shadow:0 20px 42px -28px rgba(15,23,42,.45)}.hero-media{aspect-ratio:4/3;background:#e7e8e9}.hero-media img{width:100%;height:100%;object-fit:cover}.hero-float{position:absolute;left:20px;right:20px;bottom:20px;background:rgba(255,255,255,.93);border:1px solid rgba(255,255,255,.85);border-radius:20px;padding:18px;backdrop-filter:blur(10px)}.chip{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;background:#fff;border:1px solid var(--border);color:#3d4a3d}.chip.active{background:var(--green-dark);border-color:var(--green-dark);color:#fff}.form-control{width:100%;border:0;border-radius:999px;background:#f3f4f5;padding:12px 16px 12px 42px;font-size:14px}.form-control:focus{outline:2px solid rgba(0,177,79,.22);box-shadow:none}.line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}@media(max-width:980px){.hn-desktop-nav,.hn-nav-cta{display:none}.hn-mobile-toggle{display:inline-grid}.hf-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-grid{grid-template-columns:1fr!important}.hero-media{aspect-ratio:16/10}.hero-float{position:static;margin:12px}}@media(max-width:640px){.hn-container,.section-container,.hf-container{width:min(100% - 32px,1180px)}.hn-nav-inner{height:68px}.hf-footer-grid{grid-template-columns:1fr}.hero-title{font-size:34px!important;line-height:1.08!important}.hero-actions{display:grid!important;grid-template-columns:1fr!important}.filter-row{display:grid!important;grid-template-columns:1fr!important}.filter-chips{overflow:auto;padding-bottom:4px;flex-wrap:nowrap!important}.hero-card{border-radius:22px}.package-grid{gap:18px!important}.hf-footer{padding:40px 0}}
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased">
+  <header class="hn-header">
+    <div class="hn-container hn-nav-inner">
+      <a class="hn-brand" href="/" aria-label="Bro Dewata home"><span class="hn-brand-mark">BD</span><span>Bro Dewata</span></a>
+      <nav class="hn-desktop-nav" aria-label="Main navigation"><a class="hn-nav-link" href="/">Home</a><a class="hn-nav-link" href="/transportation">Transportation</a><a class="hn-nav-link" href="/#destinations">Destinations</a><a class="hn-nav-link active" href="/packages">Packages</a><a class="hn-nav-link" href="/#categories">Categories</a></nav>
+      <a class="hn-btn hn-btn-primary hn-nav-cta" href="/packages/custom">Build Custom</a>
+      <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+    </div>
+    <nav id="mobile-menu" class="hn-container hn-mobile-nav"><a class="hn-nav-link" href="/">Home</a><a class="hn-nav-link" href="/transportation">Transportation</a><a class="hn-nav-link" href="/#destinations">Destinations</a><a class="hn-nav-link active" href="/packages">Packages</a><a class="hn-nav-link" href="/#categories">Categories</a><a class="hn-btn hn-btn-primary" href="/packages/custom">Build Custom Package</a></nav>
+  </header>
+
+  <main>
+    <section class="section-container py-14 md:py-24 grid hero-grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+      <div>
+        <div class="inline-flex items-center gap-2 bg-[#e6f7ed] text-primary px-4 py-1.5 rounded-full mb-5"><span class="material-symbols-outlined text-[18px]">route</span><span class="text-sm font-bold">Ready-made Bali routes</span></div>
+        <h1 class="hero-title text-4xl md:text-5xl text-on-surface leading-tight font-extrabold tracking-tight mb-5">Bali Packages, Made Around Your Trip.</h1>
+        <p class="text-base md:text-lg text-on-surface-variant leading-relaxed mb-8 max-w-xl">Choose a ready-made itinerary or build your own custom Bali route with destinations, private transport, and local WhatsApp support.</p>
+        <div class="hero-actions flex flex-wrap gap-4 mb-8"><a href="#ready-made-section" class="inline-flex items-center justify-center bg-primary text-white px-7 py-3.5 rounded-full font-bold hover:bg-[#005321] transition-all">Explore Packages</a><a href="/packages/custom" class="inline-flex items-center justify-center bg-white border border-outline-variant text-on-surface px-7 py-3.5 rounded-full font-bold hover:bg-surface-container-low transition-all">Build Custom Package</a></div>
+        <div class="flex flex-wrap gap-5"><div class="chip"><span class="material-symbols-outlined text-primary text-[18px]">verified</span>Curated Routes</div><div class="chip"><span class="material-symbols-outlined text-primary text-[18px]">directions_car</span>Private Transport</div><div class="chip"><span class="material-symbols-outlined text-primary text-[18px]">forum</span>WhatsApp Support</div></div>
+      </div>
+      <div class="hero-card">
+        <div class="hero-media"><img alt="Bali package scenic route" src="{{ hero_package.cover_url if hero_package else '/static/uploads/units/tier-luxury-66a6af.webp' }}"></div>
+        <div class="hero-float"><div class="flex justify-between items-start gap-4 mb-2"><h3 class="text-xl font-extrabold">{{ hero_package.name if hero_package else 'Uluwatu Sunset Route' }}</h3><span class="material-symbols-outlined text-primary">map</span></div><div class="flex flex-wrap gap-4 text-on-surface-variant text-sm font-semibold mb-4"><span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">location_on</span>{{ hero_package.destination_count if hero_package else 3 }} destinations</span><span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">schedule</span>{{ hero_package.duration_hours if hero_package else 10 }} hours</span></div><div class="bg-surface-container-low rounded-xl p-3 text-sm text-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>Private transport and local support included</div></div>
+      </div>
+    </section>
+
+    <section class="section-container mb-12">
+      <div class="flex justify-center">
+        <div class="inline-flex bg-surface-container-low rounded-full p-1 border border-outline-variant"><a href="/packages" class="px-5 md:px-8 py-3 rounded-full bg-white text-on-surface font-bold text-sm shadow-sm border border-outline-variant">Ready-Made Packages</a><a href="/packages/custom" class="px-5 md:px-8 py-3 rounded-full text-on-surface-variant font-bold text-sm hover:text-on-surface transition-colors">Custom Package</a></div>
+      </div>
+    </section>
+
+    <section id="ready-made-section" class="section-container pb-20">
+      <div class="flex flex-col gap-8">
+        <div class="filter-row flex flex-wrap gap-4 items-center justify-between">
+          <div class="filter-chips flex gap-2 flex-wrap">
+            <a href="/packages{% if current_q %}?q={{ current_q }}{% endif %}" class="chip {{ 'active' if current_duration == 'all' else '' }}">All</a>
+            <a href="/packages?duration=half-day{% if current_q %}&q={{ current_q }}{% endif %}" class="chip {{ 'active' if current_duration == 'half-day' else '' }}">Half Day</a>
+            <a href="/packages?duration=full-day{% if current_q %}&q={{ current_q }}{% endif %}" class="chip {{ 'active' if current_duration == 'full-day' else '' }}">Full Day</a>
+            <a href="/packages?duration=multi-day{% if current_q %}&q={{ current_q }}{% endif %}" class="chip {{ 'active' if current_duration == 'multi-day' else '' }}">Multi-Day</a>
+          </div>
+          <form method="GET" action="/packages" class="relative w-full sm:w-72"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span><input name="q" value="{{ current_q }}" class="form-control" placeholder="Search packages..." type="text"><input type="hidden" name="duration" value="{{ current_duration }}"></form>
+        </div>
+
+        {% if packages %}
+        <div class="package-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {% for package in packages %}
+          <article class="package-card" data-duration="{{ package.duration_type }}">
+            <div class="package-image relative"><img alt="{{ package.name }}" src="{{ package.cover_url }}">{% if package.is_popular %}<div class="absolute top-4 left-4 bg-primary text-white px-3 py-1 rounded-full text-xs font-extrabold">Best Seller</div>{% endif %}<div class="absolute top-4 right-4 bg-white/90 text-primary px-3 py-1 rounded-full text-xs font-extrabold">{{ package.duration_hours }}H</div></div>
+            <div class="p-5"><div class="flex justify-between items-start gap-4 mb-2"><h3 class="text-xl font-extrabold leading-tight">{{ package.name }}</h3><div class="flex items-center gap-1 text-primary"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings:'FILL' 1;">star</span><span class="font-bold text-sm">4.9</span></div></div><p class="text-sm text-on-surface-variant mb-4 line-clamp-2">{{ package.description }}</p><div class="flex flex-wrap gap-2 mb-4"><span class="chip !py-1.5 !px-3">{{ package.area }}</span><span class="chip !py-1.5 !px-3">{{ package.destination_count }} stops</span><span class="chip !py-1.5 !px-3">{{ package.route_status }}</span></div><div class="flex items-center justify-between pt-4 border-t border-outline-variant"><div><div class="text-primary font-extrabold text-xl">{{ package.price_text }}</div><div class="text-xs text-on-surface-variant">{{ package.price_suffix }}</div></div><a href="{{ package.href }}" class="bg-primary-container text-on-primary-container px-4 py-2 rounded-full font-bold text-sm hover:bg-primary hover:text-white transition-colors">View Details</a></div></div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-[28px] border border-outline-variant soft-shadow p-8 md:p-12 text-center"><span class="material-symbols-outlined text-primary text-[42px]">travel_explore</span><h2 class="text-2xl md:text-3xl font-extrabold mt-4 mb-3">No ready-made packages yet</h2><p class="text-on-surface-variant max-w-xl mx-auto mb-6">Published packages will appear here. For now, you can request a custom route directly via WhatsApp.</p><a href="https://wa.me/{{ whatsapp_number }}?text=Hi%20Bro%20Dewata!%20I%20want%20to%20create%20a%20custom%20Bali%20package." class="inline-flex bg-primary text-white px-7 py-3.5 rounded-full font-bold">Request Custom Package</a></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="section-container pb-20">
+      <div class="bg-primary rounded-[28px] p-8 md:p-14 text-white overflow-hidden relative"><div class="relative z-10 max-w-2xl"><h2 class="text-3xl md:text-5xl font-extrabold mb-4">Want to build your own route?</h2><p class="text-white/80 text-lg mb-7">Pick destinations, choose transport, and ask Bro Dewata to structure the best private Bali itinerary for your trip.</p><div class="flex flex-wrap gap-4"><a href="/packages/custom" class="bg-white text-primary px-7 py-3.5 rounded-full font-bold">Build Custom Package</a><a href="https://wa.me/{{ whatsapp_number }}?text=Hi%20Bro%20Dewata!%20I%20want%20help%20choosing%20a%20Bali%20package." class="border border-white/30 text-white px-7 py-3.5 rounded-full font-bold">Contact via WhatsApp</a></div></div><div class="absolute -right-20 -bottom-20 w-80 h-80 bg-white/10 rounded-full blur-3xl"></div></div>
+    </section>
+  </main>
+
+  <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/destinations">Destinations</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded',function(){const mobileToggle=document.getElementById('mobile-toggle');const mobileMenu=document.getElementById('mobile-menu');if(mobileToggle&&mobileMenu){mobileToggle.addEventListener('click',function(){mobileMenu.classList.toggle('open')})}});
+  </script>
+</body>
+</html>
