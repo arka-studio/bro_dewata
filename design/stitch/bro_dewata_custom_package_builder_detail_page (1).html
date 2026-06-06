@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bro Dewata - Custom Package Builder</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-primary": "#52e078",
+                        "on-error-container": "#93000a",
+                        "primary-fixed": "#71fe91",
+                        "secondary-fixed": "#e5e2e1",
+                        "surface-tint": "#006e2e",
+                        "on-primary-fixed-variant": "#005321",
+                        "primary-fixed-dim": "#52e078",
+                        "surface": "#f8f9fa",
+                        "on-secondary-container": "#636262",
+                        "primary": "#006e2e",
+                        "on-tertiary-container": "#680024",
+                        "surface-container-highest": "#e1e3e4",
+                        "primary-container": "#00b14f",
+                        "surface-dim": "#d9dadb",
+                        "secondary": "#5f5e5e",
+                        "on-error": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#e7e8e9",
+                        "on-secondary": "#ffffff",
+                        "tertiary-container": "#fd6584",
+                        "inverse-on-surface": "#f0f1f2",
+                        "on-primary-container": "#003a15",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#191c1d",
+                        "inverse-surface": "#2e3132",
+                        "on-tertiary": "#ffffff",
+                        "on-background": "#191c1d",
+                        "surface-variant": "#e1e3e4",
+                        "surface-container-low": "#f3f4f5",
+                        "surface-container": "#edeeef",
+                        "on-surface-variant": "#3d4a3d",
+                        "outline-variant": "#bccbb9",
+                        "tertiary-fixed": "#ffd9dd",
+                        "secondary-container": "#e2dfde",
+                        "error-container": "#ffdad6",
+                        "tertiary": "#af294c",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed-dim": "#c8c6c5",
+                        "on-tertiary-fixed-variant": "#8e0b36",
+                        "on-secondary-fixed-variant": "#474746",
+                        "surface-bright": "#f8f9fa",
+                        "on-primary-fixed": "#002109",
+                        "outline": "#6d7b6c",
+                        "on-secondary-fixed": "#1c1b1b",
+                        "on-tertiary-fixed": "#400013",
+                        "background": "#f8f9fa",
+                        "tertiary-fixed-dim": "#ffb2bc"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "margin-desktop": "40px",
+                        "stack-sm": "8px",
+                        "unit": "4px",
+                        "stack-md": "16px",
+                        "section-gap": "64px",
+                        "container-max-width": "1280px",
+                        "stack-lg": "32px",
+                        "margin-mobile": "20px"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .fill-icon {
+            font-variation-settings: 'FILL' 1;
+        }
+        /* Soft shadows */
+        .shadow-soft {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04);
+        }
+        /* Custom scrollbar for builder */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f8f9fa;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #e1e3e4;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #bccbb9;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen antialiased flex flex-col">
+<!-- TopNavBar from JSON -->
+<header class="bg-surface/80 dark:bg-surface-container/80 backdrop-blur-xl docked full-width top-0 sticky border-b border-outline-variant/30 dark:border-outline/20 shadow-sm dark:shadow-none flex justify-between items-center px-margin-desktop py-4 w-full z-50">
+<div class="flex items-center gap-stack-lg">
+<a class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface scale-95 active:scale-90 transition-transform" href="#">
+                Bro Dewata
+            </a>
+<nav class="hidden md:flex gap-stack-md">
+<a class="font-body-md text-body-md text-primary dark:text-primary-fixed-dim border-b-2 border-primary dark:border-primary-fixed-dim pb-1 hover:bg-surface-container-low dark:hover:bg-surface-container-highest transition-all duration-300 scale-95 active:scale-90 transition-transform" href="#">Experiences</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors hover:bg-surface-container-low dark:hover:bg-surface-container-highest transition-all duration-300 scale-95 active:scale-90 transition-transform" href="#">Destinations</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors hover:bg-surface-container-low dark:hover:bg-surface-container-highest transition-all duration-300 scale-95 active:scale-90 transition-transform" href="#">Transport</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors hover:bg-surface-container-low dark:hover:bg-surface-container-highest transition-all duration-300 scale-95 active:scale-90 transition-transform" href="#">Categories</a>
+<a class="font-body-md text-body-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors hover:bg-surface-container-low dark:hover:bg-surface-container-highest transition-all duration-300 scale-95 active:scale-90 transition-transform" href="#">About</a>
+</nav>
+</div>
+<div class="flex items-center gap-stack-md">
+<button class="hidden md:block bg-primary-container text-on-primary font-label-md text-label-md px-6 py-3 rounded-lg hover:bg-primary transition-colors">
+                Explore Bali
+            </button>
+<button class="md:hidden text-on-surface">
+<span class="material-symbols-outlined text-3xl">menu</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-grow w-full max-w-container-max-width mx-auto px-margin-mobile md:px-margin-desktop py-section-gap flex flex-col gap-section-gap">
+<!-- Page Header -->
+<section class="flex flex-col gap-stack-md text-center md:text-left">
+<h1 class="font-display-lg text-display-lg text-on-surface">Build Your Custom Bali Package</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Pick your destinations, choose your transport, and create a private route that fits your day.</p>
+<div class="flex flex-wrap gap-stack-sm justify-center md:justify-start mt-stack-sm">
+<span class="bg-surface-container-low text-on-surface-variant px-3 py-1 rounded-full font-label-sm text-label-sm flex items-center gap-unit border border-outline-variant/50">
+<span class="material-symbols-outlined text-sm">route</span> Custom Route
+                </span>
+<span class="bg-surface-container-low text-on-surface-variant px-3 py-1 rounded-full font-label-sm text-label-sm flex items-center gap-unit border border-outline-variant/50">
+<span class="material-symbols-outlined text-sm">directions_car</span> Private Transport
+                </span>
+<span class="bg-surface-container-low text-on-surface-variant px-3 py-1 rounded-full font-label-sm text-label-sm flex items-center gap-unit border border-outline-variant/50">
+<span class="material-symbols-outlined text-sm">support_agent</span> Local Support
+                </span>
+</div>
+</section>
+<!-- Progress Stepper -->
+<div class="w-full relative py-4 mb-stack-md hidden md:block">
+<div class="absolute top-1/2 left-0 w-full h-0.5 bg-surface-container-high -z-10 -translate-y-1/2"></div>
+<div class="absolute top-1/2 left-0 w-1/4 h-0.5 bg-primary-container -z-10 -translate-y-1/2 transition-all duration-500"></div>
+<div class="flex justify-between items-center w-full">
+<div class="flex flex-col items-center gap-stack-sm w-32 relative">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md text-label-md border-4 border-surface shadow-soft">
+<span class="material-symbols-outlined text-sm">check</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary">Trip Details</span>
+</div>
+<div class="flex flex-col items-center gap-stack-sm w-32 relative">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md text-label-md border-4 border-surface shadow-soft">
+                        2
+                    </div>
+<span class="font-label-sm text-label-sm text-on-surface">Destinations</span>
+</div>
+<div class="flex flex-col items-center gap-stack-sm w-32 relative">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-md text-label-md border-4 border-surface">
+                        3
+                    </div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Transport</span>
+</div>
+<div class="flex flex-col items-center gap-stack-sm w-32 relative">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-md text-label-md border-4 border-surface">
+                        4
+                    </div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Duration</span>
+</div>
+<div class="flex flex-col items-center gap-stack-sm w-32 relative">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-md text-label-md border-4 border-surface">
+                        5
+                    </div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Review</span>
+</div>
+</div>
+</div>
+<!-- 2-Column Layout -->
+<div class="flex flex-col lg:flex-row gap-gutter items-start">
+<!-- Left Column: Builder Steps -->
+<div class="w-full lg:w-2/3 flex flex-col gap-section-gap">
+<!-- Section 1: Trip Details -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-gutter shadow-soft">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-stack-lg flex items-center gap-unit">
+<span class="material-symbols-outlined text-primary">calendar_month</span> Trip Details
+                    </h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-md mb-stack-lg">
+<div class="flex flex-col gap-unit">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Date</label>
+<input class="bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" type="date" value="2024-05-15"/>
+</div>
+<div class="flex flex-col gap-unit">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Start Time</label>
+<select class="bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none appearance-none">
+<option>08:00 AM</option>
+<option selected="">09:00 AM</option>
+<option>10:00 AM</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-md mb-stack-lg">
+<div class="flex flex-col gap-unit">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Pickup Location</label>
+<input class="bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" placeholder="Hotel name or area (e.g. Seminyak)" type="text" value="W Bali - Seminyak"/>
+</div>
+<div class="flex flex-col gap-unit">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Drop-off Location</label>
+<label class="flex items-center gap-unit cursor-pointer">
+<input checked="" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant/50" type="checkbox"/>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Same as pickup</span>
+</label>
+</div>
+<input class="bg-surface-container border border-outline-variant/30 rounded-xl px-4 py-3 font-body-md text-body-md text-on-surface-variant opacity-70 cursor-not-allowed" disabled="" placeholder="Same as pickup" type="text"/>
+</div>
+</div>
+<div class="mb-stack-lg">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-stack-sm block">Group Size</label>
+<div class="flex flex-wrap gap-stack-md">
+<div class="flex items-center gap-stack-sm bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-2">
+<span class="material-symbols-outlined text-on-surface-variant">person</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Adults</span>
+<div class="flex items-center gap-stack-sm mt-1">
+<button class="w-6 h-6 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors">-</button>
+<span class="font-body-md text-body-md w-4 text-center">2</span>
+<button class="w-6 h-6 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors">+</button>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-stack-sm bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-2">
+<span class="material-symbols-outlined text-on-surface-variant">child_care</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Children</span>
+<div class="flex items-center gap-stack-sm mt-1">
+<button class="w-6 h-6 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors">-</button>
+<span class="font-body-md text-body-md w-4 text-center">0</span>
+<button class="w-6 h-6 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors">+</button>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-stack-sm bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-2">
+<span class="material-symbols-outlined text-on-surface-variant">luggage</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Luggage</span>
+<div class="flex items-center gap-stack-sm mt-1">
+<button class="w-6 h-6 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors">-</button>
+<span class="font-body-md text-body-md w-4 text-center">0</span>
+<button class="w-6 h-6 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors">+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-stack-sm block">Travel Style</label>
+<div class="flex flex-wrap gap-stack-sm">
+<button class="px-4 py-2 rounded-full font-label-md text-label-md bg-[#e6f7ed] text-primary border border-primary/20 transition-colors">Relaxed</button>
+<button class="px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant/50 hover:bg-surface-container hover:text-on-surface transition-colors">Adventure</button>
+<button class="px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant/50 hover:bg-surface-container hover:text-on-surface transition-colors">Culture</button>
+<button class="px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface-variant border border-outline-variant/50 hover:bg-surface-container hover:text-on-surface transition-colors">Nature</button>
+<button class="px-4 py-2 rounded-full font-label-md text-label-md bg-[#e6f7ed] text-primary border border-primary/20 transition-colors">Beach</button>
+</div>
+</div>
+</section>
+<!-- Section 2 & 3: Destinations & Route Builder -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-gutter shadow-soft">
+<div class="flex justify-between items-end mb-stack-lg border-b border-outline-variant/20 pb-4">
+<h2 class="font-headline-md text-headline-md text-on-surface flex items-center gap-unit">
+<span class="material-symbols-outlined text-primary">pin_drop</span> Build Your Route
+                        </h2>
+<div class="bg-[#e6f7ed] text-primary px-3 py-1 rounded-full font-label-sm text-label-sm flex items-center gap-unit">
+<span class="material-symbols-outlined text-sm">timelapse</span> 6.5h / 10h used
+                        </div>
+</div>
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-stack-lg">
+<!-- Left: Destination Picker -->
+<div class="flex flex-col gap-stack-md h-[600px] overflow-hidden">
+<div class="flex gap-stack-sm">
+<div class="relative flex-grow">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl pl-10 pr-4 py-2.5 font-body-sm text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" placeholder="Search destinations..." type="text"/>
+</div>
+<button class="bg-surface-container-low border border-outline-variant/50 rounded-xl px-4 py-2 text-on-surface-variant hover:text-primary transition-colors flex items-center">
+<span class="material-symbols-outlined">tune</span>
+</button>
+</div>
+<div class="flex-grow overflow-y-auto pr-2 flex flex-col gap-stack-sm pb-4">
+<!-- Dest Card 1 -->
+<div class="bg-surface rounded-xl border border-outline-variant/30 overflow-hidden flex flex-row group hover:shadow-soft transition-all duration-300">
+<div class="w-1/3 bg-surface-container-highest relative">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A lush, tiered green rice terrace in Bali under a bright, sunny sky. The landscape is vibrant and serene, showcasing traditional agricultural engineering. Light mode aesthetic, sharp details, saturated greens against a clear blue sky. High-end travel photography style." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBcvTQi_XE8EfkUFnzxFYvoqVS4ezIEPrqWLZhR-vsF3qfa6-XQwOovudNjYB6BMxmuZ31u9YyfEmwRHvjr-O-aWX4nzvJhNh6x0b8NWFdxuIXYuRkA-DQl00iFSkrjkLpK4SDZFLxmuMC-MGONMimBmS1kvpdNMmYi0h5tQ_kS9FjsKHX4DgzAhPOltIP_0tIiTxm7lHicLH5abjnKJeYO3DXqzmg7B_nkC_7iSNbao9M92lgaak51hlZ9VbP_nsA1_1sVOrBUkqdn')"></div>
+</div>
+<div class="w-2/3 p-4 flex flex-col justify-between">
+<div>
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-label-md text-label-md text-on-surface line-clamp-1">Tegalalang Rice Terrace</h4>
+<div class="flex items-center text-amber-500 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm fill-icon">star</span> 4.8
+                                                </div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Ubud • Nature</p>
+<div class="flex items-center gap-unit text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">schedule</span> Est. 1.5h
+                                            </div>
+</div>
+<button class="mt-3 w-full bg-surface-container-low border border-outline-variant/50 text-on-surface font-label-sm text-label-sm py-1.5 rounded-lg group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary transition-colors">
+                                            Add to Route
+                                        </button>
+</div>
+</div>
+<!-- Dest Card 2 -->
+<div class="bg-surface rounded-xl border border-outline-variant/30 overflow-hidden flex flex-row group hover:shadow-soft transition-all duration-300">
+<div class="w-1/3 bg-surface-container-highest relative">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A beautiful, ancient stone Hindu temple in Bali surrounded by lush green foliage. The scene is bathed in warm, diffused natural light, emphasizing the intricate carvings. Light mode aesthetic, calm and spiritual mood. High-quality travel imagery." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC8Wo8JbTHehEj77ki2MOmGArtoCJpdQjm8jjUDJc0kD0wMH9DcjISzDTUjlnRslFGaU1rqegVSjiD3AcdGha_HsKviERLBkRwSKSHDWNsXEJmx7SkfVt8BjwRSrNdrh85osYrUjD9ijGGAHK1V9TVAjVZUekM637WPHF3vYD-H4P8ijQDsVxe2ViPQh43eqgddox57mxjWaE1QsbV6vn837pXh_0eSyZ25CSNmJFUe5IMqd3MkQd-VLIGM_B6DkcGK-j3VbRjvrkMI')"></div>
+</div>
+<div class="w-2/3 p-4 flex flex-col justify-between">
+<div>
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-label-md text-label-md text-on-surface line-clamp-1">Uluwatu Temple</h4>
+<div class="flex items-center text-amber-500 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm fill-icon">star</span> 4.9
+                                                </div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Uluwatu • Culture</p>
+<div class="flex items-center gap-unit text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">schedule</span> Est. 2h
+                                            </div>
+</div>
+<button class="mt-3 w-full bg-surface-container-low border border-outline-variant/50 text-on-surface font-label-sm text-label-sm py-1.5 rounded-lg group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary transition-colors">
+                                            Add to Route
+                                        </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right: Selected Route Timeline -->
+<div class="bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col">
+<h3 class="font-label-md text-label-md text-on-surface uppercase tracking-wider mb-stack-md flex justify-between">
+                                Your Itinerary
+                                <span class="text-primary font-normal normal-case">2 stops selected</span>
+</h3>
+<div class="flex-grow relative pl-6 flex flex-col gap-stack-md">
+<!-- Vertical Line -->
+<div class="absolute left-[11px] top-4 bottom-4 w-0.5 bg-outline-variant/50 -z-0"></div>
+<!-- Pickup Node -->
+<div class="relative z-10 flex gap-stack-sm items-start">
+<div class="w-6 h-6 rounded-full bg-surface border-2 border-outline-variant flex items-center justify-center mt-1 bg-white">
+<div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+</div>
+<div class="flex-grow bg-surface rounded-lg p-3 border border-outline-variant/30">
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Pickup (09:00 AM)</div>
+<div class="font-body-sm text-body-sm text-on-surface">W Bali - Seminyak</div>
+</div>
+</div>
+<!-- Transit Time -->
+<div class="relative z-10 flex gap-stack-sm items-center ml-1 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm bg-surface-container-low py-1">directions_car</span>
+<span>~45 min drive</span>
+</div>
+<!-- Stop 1 Node -->
+<div class="relative z-10 flex gap-stack-sm items-start group cursor-move">
+<div class="w-6 h-6 rounded-full bg-primary-container border-2 border-surface flex items-center justify-center mt-1 text-on-primary shadow-sm font-label-sm">
+                                        1
+                                    </div>
+<div class="flex-grow bg-surface rounded-lg p-3 border border-outline-variant/30 shadow-sm flex justify-between items-start">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Tegalalang Rice Terrace</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-unit mt-1">
+<span class="material-symbols-outlined text-sm">schedule</span> 1.5h visit
+                                            </div>
+</div>
+<div class="flex gap-2 text-on-surface-variant">
+<button class="hover:text-primary transition-colors"><span class="material-symbols-outlined text-sm">drag_indicator</span></button>
+<button class="hover:text-error transition-colors"><span class="material-symbols-outlined text-sm">close</span></button>
+</div>
+</div>
+</div>
+<!-- Validation Alert -->
+<div class="bg-amber-50/50 border border-amber-200 rounded-lg p-2 ml-10 text-amber-800 text-xs font-label-sm flex items-start gap-2">
+<span class="material-symbols-outlined text-base">info</span>
+<span>Consider adding a lunch stop near Ubud after this visit.</span>
+</div>
+<!-- Transit Time -->
+<div class="relative z-10 flex gap-stack-sm items-center ml-1 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm bg-surface-container-low py-1">directions_car</span>
+<span>~30 min drive</span>
+</div>
+<!-- Stop 2 Node -->
+<div class="relative z-10 flex gap-stack-sm items-start group cursor-move">
+<div class="w-6 h-6 rounded-full bg-primary-container border-2 border-surface flex items-center justify-center mt-1 text-on-primary shadow-sm font-label-sm">
+                                        2
+                                    </div>
+<div class="flex-grow bg-surface rounded-lg p-3 border border-outline-variant/30 shadow-sm flex justify-between items-start">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Sacred Monkey Forest Sanctuary</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-unit mt-1">
+<span class="material-symbols-outlined text-sm">schedule</span> 2.0h visit
+                                            </div>
+</div>
+<div class="flex gap-2 text-on-surface-variant">
+<button class="hover:text-primary transition-colors"><span class="material-symbols-outlined text-sm">drag_indicator</span></button>
+<button class="hover:text-error transition-colors"><span class="material-symbols-outlined text-sm">close</span></button>
+</div>
+</div>
+</div>
+<!-- Drop-off Node -->
+<div class="relative z-10 flex gap-stack-sm items-start mt-auto pt-4">
+<div class="w-6 h-6 rounded-full bg-surface border-2 border-outline-variant flex items-center justify-center mt-1 bg-white">
+<div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+</div>
+<div class="flex-grow bg-surface rounded-lg p-3 border border-outline-variant/30 border-dashed">
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Drop-off (Est. 03:30 PM)</div>
+<div class="font-body-sm text-body-sm text-on-surface">Same as pickup</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 5: Transport -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-gutter shadow-soft">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-stack-lg flex items-center gap-unit">
+<span class="material-symbols-outlined text-primary">directions_car</span> Choose Transport
+                    </h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-stack-md">
+<!-- Option 1 -->
+<label class="cursor-pointer relative">
+<input checked="" class="peer sr-only" name="transport" type="radio"/>
+<div class="bg-surface rounded-xl border-2 border-outline-variant/30 p-4 hover:border-primary/50 transition-colors peer-checked:border-primary peer-checked:bg-[#e6f7ed]/30 h-full flex flex-col">
+<div class="absolute top-4 right-4 text-primary opacity-0 peer-checked:opacity-100 transition-opacity">
+<span class="material-symbols-outlined fill-icon">check_circle</span>
+</div>
+<div class="h-24 bg-surface-container-low rounded-lg mb-4 flex items-center justify-center overflow-hidden">
+<!-- Placeholder for vehicle image -->
+<span class="material-symbols-outlined text-4xl text-outline-variant">airport_shuttle</span>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-1">Standard MPV</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4 flex-grow">Toyota Avanza or similar. Ideal for couples and small families.</p>
+<div class="flex gap-4 text-on-surface-variant font-label-sm text-label-sm pt-3 border-t border-outline-variant/20">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">person</span> Up to 4</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">luggage</span> 2</span>
+</div>
+</div>
+</label>
+<!-- Option 2 -->
+<label class="cursor-pointer relative">
+<input class="peer sr-only" name="transport" type="radio"/>
+<div class="bg-surface rounded-xl border-2 border-outline-variant/30 p-4 hover:border-primary/50 transition-colors peer-checked:border-primary peer-checked:bg-[#e6f7ed]/30 h-full flex flex-col">
+<div class="absolute top-4 right-4 text-primary opacity-0 peer-checked:opacity-100 transition-opacity">
+<span class="material-symbols-outlined fill-icon">check_circle</span>
+</div>
+<div class="h-24 bg-surface-container-low rounded-lg mb-4 flex items-center justify-center overflow-hidden relative">
+<span class="absolute top-2 left-2 bg-secondary text-on-secondary text-[10px] uppercase px-2 py-0.5 rounded font-bold">Popular</span>
+<span class="material-symbols-outlined text-4xl text-outline-variant">airport_shuttle</span>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-1">Premium Van</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4 flex-grow">Toyota Innova Reborn. More legroom and comfort for longer routes.</p>
+<div class="flex gap-4 text-on-surface-variant font-label-sm text-label-sm pt-3 border-t border-outline-variant/20">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">person</span> Up to 6</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">luggage</span> 4</span>
+</div>
+</div>
+</label>
+<!-- Option 3 -->
+<label class="cursor-pointer relative">
+<input class="peer sr-only" name="transport" type="radio"/>
+<div class="bg-surface rounded-xl border-2 border-outline-variant/30 p-4 hover:border-primary/50 transition-colors peer-checked:border-primary peer-checked:bg-[#e6f7ed]/30 h-full flex flex-col">
+<div class="absolute top-4 right-4 text-primary opacity-0 peer-checked:opacity-100 transition-opacity">
+<span class="material-symbols-outlined fill-icon">check_circle</span>
+</div>
+<div class="h-24 bg-surface-container-low rounded-lg mb-4 flex items-center justify-center overflow-hidden">
+<span class="material-symbols-outlined text-4xl text-outline-variant">directions_car</span>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-1">Luxury SUV</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4 flex-grow">Toyota Fortuner or similar. Premium ride experience.</p>
+<div class="flex gap-4 text-on-surface-variant font-label-sm text-label-sm pt-3 border-t border-outline-variant/20">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">person</span> Up to 4</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">luggage</span> 3</span>
+</div>
+</div>
+</label>
+</div>
+</section>
+<!-- Section 6: Duration -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-gutter shadow-soft">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-stack-lg flex items-center gap-unit">
+<span class="material-symbols-outlined text-primary">schedule</span> Select Duration
+                    </h2>
+<div class="flex flex-wrap gap-stack-md">
+<label class="cursor-pointer">
+<input class="peer sr-only" name="duration" type="radio"/>
+<div class="px-6 py-4 rounded-xl border-2 border-outline-variant/30 peer-checked:border-primary peer-checked:bg-[#e6f7ed]/30 transition-all font-label-md text-label-md text-center">
+                                Half Day<br/><span class="font-body-sm text-body-sm text-on-surface-variant font-normal">Up to 6 hours</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input checked="" class="peer sr-only" name="duration" type="radio"/>
+<div class="px-6 py-4 rounded-xl border-2 border-outline-variant/30 peer-checked:border-primary peer-checked:bg-[#e6f7ed]/30 transition-all font-label-md text-label-md text-center relative overflow-hidden">
+<div class="absolute top-0 right-0 w-8 h-8 bg-primary text-on-primary flex items-center justify-center transform translate-x-3 -translate-y-3 rotate-45 text-[10px]">★</div>
+                                Full Day<br/><span class="font-body-sm text-body-sm text-on-surface-variant font-normal">Up to 10 hours</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input class="peer sr-only" name="duration" type="radio"/>
+<div class="px-6 py-4 rounded-xl border-2 border-outline-variant/30 peer-checked:border-primary peer-checked:bg-[#e6f7ed]/30 transition-all font-label-md text-label-md text-center">
+                                Extended Day<br/><span class="font-body-sm text-body-sm text-on-surface-variant font-normal">Up to 12 hours</span>
+</div>
+</label>
+</div>
+</section>
+</div>
+<!-- Right Column: Sticky Summary -->
+<div class="w-full lg:w-1/3 lg:sticky lg:top-24 flex flex-col gap-stack-md">
+<div class="bg-surface-container-lowest rounded-xl border border-primary/20 shadow-soft overflow-hidden">
+<div class="bg-primary/5 px-6 py-4 border-b border-primary/10">
+<h3 class="font-headline-md text-headline-md text-on-surface">Package Summary</h3>
+</div>
+<div class="p-6 flex flex-col gap-stack-md">
+<!-- Map Preview -->
+<div class="w-full h-32 bg-surface-container-high rounded-lg relative overflow-hidden border border-outline-variant/30">
+<div class="absolute inset-0 bg-cover bg-center opacity-70" data-alt="A stylized, clean digital map view showing a route line with a few destination markers. The map is light-themed, modern, and uncluttered, suitable for a UI element. Minimalist aesthetic, muted greens and blues for land and water." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDOTVocG-1LTXAVNzmZWE4lPu2HEVtzHHb5xaZ3AYU8iPhNeqF6UirmTtjEA1NUj92wyeFY8NmHHOSfVjJyU9QOJZ6Xzcns0--1-mDubfTrJL1P4wubOjL99ZZOMm6AGMqFLY0ZS8PhN2dgim0lv3kVBwcH3U7AuKu9ghxddc_BHEr7wEnfMb7hdwZlKqbmS90UTtha_lTyzdEPYDNNx91wYnnu_oFTZquRQORfn0b2jLkmy1CSZ8JAdkfRod423hdSiAEIiyJr7Ysp')"></div>
+<div class="absolute inset-0 flex items-center justify-center bg-surface/40 backdrop-blur-[2px]">
+<div class="bg-surface-container-lowest/90 px-3 py-1.5 rounded-full font-label-sm text-label-sm shadow-sm flex items-center gap-1 border border-outline-variant/20">
+<span class="material-symbols-outlined text-sm text-primary">route</span> 2 Stops • 45km est.
+                                </div>
+</div>
+</div>
+<!-- Summary Details -->
+<ul class="flex flex-col gap-3 font-body-sm text-body-sm text-on-surface">
+<li class="flex justify-between border-b border-outline-variant/20 pb-2">
+<span class="text-on-surface-variant flex items-center gap-2"><span class="material-symbols-outlined text-sm">calendar_today</span> Date &amp; Time</span>
+<span class="font-medium text-right">May 15, 2024<br/>09:00 AM</span>
+</li>
+<li class="flex justify-between border-b border-outline-variant/20 pb-2">
+<span class="text-on-surface-variant flex items-center gap-2"><span class="material-symbols-outlined text-sm">group</span> Group Size</span>
+<span class="font-medium">2 Adults</span>
+</li>
+<li class="flex justify-between border-b border-outline-variant/20 pb-2">
+<span class="text-on-surface-variant flex items-center gap-2"><span class="material-symbols-outlined text-sm">directions_car</span> Vehicle</span>
+<span class="font-medium">Standard MPV</span>
+</li>
+<li class="flex justify-between border-b border-outline-variant/20 pb-2">
+<span class="text-on-surface-variant flex items-center gap-2"><span class="material-symbols-outlined text-sm">schedule</span> Duration</span>
+<span class="font-medium">10 Hours (Full Day)</span>
+</li>
+</ul>
+<!-- Price Estimate -->
+<div class="bg-surface-container-low rounded-lg p-4 border border-outline-variant/30 mt-2">
+<div class="flex justify-between items-end">
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Estimated Total</div>
+<div class="text-right">
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold">IDR 950,000</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Includes vehicle, driver, and fuel</div>
+</div>
+</div>
+</div>
+<!-- CTAs -->
+<div class="flex flex-col gap-stack-sm mt-2">
+<button class="w-full bg-primary-container text-on-primary font-label-md text-label-md py-3.5 rounded-xl hover:bg-primary transition-colors flex justify-center items-center gap-2 shadow-sm">
+                                Request Custom Package <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+<button class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md py-3.5 rounded-xl border border-outline-variant hover:bg-surface-container-low transition-colors flex justify-center items-center gap-2">
+<svg class="w-5 h-5 text-[#25D366]" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"></path></svg>
+                                Contact via WhatsApp
+                            </button>
+</div>
+</div>
+</div>
+<!-- Info Box -->
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/30 p-5">
+<h4 class="font-label-md text-label-md text-on-surface mb-2 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">info</span> What happens next?
+                    </h4>
+<ol class="font-body-sm text-body-sm text-on-surface-variant flex flex-col gap-2 list-decimal pl-4 mt-2">
+<li>Submit your request (no payment required yet).</li>
+<li>Our local experts will review and optimize your route if needed.</li>
+<li>We'll confirm availability and send a secure booking link within 2 hours.</li>
+</ol>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer from JSON -->
+<footer class="bg-surface-container-lowest dark:bg-surface-container-low border-t border-outline-variant/30 dark:border-outline/20 mt-auto">
+<div class="flex flex-col md:flex-row justify-between items-center px-margin-desktop py-12 w-full gap-gutter max-w-container-max-width mx-auto">
+<div class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface opacity-80 hover:opacity-100 transition-opacity">
+                Bro Dewata
+            </div>
+<nav class="flex flex-wrap justify-center gap-stack-md">
+<a class="font-caption text-caption text-on-secondary-container dark:text-on-tertiary-fixed-variant hover:text-primary transition-colors hover:underline opacity-80 hover:opacity-100" href="#">Privacy Policy</a>
+<a class="font-caption text-caption text-on-secondary-container dark:text-on-tertiary-fixed-variant hover:text-primary transition-colors hover:underline opacity-80 hover:opacity-100" href="#">Terms of Service</a>
+<a class="font-caption text-caption text-on-secondary-container dark:text-on-tertiary-fixed-variant hover:text-primary transition-colors hover:underline opacity-80 hover:opacity-100" href="#">Contact Us</a>
+<a class="font-caption text-caption text-on-secondary-container dark:text-on-tertiary-fixed-variant hover:text-primary transition-colors hover:underline opacity-80 hover:opacity-100" href="#">Help Center</a>
+</nav>
+<div class="font-caption text-caption text-on-secondary-container dark:text-on-tertiary-fixed-variant">
+                © 2024 Bro Dewata. All rights reserved.
+            </div>
+</div>
+</footer>
+</body></html>
