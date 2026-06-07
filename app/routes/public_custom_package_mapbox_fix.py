@@ -1,22 +1,93 @@
 from __future__ import annotations
 
 import math
-from typing import Optional
+from typing import Any, Optional
 
 import httpx
 
 from app.core.config import settings
 from app.routes import admin_packages
+from app.routes import public_custom_package_routes as base_routes
 from app.routes.public_custom_package_routes import (
     CustomRoutePreviewPayload,
     _daily_limit,
     _estimate_ticket_total,
     _estimate_transport_total,
     _money,
-    _valid_coords,
 )
 
 router = admin_packages.router
+
+
+def _to_float(value: Any) -> Optional[float]:
+    try:
+        if value in (None, ""):
+            return None
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _looks_like_bali_lng_lat(first: float, second: float) -> bool:
+    return 114.0 <= first <= 116.5 and -9.8 <= second <= -7.2
+
+
+def _looks_like_bali_lat_lng(first: float, second: float) -> bool:
+    return -9.8 <= first <= -7.2 and 114.0 <= second <= 116.5
+
+
+def normalize_lng_lat(value: Any) -> Optional[list[float]]:
+    """Return Mapbox order [lng, lat] from GeoJSON [lng, lat] or Google [lat, lng]."""
+    if isinstance(value, dict):
+        nested = normalize_lng_lat(value.get("coordinates"))
+        if nested:
+            return nested
+        lat = _to_float(value.get("lat") or value.get("latitude"))
+        lng = _to_float(value.get("lng") or value.get("longitude"))
+        if lat is not None and lng is not None:
+            return [lng, lat]
+        return None
+
+    if isinstance(value, (list, tuple)) and len(value) >= 2:
+        first = _to_float(value[0])
+        second = _to_float(value[1])
+        if first is None or second is None:
+            return None
+
+        if _looks_like_bali_lng_lat(first, second):
+            return [first, second]
+        if _looks_like_bali_lat_lng(first, second):
+            return [second, first]
+
+        if -180 <= first <= 180 and -90 <= second <= 90:
+            return [first, second]
+        if -90 <= first <= 90 and -180 <= second <= 180:
+            return [second, first]
+    return None
+
+
+def extract_coordinates(doc: dict) -> Optional[list[float]]:
+    candidates = [
+        doc.get("coordinates"),
+        doc.get("koordinat"),
+        doc.get("coordinate"),
+        doc.get("location"),
+        doc.get("geo"),
+        (doc.get("alamat") or {}).get("coordinates") if isinstance(doc.get("alamat"), dict) else None,
+    ]
+    for candidate in candidates:
+        coords = normalize_lng_lat(candidate)
+        if coords:
+            return coords
+    return None
+
+
+base_routes._coords_from_value = normalize_lng_lat
+base_routes._extract_coordinates = extract_coordinates
+
+
+def _valid_coords(coords: Optional[list[float]]) -> bool:
+    return normalize_lng_lat(coords) is not None
 
 
 def _remove_existing(path: str, method: str) -> None:
@@ -48,9 +119,9 @@ def _mapbox_base_url() -> str:
 def _dedupe_points(points: list[list[float]]) -> list[list[float]]:
     cleaned: list[list[float]] = []
     for point in points:
-        if not _valid_coords(point):
+        current = normalize_lng_lat(point)
+        if not current:
             continue
-        current = [float(point[0]), float(point[1])]
         if cleaned and round(cleaned[-1][0], 6) == round(current[0], 6) and round(cleaned[-1][1], 6) == round(current[1], 6):
             continue
         cleaned.append(current)
@@ -156,16 +227,19 @@ async def custom_package_route_preview_fix(payload: CustomRoutePreviewPayload):
             "geometry": None,
         }
 
-    pickup = payload.pickup_location.coordinates
-    dropoff = payload.pickup_location.coordinates if payload.same_as_pickup else (payload.dropoff_location.coordinates if payload.dropoff_location else None)
+    pickup = normalize_lng_lat(payload.pickup_location.coordinates)
+    dropoff_raw = payload.pickup_location.coordinates if payload.same_as_pickup else (payload.dropoff_location.coordinates if payload.dropoff_location else None)
+    dropoff = normalize_lng_lat(dropoff_raw)
+
     points: list[list[float]] = []
-    if _valid_coords(pickup):
-        points.append(pickup[:2])
+    if pickup:
+        points.append(pickup)
     for destination in payload.destinations:
-        if _valid_coords(destination.coordinates):
-            points.append(destination.coordinates[:2])
-    if _valid_coords(dropoff):
-        points.append(dropoff[:2])
+        coords = normalize_lng_lat(destination.coordinates)
+        if coords:
+            points.append(coords)
+    if dropoff:
+        points.append(dropoff)
 
     distance_km, driving_minutes, geometry, warnings = await _mapbox_route(points)
     if driving_minutes <= 0:
