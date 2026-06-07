@@ -5,7 +5,9 @@
     if (!map) return;
     try {
       if (map.getLayer('route-line')) map.removeLayer('route-line');
+      if (map.getLayer('fallback-route-line')) map.removeLayer('fallback-route-line');
       if (map.getSource('route')) map.removeSource('route');
+      if (map.getSource('fallback-route')) map.removeSource('fallback-route');
     } catch (err) {
       console.warn('Unable to clear route layer', err);
     }
@@ -13,10 +15,72 @@
 
   function safePoint(point) {
     if (!Array.isArray(point) || point.length < 2) return null;
-    const lng = Number(point[0]);
-    const lat = Number(point[1]);
-    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
-    return [lng, lat];
+    const first = Number(point[0]);
+    const second = Number(point[1]);
+    if (!Number.isFinite(first) || !Number.isFinite(second)) return null;
+
+    // Normalize Bali coordinates to Mapbox order [lng, lat].
+    const looksLngLat = first >= 114 && first <= 116.5 && second >= -9.8 && second <= -7.2;
+    const looksLatLng = first >= -9.8 && first <= -7.2 && second >= 114 && second <= 116.5;
+    if (looksLngLat) return [first, second];
+    if (looksLatLng) return [second, first];
+    return [first, second];
+  }
+
+  function orderedSelectedDestinations() {
+    const selected = [...(state.selected || [])];
+    const orderedSlugs = state.preview?.ordered_slugs;
+    if (!Array.isArray(orderedSlugs) || !orderedSlugs.length) return selected;
+
+    const bySlug = new Map(selected.map((destination) => [destination.slug, destination]));
+    const ordered = orderedSlugs.map((slug) => bySlug.get(slug)).filter(Boolean);
+    const missing = selected.filter((destination) => !orderedSlugs.includes(destination.slug));
+    return [...ordered, ...missing];
+  }
+
+  function markerElement(label, kind) {
+    const el = document.createElement('div');
+    el.textContent = label;
+    el.style.width = kind === 'endpoint' ? '30px' : '28px';
+    el.style.height = kind === 'endpoint' ? '30px' : '28px';
+    el.style.borderRadius = '999px';
+    el.style.display = 'grid';
+    el.style.placeItems = 'center';
+    el.style.background = kind === 'endpoint' ? '#006e2e' : '#00b14f';
+    el.style.color = '#fff';
+    el.style.fontWeight = '800';
+    el.style.fontSize = '12px';
+    el.style.border = '2px solid #fff';
+    el.style.boxShadow = '0 8px 20px rgba(0,0,0,.25)';
+    el.style.zIndex = '5';
+    return el;
+  }
+
+  function markerOffsetFor(point, index, seen) {
+    const key = `${point[0].toFixed(3)},${point[1].toFixed(3)}`;
+    const count = seen.get(key) || 0;
+    seen.set(key, count + 1);
+    if (count === 0) return [0, 0];
+    const offsets = [[18, 0], [-18, 0], [0, 18], [0, -18], [14, 14], [-14, -14]];
+    return offsets[(count - 1) % offsets.length];
+  }
+
+  function routePointsForMap() {
+    const pickup = safePoint(state.pickup.coordinates);
+    const destinations = orderedSelectedDestinations()
+      .map((destination, index) => ({
+        label: String(index + 1),
+        kind: 'destination',
+        point: safePoint(destination.coordinates),
+        name: destination.name,
+      }))
+      .filter((item) => item.point);
+
+    const points = [];
+    if (pickup) points.push({ label: 'S', kind: 'endpoint', point: pickup, name: state.pickup.name || 'Pickup' });
+    points.push(...destinations);
+    if (pickup) points.push({ label: 'E', kind: 'endpoint', point: pickup, name: 'Drop-off' });
+    return points;
   }
 
   drawMap = function drawMapRealtime(geometry) {
@@ -27,11 +91,8 @@
     markers.forEach((marker) => marker.remove());
     markers = [];
 
-    const points = [
-      safePoint(state.pickup.coordinates),
-      ...state.selected.map((destination) => safePoint(destination.coordinates)),
-      safePoint(state.pickup.coordinates),
-    ].filter(Boolean);
+    const routePoints = routePointsForMap();
+    const rawPoints = routePoints.map((item) => item.point);
 
     function update() {
       clearRouteLayer();
@@ -48,24 +109,43 @@
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: { 'line-color': '#00b14f', 'line-width': 5, 'line-opacity': 0.9 },
         });
+      } else if (rawPoints.length >= 2) {
+        // Visual fallback only, used when Mapbox no-ferry route has no geometry.
+        m.addSource('fallback-route', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: rawPoints },
+          },
+        });
+        m.addLayer({
+          id: 'fallback-route-line',
+          type: 'line',
+          source: 'fallback-route',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#00b14f', 'line-width': 4, 'line-opacity': 0.45, 'line-dasharray': [1.5, 1.5] },
+        });
       }
 
-      points.forEach((point, index) => {
-        markers.push(
-          new mapboxgl.Marker({ color: index === 0 ? '#006e2e' : '#00b14f' })
-            .setLngLat(point)
-            .addTo(m)
-        );
+      const seen = new Map();
+      routePoints.forEach((item, index) => {
+        const offset = markerOffsetFor(item.point, index, seen);
+        const marker = new mapboxgl.Marker({ element: markerElement(item.label, item.kind), offset })
+          .setLngLat(item.point)
+          .setPopup(new mapboxgl.Popup({ offset: 24 }).setText(item.name || item.label))
+          .addTo(m);
+        markers.push(marker);
       });
 
+      const bounds = new mapboxgl.LngLatBounds();
       if (geometry && geometry.coordinates && geometry.coordinates.length) {
-        const bounds = new mapboxgl.LngLatBounds();
         geometry.coordinates.forEach((point) => bounds.extend(point));
-        m.fitBounds(bounds, { padding: 60, maxZoom: 12 });
-      } else if (points.length) {
-        const bounds = new mapboxgl.LngLatBounds();
-        points.forEach((point) => bounds.extend(point));
-        m.fitBounds(bounds, { padding: 60, maxZoom: 12 });
+      }
+      rawPoints.forEach((point) => bounds.extend(point));
+
+      if (!bounds.isEmpty()) {
+        m.fitBounds(bounds, { padding: 70, maxZoom: 12 });
       } else {
         m.flyTo({ center: state.pickup.coordinates, zoom: 10 });
       }
