@@ -29,6 +29,10 @@ class CustomDestinationPayload(BaseModel):
     name: str = ""
     coordinates: Optional[list[float]] = None
     estimated_stop_minutes: int = Field(default=90, ge=0, le=480)
+    adult_ticket_price: float = 0
+    child_ticket_price: float = 0
+    ticket_currency: str = "IDR"
+    ticket_required: bool = False
 
 
 class CustomRoutePreviewPayload(BaseModel):
@@ -39,6 +43,8 @@ class CustomRoutePreviewPayload(BaseModel):
     start_time: str = "09:00"
     travel_style: str = "normal"
     vehicle_tier: str = "standart"
+    adults: int = Field(default=2, ge=1, le=50)
+    children: int = Field(default=0, ge=0, le=50)
 
 
 def _whatsapp_number() -> str:
@@ -80,6 +86,7 @@ def _money(value: Any, currency: str = "IDR") -> str:
 def _extract_coordinates(doc: dict) -> Optional[list[float]]:
     candidates = [
         doc.get("coordinates"),
+        doc.get("koordinat"),
         (doc.get("location") or {}).get("coordinates") if isinstance(doc.get("location"), dict) else None,
         (doc.get("geo") or {}).get("coordinates") if isinstance(doc.get("geo"), dict) else None,
     ]
@@ -109,13 +116,67 @@ def _estimated_stop_minutes(doc: dict) -> int:
     return 90
 
 
-def _property_card(doc: dict) -> dict:
+def _pricing_amount(doc: dict) -> float:
+    return _number(doc.get("final_amount") or doc.get("amount"), 0)
+
+
+def _is_child_price(doc: dict) -> bool:
+    text = " ".join(str(doc.get(key) or "") for key in ["age_group", "visitor_type", "slug", "name"]).lower()
+    return "child" in text or "kid" in text or "children" in text
+
+
+def _is_adult_price(doc: dict) -> bool:
+    text = " ".join(str(doc.get(key) or "") for key in ["age_group", "visitor_type", "slug", "name"]).lower()
+    return "adult" in text or ("child" not in text and "kid" not in text and "children" not in text)
+
+
+async def _ticket_pricing_for_property(doc: dict) -> dict:
+    slug = doc.get("slug")
+    name = doc.get("nama_tempat") or doc.get("name")
+    object_id = str(doc.get("_id")) if doc.get("_id") else ""
+    if not slug and not object_id:
+        return {"adult": 0, "child": 0, "currency": "IDR", "ticket_required": False}
+
+    or_terms = []
+    for value in [slug, object_id, name]:
+        if value:
+            or_terms.extend([
+                {"target.slug": value},
+                {"target.id": value},
+                {"target.name": value},
+                {"property_slug": value},
+                {"target_slug": value},
+            ])
+
+    query = {
+        "is_active": {"$ne": False},
+        "pricing_type": "entrance_ticket",
+        "$or": or_terms,
+    }
+    prices = await get_collection("pricing").find(query).sort("sort_order", 1).to_list(length=20)
+    adult_prices = [_pricing_amount(item) for item in prices if _pricing_amount(item) > 0 and _is_adult_price(item)]
+    child_prices = [_pricing_amount(item) for item in prices if _pricing_amount(item) > 0 and _is_child_price(item)]
+    all_prices = [_pricing_amount(item) for item in prices if _pricing_amount(item) > 0]
+    currency = next((item.get("currency") for item in prices if item.get("currency")), "IDR")
+    adult = min(adult_prices or all_prices or [0])
+    child = min(child_prices or ([adult] if adult else []) or [0])
+    return {
+        "adult": adult,
+        "child": child,
+        "currency": currency,
+        "ticket_required": bool(prices and adult > 0),
+        "ticket_count": len(prices),
+    }
+
+
+async def _property_card(doc: dict) -> dict:
     address = doc.get("alamat") or {}
     images = doc.get("images") or []
     cover = doc.get("cover_url") or (images[0] if images else None)
     name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "Destination"
     category = doc.get("tipe_produk") or doc.get("category_id") or "destination"
     region = ", ".join(part for part in [address.get("kecamatan"), address.get("kabupaten")] if part) or _label(category)
+    ticket = await _ticket_pricing_for_property(doc)
     return {
         "slug": doc.get("slug"),
         "name": name,
@@ -126,6 +187,11 @@ def _property_card(doc: dict) -> dict:
         "coordinates": _extract_coordinates(doc),
         "estimated_stop_minutes": _estimated_stop_minutes(doc),
         "rating": _number(doc.get("rating"), 4.8),
+        "adult_ticket_price": ticket["adult"],
+        "child_ticket_price": ticket["child"],
+        "ticket_currency": ticket["currency"],
+        "ticket_required": ticket["ticket_required"],
+        "ticket_price_text": _money(ticket["adult"], ticket["currency"]),
     }
 
 
@@ -225,12 +291,22 @@ async def _estimate_transport_total(tier_id: str, days: int) -> tuple[float, str
     return total, currency, _money(total, currency)
 
 
+def _estimate_ticket_total(destinations: list[CustomDestinationPayload], adults: int, children: int) -> tuple[float, str]:
+    total = 0.0
+    currency = "IDR"
+    for destination in destinations:
+        currency = destination.ticket_currency or currency
+        total += max(adults, 0) * max(destination.adult_ticket_price, 0)
+        total += max(children, 0) * max(destination.child_ticket_price or destination.adult_ticket_price, 0)
+    return total, currency
+
+
 @router.get("/packages/custom", response_class=HTMLResponse, tags=["Public Custom Package"])
 async def custom_package_builder_page(request: Request):
     properties = await get_collection("properties").find({"is_published": {"$ne": False}}).sort("updated_at", -1).to_list(length=160)
     destination_cards = []
     for doc in properties:
-        card = _property_card(doc)
+        card = await _property_card(doc)
         if card.get("slug") and card.get("coordinates"):
             destination_cards.append(card)
 
@@ -276,7 +352,15 @@ async def custom_package_route_preview(payload: CustomRoutePreviewPayload):
             "recommended_days": 1,
             "duration_per_day_hours": 10,
             "warnings": ["Please add at least one destination."],
-            "pricing": {"transport_total": 0, "currency": "IDR", "transport_total_text": "On request"},
+            "pricing": {
+                "transport_total": 0,
+                "ticket_total": 0,
+                "grand_total": 0,
+                "currency": "IDR",
+                "transport_total_text": "On request",
+                "ticket_total_text": "On request",
+                "grand_total_text": "On request",
+            },
             "geometry": None,
         }
 
@@ -308,6 +392,13 @@ async def custom_package_route_preview(payload: CustomRoutePreviewPayload):
         warnings.append(f"This route is better as a {recommended_days}-day itinerary with 10 hours per day.")
 
     transport_total, currency, transport_total_text = await _estimate_transport_total(payload.vehicle_tier, recommended_days)
+    ticket_total, ticket_currency = _estimate_ticket_total(payload.destinations, payload.adults, payload.children)
+    pricing_currency = currency or ticket_currency or "IDR"
+    grand_total = transport_total + ticket_total
+    ticket_required_count = sum(1 for item in payload.destinations if item.ticket_required or item.adult_ticket_price > 0)
+    if ticket_required_count:
+        warnings.append(f"Entrance ticket estimate includes {ticket_required_count} destination(s). Final ticket prices may be confirmed by Bro Dewata team.")
+
     return {
         "is_valid": is_valid,
         "destination_count": len(payload.destinations),
@@ -323,9 +414,13 @@ async def custom_package_route_preview(payload: CustomRoutePreviewPayload):
         "geometry": geometry,
         "pricing": {
             "transport_total": transport_total,
-            "currency": currency,
+            "ticket_total": ticket_total,
+            "grand_total": grand_total,
+            "currency": pricing_currency,
             "transport_total_text": transport_total_text,
-            "note": "Estimated transport only. Tickets and special requests may be confirmed by Bro Dewata team.",
+            "ticket_total_text": _money(ticket_total, ticket_currency),
+            "grand_total_text": _money(grand_total, pricing_currency),
+            "note": "Estimated total includes private transport and available entrance ticket data. Final price may be confirmed by Bro Dewata team.",
         },
     }
 
@@ -342,7 +437,8 @@ async def custom_package_booking(payload: dict):
     now_payload["status"] = "pending"
     result = await get_collection("bookings").insert_one(now_payload)
     selected_count = len(payload.get("selected_destinations") or [])
-    message = f"Hi Bro Dewata! I want to request a custom Bali package. Name: {name}. Destinations: {selected_count}. WhatsApp: {whatsapp}."
+    estimate = ((payload.get("route_preview") or {}).get("pricing") or {}).get("grand_total_text") or "On request"
+    message = f"Hi Bro Dewata! I want to request a custom Bali package. Name: {name}. Destinations: {selected_count}. Estimate: {estimate}. WhatsApp: {whatsapp}."
     return {
         "ok": True,
         "booking_id": str(result.inserted_id),
