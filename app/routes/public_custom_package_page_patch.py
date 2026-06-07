@@ -66,7 +66,11 @@ async def custom_package_builder_page_realtime_patch(request: Request):
     )
 
     body = template_response.body.decode("utf-8")
-    patch = '<script src="/static/js/custom_package_realtime_map_fix.js?v=1"></script>'
+    patch = '<script src="/static/js/custom_package_realtime_map_fix.js?v=2"></script>'
     if patch not in body:
         body = body.replace("</body>", f"  {patch}\n</body>")
-    return HTMLResponse(content=body, status_code=template_response.status_code, headers=dict(template_response.headers))
+
+    # Important: do not copy TemplateResponse headers here.
+    # The original Content-Length belongs to the pre-injected body and causes
+    # RuntimeError: Response content longer than Content-Length.
+    return HTMLResponse(content=body, status_code=template_response.status_code)
