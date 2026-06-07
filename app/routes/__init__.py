@@ -6,4 +6,5 @@ from app.routes import admin_product_rental_routes  # noqa: F401
 from app.routes import rental_routes  # noqa: F401
 from app.routes import master_tier_rental_routes  # noqa: F401
 from app.routes import vendor_unit_calendar_routes  # noqa: F401
+from app.routes import public_custom_package_routes  # noqa: F401
 from app.routes import public_package_routes  # noqa: F401
