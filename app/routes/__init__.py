@@ -9,4 +9,5 @@ from app.routes import vendor_unit_calendar_routes  # noqa: F401
 from app.routes import public_custom_package_routes  # noqa: F401
 from app.routes import public_custom_package_mapbox_fix  # noqa: F401
 from app.routes import public_custom_package_no_ferry_fix  # noqa: F401
+from app.routes import public_custom_package_page_patch  # noqa: F401
 from app.routes import public_package_routes  # noqa: F401
