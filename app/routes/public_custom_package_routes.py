@@ -83,24 +83,36 @@ def _money(value: Any, currency: str = "IDR") -> str:
     return f"{currency} {amount:,.0f}"
 
 
+def _coords_from_value(value: Any) -> Optional[list[float]]:
+    if isinstance(value, (list, tuple)) and len(value) >= 2:
+        lng = _number(value[0], None)
+        lat = _number(value[1], None)
+        if lng is not None and lat is not None and -180 <= lng <= 180 and -90 <= lat <= 90:
+            return [lng, lat]
+    if isinstance(value, dict):
+        nested = value.get("coordinates")
+        nested_coords = _coords_from_value(nested)
+        if nested_coords:
+            return nested_coords
+        lng = _number(value.get("lng") or value.get("longitude"), None)
+        lat = _number(value.get("lat") or value.get("latitude"), None)
+        if lng is not None and lat is not None and -180 <= lng <= 180 and -90 <= lat <= 90:
+            return [lng, lat]
+    return None
+
+
 def _extract_coordinates(doc: dict) -> Optional[list[float]]:
     candidates = [
         doc.get("coordinates"),
         doc.get("koordinat"),
+        (doc.get("koordinat") or {}).get("coordinates") if isinstance(doc.get("koordinat"), dict) else None,
         (doc.get("location") or {}).get("coordinates") if isinstance(doc.get("location"), dict) else None,
         (doc.get("geo") or {}).get("coordinates") if isinstance(doc.get("geo"), dict) else None,
     ]
     for value in candidates:
-        if isinstance(value, (list, tuple)) and len(value) >= 2:
-            lng = _number(value[0], None)
-            lat = _number(value[1], None)
-            if lng is not None and lat is not None and -180 <= lng <= 180 and -90 <= lat <= 90:
-                return [lng, lat]
-        if isinstance(value, dict):
-            lng = _number(value.get("lng") or value.get("longitude"), None)
-            lat = _number(value.get("lat") or value.get("latitude"), None)
-            if lng is not None and lat is not None and -180 <= lng <= 180 and -90 <= lat <= 90:
-                return [lng, lat]
+        coords = _coords_from_value(value)
+        if coords:
+            return coords
     return None
 
 
@@ -109,7 +121,7 @@ def _estimated_stop_minutes(doc: dict) -> int:
     if explicit > 0:
         return int(explicit)
     tipe = str(doc.get("tipe_produk") or doc.get("category_id") or "").lower()
-    if any(key in tipe for key in ["waterfall", "beach", "temple", "rice", "park"]):
+    if any(key in tipe for key in ["waterfall", "beach", "temple", "rice", "park", "attraction"]):
         return 90
     if any(key in tipe for key in ["restaurant", "cafe", "coffee"]):
         return 75
@@ -148,12 +160,12 @@ async def _ticket_pricing_for_property(doc: dict) -> dict:
                 {"target_slug": value},
             ])
 
-    query = {
+    prices = await get_collection("pricing").find({
         "is_active": {"$ne": False},
         "pricing_type": "entrance_ticket",
         "$or": or_terms,
-    }
-    prices = await get_collection("pricing").find(query).sort("sort_order", 1).to_list(length=20)
+    }).sort("sort_order", 1).to_list(length=20)
+
     adult_prices = [_pricing_amount(item) for item in prices if _pricing_amount(item) > 0 and _is_adult_price(item)]
     child_prices = [_pricing_amount(item) for item in prices if _pricing_amount(item) > 0 and _is_child_price(item)]
     all_prices = [_pricing_amount(item) for item in prices if _pricing_amount(item) > 0]
@@ -264,7 +276,7 @@ async def _mapbox_route(points: list[list[float]]) -> tuple[float, float, Option
             response = await client.get(url, params=params)
             response.raise_for_status()
             data = response.json()
-    except Exception as exc:  # pragma: no cover - external API fallback
+    except Exception as exc:
         warnings.append(f"Mapbox route unavailable. Using fallback estimate. Reason: {exc.__class__.__name__}")
         return 0, 0, None, warnings
 
@@ -273,10 +285,7 @@ async def _mapbox_route(points: list[list[float]]) -> tuple[float, float, Option
         warnings.append("Mapbox returned no route. Using fallback estimate.")
         return 0, 0, None, warnings
     route = routes[0]
-    distance_km = _number(route.get("distance"), 0) / 1000
-    duration_minutes = _number(route.get("duration"), 0) / 60
-    geometry = route.get("geometry")
-    return distance_km, duration_minutes, geometry, warnings
+    return _number(route.get("distance"), 0) / 1000, _number(route.get("duration"), 0) / 60, route.get("geometry"), warnings
 
 
 async def _estimate_transport_total(tier_id: str, days: int) -> tuple[float, str, str]:
@@ -303,7 +312,7 @@ def _estimate_ticket_total(destinations: list[CustomDestinationPayload], adults:
 
 @router.get("/packages/custom", response_class=HTMLResponse, tags=["Public Custom Package"])
 async def custom_package_builder_page(request: Request):
-    properties = await get_collection("properties").find({"is_published": {"$ne": False}}).sort("updated_at", -1).to_list(length=160)
+    properties = await get_collection("properties").find({"is_published": {"$ne": False}}).sort("updated_at", -1).to_list(length=200)
     destination_cards = []
     for doc in properties:
         card = await _property_card(doc)
