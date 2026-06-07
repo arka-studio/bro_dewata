@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.routes import admin_packages
 from app.routes import public_custom_package_routes as base_routes
 from app.routes.public_custom_package_routes import (
+    CustomDestinationPayload,
     CustomRoutePreviewPayload,
     _daily_limit,
     _estimate_ticket_total,
@@ -66,6 +67,18 @@ def normalize_lng_lat(value: Any) -> Optional[list[float]]:
     return None
 
 
+def _is_supported_bali_coordinate(coords: list[float]) -> bool:
+    """Guard against bad Java/sea coordinates in properties while keeping Bali and nearby Nusa islands."""
+    lng, lat = coords[0], coords[1]
+    if not (114.20 <= lng <= 116.05 and -9.10 <= lat <= -7.75):
+        return False
+    # West-south of Bali's strait is usually Java/Alas Purwo/Meru Betiri, not Bali Barat.
+    # Valid Bali Barat/Gilimanuk coordinates are further north, around lat -8.1 to -8.3.
+    if lng < 114.78 and lat < -8.40:
+        return False
+    return True
+
+
 def extract_coordinates(doc: dict) -> Optional[list[float]]:
     candidates = [
         doc.get("coordinates"),
@@ -77,7 +90,7 @@ def extract_coordinates(doc: dict) -> Optional[list[float]]:
     ]
     for candidate in candidates:
         coords = normalize_lng_lat(candidate)
-        if coords:
+        if coords and _is_supported_bali_coordinate(coords):
             return coords
     return None
 
@@ -87,7 +100,8 @@ base_routes._extract_coordinates = extract_coordinates
 
 
 def _valid_coords(coords: Optional[list[float]]) -> bool:
-    return normalize_lng_lat(coords) is not None
+    normalized = normalize_lng_lat(coords)
+    return bool(normalized and _is_supported_bali_coordinate(normalized))
 
 
 def _remove_existing(path: str, method: str) -> None:
@@ -120,12 +134,32 @@ def _dedupe_points(points: list[list[float]]) -> list[list[float]]:
     cleaned: list[list[float]] = []
     for point in points:
         current = normalize_lng_lat(point)
-        if not current:
+        if not current or not _is_supported_bali_coordinate(current):
             continue
         if cleaned and round(cleaned[-1][0], 6) == round(current[0], 6) and round(cleaned[-1][1], 6) == round(current[1], 6):
             continue
         cleaned.append(current)
     return cleaned
+
+
+def _haversine_km(a: list[float], b: list[float]) -> float:
+    lng1, lat1, lng2, lat2 = map(math.radians, [a[0], a[1], b[0], b[1]])
+    d_lng = lng2 - lng1
+    d_lat = lat2 - lat1
+    h = math.sin(d_lat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(d_lng / 2) ** 2
+    return 6371.0 * 2 * math.asin(math.sqrt(h))
+
+
+def _nearest_neighbor_order(start: list[float], destinations: list[tuple[CustomDestinationPayload, list[float]]]) -> list[tuple[CustomDestinationPayload, list[float]]]:
+    remaining = destinations[:]
+    ordered: list[tuple[CustomDestinationPayload, list[float]]] = []
+    current = start
+    while remaining:
+        idx, item = min(enumerate(remaining), key=lambda pair: _haversine_km(current, pair[1][1]))
+        ordered.append(item)
+        current = item[1]
+        remaining.pop(idx)
+    return ordered
 
 
 async def _mapbox_route(points: list[list[float]]) -> tuple[float, float, Optional[dict], list[str]]:
@@ -227,48 +261,74 @@ async def custom_package_route_preview_fix(payload: CustomRoutePreviewPayload):
             "geometry": None,
         }
 
+    warnings: list[str] = []
     pickup = normalize_lng_lat(payload.pickup_location.coordinates)
     dropoff_raw = payload.pickup_location.coordinates if payload.same_as_pickup else (payload.dropoff_location.coordinates if payload.dropoff_location else None)
     dropoff = normalize_lng_lat(dropoff_raw)
+    if pickup and not _is_supported_bali_coordinate(pickup):
+        warnings.append("Pickup coordinate is outside supported Bali route area. Using fallback estimate.")
+        pickup = None
+    if dropoff and not _is_supported_bali_coordinate(dropoff):
+        warnings.append("Drop-off coordinate is outside supported Bali route area. Using fallback estimate.")
+        dropoff = None
 
-    points: list[list[float]] = []
-    if pickup:
-        points.append(pickup)
+    valid_destinations: list[tuple[CustomDestinationPayload, list[float]]] = []
+    invalid_names: list[str] = []
     for destination in payload.destinations:
         coords = normalize_lng_lat(destination.coordinates)
-        if coords:
-            points.append(coords)
+        if coords and _is_supported_bali_coordinate(coords):
+            valid_destinations.append((destination, coords))
+        else:
+            invalid_names.append(destination.name or destination.slug)
+    if invalid_names:
+        warnings.append("Some destination coordinates look outside Bali/invalid and were excluded from the route map: " + ", ".join(invalid_names[:4]))
+
+    points: list[list[float]] = []
+    ordered_destinations = valid_destinations
+    if pickup:
+        ordered_destinations = _nearest_neighbor_order(pickup, valid_destinations)
+        points.append(pickup)
+    else:
+        ordered_destinations = valid_destinations
+
+    points.extend(coords for _, coords in ordered_destinations)
     if dropoff:
         points.append(dropoff)
 
-    distance_km, driving_minutes, geometry, warnings = await _mapbox_route(points)
+    distance_km, driving_minutes, route_geometry, mapbox_warnings = await _mapbox_route(points)
+    warnings.extend(mapbox_warnings)
     if driving_minutes <= 0:
-        driving_minutes = max(45, len(payload.destinations) * 38)
-        distance_km = max(8.0, len(payload.destinations) * 12.0)
+        driving_minutes = max(45, len(valid_destinations) * 38)
+        distance_km = max(8.0, len(valid_destinations) * 12.0)
 
-    stop_minutes = sum(destination.estimated_stop_minutes for destination in payload.destinations)
-    buffer_minutes = 30 + max(0, len(payload.destinations) - 1) * 10
+    destination_payloads = [destination for destination, _ in ordered_destinations]
+    stop_minutes = sum(destination.estimated_stop_minutes for destination in destination_payloads)
+    buffer_minutes = 30 + max(0, len(destination_payloads) - 1) * 10
     total_minutes = math.ceil(driving_minutes + stop_minutes + buffer_minutes)
     daily_limit = _daily_limit(payload.travel_style)
     recommended_days = max(1, math.ceil(total_minutes / daily_limit))
-    is_valid = recommended_days <= 3
+    is_valid = recommended_days <= 3 and not invalid_names
 
     if recommended_days > 3:
         warnings.append("This route may require more than 3 days. Please remove some destinations or contact Bro Dewata for a custom quote.")
     elif recommended_days > 1:
         warnings.append(f"This route is better as a {recommended_days}-day itinerary with 10 hours per day.")
+    if len(destination_payloads) >= 2:
+        warnings.append("Route order is automatically optimized from the pickup point to reduce backtracking.")
 
     transport_total, currency, transport_total_text = await _estimate_transport_total(payload.vehicle_tier, recommended_days)
-    ticket_total, ticket_currency = _estimate_ticket_total(payload.destinations, payload.adults, payload.children)
+    ticket_total, ticket_currency = _estimate_ticket_total(destination_payloads, payload.adults, payload.children)
     pricing_currency = currency or ticket_currency or "IDR"
     grand_total = transport_total + ticket_total
-    ticket_required_count = sum(1 for item in payload.destinations if item.ticket_required or item.adult_ticket_price > 0)
+    ticket_required_count = sum(1 for item in destination_payloads if item.ticket_required or item.adult_ticket_price > 0)
     if ticket_required_count:
         warnings.append(f"Entrance ticket estimate includes {ticket_required_count} destination(s). Final ticket prices may be confirmed by Bro Dewata team.")
 
     return {
         "is_valid": is_valid,
-        "destination_count": len(payload.destinations),
+        "destination_count": len(destination_payloads),
+        "excluded_destination_count": len(invalid_names),
+        "ordered_slugs": [destination.slug for destination in destination_payloads],
         "distance_km": round(distance_km, 1),
         "driving_duration_minutes": int(round(driving_minutes)),
         "stop_duration_minutes": int(stop_minutes),
@@ -278,7 +338,7 @@ async def custom_package_route_preview_fix(payload: CustomRoutePreviewPayload):
         "duration_per_day_hours": 10,
         "daily_limit_minutes": daily_limit,
         "warnings": warnings,
-        "geometry": geometry,
+        "geometry": route_geometry,
         "pricing": {
             "transport_total": transport_total,
             "ticket_total": ticket_total,
