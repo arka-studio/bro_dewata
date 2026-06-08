@@ -20,6 +20,9 @@ email-validator==2.3.0           # required by pydantic EmailStr (VendorModel)
 
 # ── Image processing ─────────────────────────────────────────────────────────
 Pillow==11.2.1
+aiohttp
+boto3
+playwright
 
 # ── Security ─────────────────────────────────────────────────────────────────
 python-jose[cryptography]==3.5.0
