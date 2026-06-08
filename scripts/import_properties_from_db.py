@@ -335,7 +335,8 @@ def create_indexes(collection) -> None:
 
 def normalize_collection(collection, publish_policy: str) -> int:
     total = 0
-    cursor = collection.find({}, no_cursor_timeout=True)
+    # Atlas shared tiers do not allow noCursorTimeout cursors, so use normal cursors.
+    cursor = collection.find({}).batch_size(BATCH_SIZE)
     try:
         for docs in batched(cursor):
             operations = [UpdateOne({"_id": doc["_id"]}, build_normalization_update(doc, publish_policy)) for doc in docs]
@@ -416,7 +417,8 @@ def main() -> None:
     temp_collection.drop()
 
     copied = 0
-    cursor = source_collection.find({}, no_cursor_timeout=True)
+    # Atlas shared tiers do not allow noCursorTimeout cursors, so use normal cursors.
+    cursor = source_collection.find({}).batch_size(BATCH_SIZE)
     try:
         for docs in batched(cursor):
             temp_collection.insert_many(docs, ordered=False)
