@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-Import `properties` from another MongoDB database into this project database,
-then normalize/generate compatibility fields used by Bro Dewata frontend/admin.
+Import `properties` from another MongoDB database into the current Bro Dewata DB,
+then normalize/generate compatibility fields used by frontend/admin.
 
-Default behavior is safe:
-- dry-run unless --apply is provided
-- imports into a temporary collection first
-- backs up the old target collection before replacing it
-- creates useful indexes on the new collection
+This script is designed for manual VPS use.
 
-Example:
-    python scripts/import_properties_from_db.py \
-      --source-db source_database_name \
-      --target-db bro_dewata \
-      --publish-policy all \
-      --apply
+Target DB is read from existing project env:
+    MONGO_URI
+    MONGO_DB_NAME
+
+Source DB can be added to the same .env:
+    SOURCE_MONGO_URI=...
+    SOURCE_MONGO_DB_NAME=...
+
+Then run:
+    python scripts/import_properties_from_db.py --publish-policy all --apply
 """
 
 from __future__ import annotations
@@ -23,63 +23,111 @@ import argparse
 import os
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Iterable
 
 from pymongo import ASCENDING, GEOSPHERE, MongoClient, UpdateOne
-from pymongo.errors import DuplicateKeyError, OperationFailure
 
 try:
     from app.core.config import settings
-except Exception:  # pragma: no cover - fallback for unusual run context
+except Exception:  # pragma: no cover
     settings = None
 
 
 BATCH_SIZE = 1000
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_env_file() -> None:
+    """Load .env into os.environ for SOURCE_* values not declared in pydantic settings."""
+    env_path = PROJECT_ROOT / ".env"
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
 
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def env_or_settings(name: str, default: str = "") -> str:
-    value = os.getenv(name)
-    if value is not None:
-        return value
+def env_first(*names: str, default: str = "") -> str:
+    for name in names:
+        value = os.getenv(name)
+        if value not in (None, ""):
+            return value.strip()
+    return default
+
+
+def setting_value(name: str, default: str = "") -> str:
     if settings is not None and hasattr(settings, name):
         return getattr(settings, name) or default
     return default
 
 
+def target_mongo_uri() -> str:
+    return env_first("TARGET_MONGO_URI", "MONGO_URI", default=setting_value("MONGO_URI"))
+
+
+def target_db_name() -> str:
+    return env_first("TARGET_MONGO_DB_NAME", "TARGET_DB_NAME", "MONGO_DB_NAME", default=setting_value("MONGO_DB_NAME", "bro_dewata"))
+
+
+def source_mongo_uri() -> str:
+    # If SOURCE_MONGO_URI is not set, default to target MONGO_URI for same-cluster imports.
+    return env_first("SOURCE_MONGO_URI", "SOURCE_URI", default=target_mongo_uri())
+
+
+def source_db_name() -> str:
+    return env_first("SOURCE_MONGO_DB_NAME", "SOURCE_DB_NAME", "SOURCE_MONGO_DB", "SOURCE_DB", "SOURCE_PROPERTIES_DB_NAME")
+
+
 def parse_args() -> argparse.Namespace:
+    load_env_file()
     parser = argparse.ArgumentParser(
         description="Import and normalize MongoDB properties collection.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument("--source-uri", default=os.getenv("SOURCE_MONGO_URI") or env_or_settings("MONGO_URI"))
-    parser.add_argument("--source-db", default=os.getenv("SOURCE_MONGO_DB_NAME") or "", help="Source database name. Required unless env SOURCE_MONGO_DB_NAME is set.")
-    parser.add_argument("--source-collection", default="properties")
-    parser.add_argument("--target-uri", default=env_or_settings("MONGO_URI"))
-    parser.add_argument("--target-db", default=env_or_settings("MONGO_DB_NAME", "bro_dewata"))
-    parser.add_argument("--target-collection", default="properties")
+    parser.add_argument("--source-uri", default=source_mongo_uri(), help="Defaults to SOURCE_MONGO_URI, or MONGO_URI for same cluster.")
+    parser.add_argument("--source-db", default=source_db_name(), help="Defaults to SOURCE_MONGO_DB_NAME / SOURCE_DB_NAME / SOURCE_DB.")
+    parser.add_argument("--source-collection", default=env_first("SOURCE_MONGO_COLLECTION", "SOURCE_COLLECTION", default="properties"))
+    parser.add_argument("--target-uri", default=target_mongo_uri(), help="Defaults to existing MONGO_URI.")
+    parser.add_argument("--target-db", default=target_db_name(), help="Defaults to existing MONGO_DB_NAME.")
+    parser.add_argument("--target-collection", default=env_first("TARGET_MONGO_COLLECTION", "TARGET_COLLECTION", default="properties"))
     parser.add_argument(
         "--publish-policy",
         choices=["published-only", "all", "keep"],
-        default="published-only",
+        default=env_first("PROPERTIES_IMPORT_PUBLISH_POLICY", default="published-only"),
         help=(
-            "How to generate is_published when missing. "
-            "published-only=true only for status=published, all=true for every doc, keep does not set is_published."
+            "Generate is_published. published-only=true only for status=published, "
+            "all=true for every doc, keep leaves existing is_published values."
         ),
     )
     parser.add_argument("--skip-copy", action="store_true", help="Only normalize existing target collection; do not import from source.")
-    parser.add_argument("--skip-backup", action="store_true", help="Do not rename old target collection to backup before replace. Not recommended.")
-    parser.add_argument("--drop-existing-backup", action="store_true", help="Drop backup collection if generated backup name already exists.")
-    parser.add_argument("--apply", action="store_true", help="Actually write changes. Without this, the script only prints a dry-run plan.")
-    parser.add_argument("--yes", action="store_true", help="Skip interactive confirmation when --apply is used.")
+    parser.add_argument("--skip-backup", action="store_true", help="Drop/replace old target without backup. Not recommended.")
+    parser.add_argument("--apply", action="store_true", help="Actually write changes. Without this, dry-run only.")
+    parser.add_argument("--yes", action="store_true", help="Skip interactive confirmation.")
     return parser.parse_args()
 
 
+def to_float(value: Any) -> float | None:
+    try:
+        if value in (None, ""):
+            return None
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def normalize_lng_lat(value: Any) -> list[float] | None:
-    """Normalize GeoJSON [lng, lat] or Google style [lat, lng] into [lng, lat]."""
+    """Normalize GeoJSON [lng, lat] or Google [lat, lng] into [lng, lat]."""
     if isinstance(value, dict):
         nested = normalize_lng_lat(value.get("coordinates"))
         if nested:
@@ -112,28 +160,18 @@ def normalize_lng_lat(value: Any) -> list[float] | None:
 
 def extract_coordinates(doc: dict[str, Any]) -> list[float] | None:
     alamat = doc.get("alamat") if isinstance(doc.get("alamat"), dict) else {}
-    candidates = [
+    for value in [
         doc.get("koordinat"),
         doc.get("coordinates"),
         doc.get("coordinate"),
         doc.get("location"),
         doc.get("geo"),
         alamat.get("coordinates"),
-    ]
-    for value in candidates:
+    ]:
         coords = normalize_lng_lat(value)
         if coords:
             return coords
     return None
-
-
-def to_float(value: Any) -> float | None:
-    try:
-        if value in (None, ""):
-            return None
-        return float(value)
-    except (TypeError, ValueError):
-        return None
 
 
 def ensure_list(value: Any) -> list[Any]:
@@ -141,8 +179,7 @@ def ensure_list(value: Any) -> list[Any]:
 
 
 def first_image(doc: dict[str, Any]) -> str:
-    images = ensure_list(doc.get("images"))
-    for item in images:
+    for item in ensure_list(doc.get("images")):
         if isinstance(item, str) and item.strip():
             return item.strip()
         if isinstance(item, dict):
@@ -167,14 +204,16 @@ def generated_is_published(doc: dict[str, Any], policy: str) -> bool | None:
         return doc.get("is_published") if isinstance(doc.get("is_published"), bool) else None
     if policy == "all":
         return True
-    status = default_status(doc).lower()
-    return status in {"published", "publish", "active", "approved"}
+    return default_status(doc).lower() in {"published", "publish", "active", "approved"}
+
+
+def source_dict(doc: dict[str, Any]) -> dict[str, Any]:
+    return doc.get("source") if isinstance(doc.get("source"), dict) else {}
 
 
 def generated_rating(doc: dict[str, Any]) -> float:
-    # Yes, rating already exists in source.rating in the new schema.
-    # This denormalizes it to top-level rating for old frontend/admin code.
-    rating = to_float((doc.get("source") or {}).get("rating") if isinstance(doc.get("source"), dict) else None)
+    # New schema stores rating in source.rating; this mirrors it to top-level rating.
+    rating = to_float(source_dict(doc).get("rating"))
     if rating is not None:
         return rating
     rating = to_float(doc.get("rating"))
@@ -182,25 +221,26 @@ def generated_rating(doc: dict[str, Any]) -> float:
 
 
 def generated_user_ratings_total(doc: dict[str, Any]) -> int:
-    source = doc.get("source") if isinstance(doc.get("source"), dict) else {}
-    value = to_float(source.get("user_ratings_total") or doc.get("user_ratings_total"))
+    value = to_float(source_dict(doc).get("user_ratings_total") or doc.get("user_ratings_total"))
     return int(value or 0)
 
 
 def build_normalization_update(doc: dict[str, Any], publish_policy: str) -> dict[str, Any]:
     now = now_utc()
     coords = extract_coordinates(doc)
-    status = default_status(doc)
-    source = doc.get("source") if isinstance(doc.get("source"), dict) else {}
+    source = source_dict(doc)
     enrichment = doc.get("enrichment") if isinstance(doc.get("enrichment"), dict) else {}
     meta_data = doc.get("meta_data") if isinstance(doc.get("meta_data"), dict) else {}
 
+    name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "Destination"
+    category = doc.get("tipe_produk") or doc.get("category_id") or source.get("primary_type") or "destination"
+
     set_values: dict[str, Any] = {
-        "status": status,
-        "nama_tempat": doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "Destination",
-        "name": doc.get("name") or doc.get("nama_tempat") or doc.get("slug") or "Destination",
-        "tipe_produk": doc.get("tipe_produk") or doc.get("category_id") or source.get("primary_type") or "destination",
-        "category_id": doc.get("category_id") or doc.get("tipe_produk") or source.get("primary_type") or "destination",
+        "status": default_status(doc),
+        "nama_tempat": name,
+        "name": doc.get("name") or name,
+        "tipe_produk": category,
+        "category_id": doc.get("category_id") or category,
         "alamat": doc.get("alamat") if isinstance(doc.get("alamat"), dict) else {},
         "images": ensure_list(doc.get("images")),
         "cover_url": first_image(doc),
@@ -208,7 +248,7 @@ def build_normalization_update(doc: dict[str, Any], publish_policy: str) -> dict
         "konten_halaman_website": doc.get("konten_halaman_website") or "",
         "faqs": ensure_list(doc.get("faqs")),
         "meta_data": {
-            "title": meta_data.get("title") or doc.get("nama_tempat") or doc.get("name") or "",
+            "title": meta_data.get("title") or name,
             "description": meta_data.get("description") or "",
         },
         "mandatory_lock": bool(doc.get("mandatory_lock", False)),
@@ -243,7 +283,7 @@ def build_normalization_update(doc: dict[str, Any], publish_policy: str) -> dict
 
 
 def batched(iterable: Iterable[dict[str, Any]], batch_size: int = BATCH_SIZE):
-    batch = []
+    batch: list[dict[str, Any]] = []
     for item in iterable:
         batch.append(item)
         if len(batch) >= batch_size:
@@ -254,33 +294,28 @@ def batched(iterable: Iterable[dict[str, Any]], batch_size: int = BATCH_SIZE):
 
 
 def count_duplicate_slugs(collection) -> list[dict[str, Any]]:
-    pipeline = [
+    return list(collection.aggregate([
         {"$group": {"_id": "$slug", "count": {"$sum": 1}}},
         {"$match": {"_id": {"$ne": None}, "count": {"$gt": 1}}},
         {"$sort": {"count": -1}},
         {"$limit": 20},
-    ]
-    return list(collection.aggregate(pipeline))
+    ]))
 
 
-def confirm_or_exit(args: argparse.Namespace, source_count: int, target_count: int) -> None:
+def print_plan(args: argparse.Namespace, source_count: int, target_count: int) -> None:
     print("\n=== IMPORT PLAN ===")
+    print(f"Source URI: {'set' if args.source_uri else 'missing'}")
     print(f"Source: {args.source_db}.{args.source_collection} ({source_count:,} docs)")
+    print(f"Target URI: {'set' if args.target_uri else 'missing'}")
     print(f"Target: {args.target_db}.{args.target_collection} ({target_count:,} current docs)")
     print(f"Publish policy: {args.publish_policy}")
     print(f"Mode: {'APPLY' if args.apply else 'DRY-RUN'}")
-    if args.skip_copy:
-        print("Action: normalize existing target collection only")
-    else:
-        print("Action: copy source -> temp collection -> normalize -> backup old target -> swap temp into target")
+    print("Action: normalize existing target only" if args.skip_copy else "Action: import source -> temp -> normalize -> backup old -> swap")
 
-    if not args.apply:
-        print("\nDry-run only. Add --apply to execute.")
+
+def confirm_or_exit(args: argparse.Namespace) -> None:
+    if not args.apply or args.yes:
         return
-
-    if args.yes:
-        return
-
     answer = input("\nType IMPORT to continue: ").strip()
     if answer != "IMPORT":
         print("Aborted.")
@@ -314,37 +349,54 @@ def normalize_collection(collection, publish_policy: str) -> int:
     return total
 
 
+def sample_projection() -> dict[str, int]:
+    return {
+        "_id": 0,
+        "slug": 1,
+        "nama_tempat": 1,
+        "status": 1,
+        "is_published": 1,
+        "rating": 1,
+        "source.rating": 1,
+        "koordinat": 1,
+        "cover_url": 1,
+    }
+
+
 def main() -> None:
     args = parse_args()
     if not args.target_uri:
-        raise SystemExit("TARGET MONGO_URI is empty. Set MONGO_URI or pass --target-uri.")
-    if not args.skip_copy and (not args.source_uri or not args.source_db):
-        raise SystemExit("Source URI/DB is required. Pass --source-db or set SOURCE_MONGO_DB_NAME.")
+        raise SystemExit("Target MONGO_URI is empty. Existing .env must contain MONGO_URI.")
+    if not args.skip_copy and not args.source_db:
+        raise SystemExit("Source DB is empty. Add SOURCE_MONGO_DB_NAME=your_source_db to .env or pass --source-db.")
 
-    source_client = MongoClient(args.source_uri) if not args.skip_copy else None
     target_client = MongoClient(args.target_uri)
-
-    source_collection = None
-    if source_client is not None:
-        source_collection = source_client[args.source_db][args.source_collection]
-        source_client.admin.command("ping")
     target_client.admin.command("ping")
     target_db = target_client[args.target_db]
     target_collection = target_db[args.target_collection]
-
-    source_count = source_collection.count_documents({}) if source_collection is not None else 0
     target_count = target_collection.count_documents({})
-    confirm_or_exit(args, source_count, target_count)
+
+    source_client = None
+    source_collection = None
+    source_count = 0
+    if not args.skip_copy:
+        source_client = MongoClient(args.source_uri)
+        source_client.admin.command("ping")
+        source_collection = source_client[args.source_db][args.source_collection]
+        source_count = source_collection.count_documents({})
+
+    print_plan(args, source_count, target_count)
     if not args.apply:
         if source_collection is not None:
             dupes = count_duplicate_slugs(source_collection)
             if dupes:
-                print("\nWARNING: duplicate slugs in source:")
+                print("\nWARNING duplicate slugs in source:")
                 for item in dupes[:10]:
                     print(f"- {item['_id']}: {item['count']}")
+        print("\nDry-run only. Add --apply to execute.")
         return
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    confirm_or_exit(args)
 
     if args.skip_copy:
         print("Normalizing existing target collection...")
@@ -355,6 +407,7 @@ def main() -> None:
         return
 
     assert source_collection is not None
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     temp_name = f"{args.target_collection}_import_tmp_{timestamp}"
     backup_name = f"{args.target_collection}_backup_{timestamp}"
     temp_collection = target_db[temp_name]
@@ -375,10 +428,9 @@ def main() -> None:
 
     dupes = count_duplicate_slugs(temp_collection)
     if dupes:
-        print("\nERROR: duplicate slugs found in imported temp collection. Fix source data before swapping.")
+        print("\nERROR duplicate slugs found in source. Temp collection kept for inspection:", temp_name)
         for item in dupes[:20]:
             print(f"- {item['_id']}: {item['count']}")
-        print(f"Temp collection kept for inspection: {temp_name}")
         sys.exit(1)
 
     normalize_collection(temp_collection, args.publish_policy)
@@ -387,11 +439,6 @@ def main() -> None:
 
     if target_count and not args.skip_backup:
         print(f"Backing up old target collection to: {backup_name}")
-        if backup_name in target_db.list_collection_names():
-            if args.drop_existing_backup:
-                target_db[backup_name].drop()
-            else:
-                raise SystemExit(f"Backup collection already exists: {backup_name}")
         target_collection.rename(backup_name, dropTarget=False)
     elif target_count and args.skip_backup:
         print("Dropping old target collection without backup because --skip-backup was used.")
@@ -400,27 +447,13 @@ def main() -> None:
     print(f"Renaming temp collection to target: {args.target_collection}")
     temp_collection.rename(args.target_collection, dropTarget=False)
 
-    final_count = target_db[args.target_collection].count_documents({})
+    final_collection = target_db[args.target_collection]
     print("\n=== DONE ===")
-    print(f"Imported properties: {final_count:,}")
+    print(f"Imported properties: {final_collection.count_documents({}):,}")
     if target_count and not args.skip_backup:
         print(f"Backup collection: {backup_name}")
-    print("Sample check:")
-    sample = target_db[args.target_collection].find_one(
-        {},
-        {
-            "_id": 0,
-            "slug": 1,
-            "nama_tempat": 1,
-            "status": 1,
-            "is_published": 1,
-            "rating": 1,
-            "source.rating": 1,
-            "koordinat": 1,
-            "cover_url": 1,
-        },
-    )
-    print(sample)
+    print("Sample:")
+    print(final_collection.find_one({}, sample_projection()))
 
 
 if __name__ == "__main__":
