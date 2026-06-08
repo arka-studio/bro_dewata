@@ -8,40 +8,23 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# Install system dependencies required by Pillow, crypto libs, and Playwright Chromium
+# Install system dependencies required by Pillow and crypto libs.
+# Keep the main web image slim; Playwright browser runtime should be installed
+# only on the machine/container that runs the long image-worker job.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     gcc \
     libffi-dev \
     libssl-dev \
-    wget \
     ca-certificates \
-    fonts-liberation \
-    libasound2 \
-    libatk-bridge2.0-0 \
-    libatk1.0-0 \
-    libcups2 \
-    libdbus-1-3 \
-    libdrm2 \
-    libgbm1 \
-    libgtk-3-0 \
-    libnspr4 \
-    libnss3 \
-    libx11-xcb1 \
-    libxcomposite1 \
-    libxdamage1 \
-    libxfixes3 \
-    libxrandr2 \
-    xdg-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy only requirements to cache them in docker layer
 COPY requirements.txt .
 
-# Install dependencies and Playwright Chromium
+# Install dependencies
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt && \
-    playwright install chromium
+    pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of the application code
 COPY . .
