@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     EMAIL_SENDER_NAME: str = "Bro Dewata"
     EMAIL_SENDER_ADDRESS: str = "noreply@brodewata.com"
 
+    # ── Payment Gateway: Midtrans ────────────────────────────────────────────
+    MIDTRANS_SERVER_KEY: str = ""
+    MIDTRANS_CLIENT_KEY: str = ""
+    MIDTRANS_IS_PRODUCTION: bool = False
+    MIDTRANS_SNAP_BASE_URL: str = ""
+    MIDTRANS_API_BASE_URL: str = ""
+
     # ── External APIs ────────────────────────────────────────────────────────
     MAPBOX_API: str = ""
     MAPBOX_ACCESS_TOKEN: str = ""
