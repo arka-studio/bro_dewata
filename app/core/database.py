@@ -51,6 +51,16 @@ async def init_cache_indexes() -> None:
         logger.error("Failed to initialize MongoDB cache indexes: %s", e)
 
 
+async def init_payment_indexes() -> None:
+    """Create reusable payment indexes if the payment module is available."""
+    try:
+        from app.services.payment_service import create_payment_indexes
+        await create_payment_indexes()
+        logger.info("MongoDB payment indexes initialized.")
+    except Exception as e:
+        logger.error("Failed to initialize MongoDB payment indexes: %s", e)
+
+
 async def connect_to_mongo() -> None:
     """Open the MongoDB connection pool."""
     global _client, _database
@@ -67,6 +77,7 @@ async def connect_to_mongo() -> None:
     
     # Initialize cache indexes
     await init_cache_indexes()
+    await init_payment_indexes()
 
 
 async def close_mongo_connection() -> None:
