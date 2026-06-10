@@ -93,12 +93,14 @@
     const hotelLabel = document.getElementById("hotel-building-label");
     const meetingLabel = document.getElementById("meeting-point-label");
     const nameSignField = document.getElementById("name-sign-field");
+    const submitButton = document.getElementById("submit-booking");
 
     if (label) label.textContent = serviceLabel();
     if (title) title.textContent = "Complete your " + serviceLabel().toLowerCase() + " booking";
     if (subtitle) subtitle.textContent = isDropOff()
       ? "Your pickup, destination, date, time, vehicle, and total are already filled from the previous step."
       : "Your route, destination, date, time, vehicle, stops, and total are already filled from the previous step.";
+    if (submitButton) submitButton.textContent = "Pay Now";
 
     if (flightCard) flightCard.classList.toggle("hidden", isDropOff());
     if (operationalTitle) operationalTitle.textContent = isDropOff() ? "Pickup / Drop-off Details" : "Pickup / Drop-off Details";
@@ -212,8 +214,8 @@
     const button = document.getElementById("submit-booking");
     const status = document.getElementById("submit-status");
     button.disabled = true;
-    button.textContent = "Saving booking...";
-    status.textContent = "Creating your booking...";
+    button.textContent = "Preparing payment...";
+    status.textContent = "Creating your booking and payment link...";
 
     try {
       const res = await fetch("/api/airport-transfer/bookings", {
@@ -224,12 +226,23 @@
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.detail || "Failed to create booking");
       sessionStorage.setItem("last_transport_booking_code", data.booking_code);
-      status.textContent = "Booking created: " + data.booking_code + ". Opening WhatsApp...";
-      window.location.href = data.whatsapp_url;
+      if (data.payment_code) sessionStorage.setItem("last_transport_payment_code", data.payment_code);
+      if (data.whatsapp_url) sessionStorage.setItem("last_transport_whatsapp_url", data.whatsapp_url);
+
+      const payUrl = data.payment_redirect_url || data.payment_status_url;
+      if (payUrl) {
+        status.textContent = "Booking created: " + data.booking_code + ". Opening payment page...";
+        window.location.href = payUrl;
+        return;
+      }
+
+      status.innerHTML = `Booking created: <strong>${data.booking_code}</strong>. Payment link is not ready yet. <a class="font-bold text-green-700 underline" href="${data.whatsapp_url || '/'}">Contact via WhatsApp</a>.`;
+      button.disabled = false;
+      button.textContent = "Pay Now";
     } catch (err) {
       status.textContent = err.message || "Something went wrong.";
       button.disabled = false;
-      button.textContent = "Confirm Booking";
+      button.textContent = "Pay Now";
     }
   }
 
