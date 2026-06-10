@@ -31,7 +31,6 @@ from scripts.fill_property_images_from_google_maps import (
     build_query,
     env_first,
     has_images,
-    human_delay,
     load_env_file,
     property_name,
     require_s3_for_apply,
@@ -39,8 +38,8 @@ from scripts.fill_property_images_from_google_maps import (
     scrape_photos_for_property,
     update_failure,
     update_success,
-    upload_photos_to_s3,
 )
+from scripts.safe_google_image_upload import upload_photos_to_s3
 
 logging.basicConfig(
     level=logging.INFO,
@@ -143,7 +142,7 @@ async def process_one(collection: Collection, page, doc: dict[str, Any], args: a
             update_failure(collection, doc, "no_images_found", source_mode)
             return False
 
-        logger.info("Found %s photo URLs. Uploading top %s. Source mode=%s", len(photo_urls), args.max_photos, source_mode)
+        logger.info("Found %s photo URLs. Uploading until %s images succeed. Source mode=%s", len(photo_urls), args.max_photos, source_mode)
         image_urls, attributions = await upload_photos_to_s3(doc, photo_urls, args.max_photos, source_mode)
         if not image_urls:
             update_failure(collection, doc, "failed", "download/upload returned zero images")
