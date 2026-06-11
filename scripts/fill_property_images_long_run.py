@@ -8,7 +8,8 @@ Why this wrapper exists:
   during long Google Maps scraping delays.
 - It supports random delay, cooldown, max consecutive failure guard, and periodic
   Chromium restarts to avoid long-run browser memory crashes.
-- It only processes properties that meet the minimum rating/review threshold.
+- It only processes properties that meet the minimum rating/review threshold,
+  starting from the highest-rated and most-reviewed properties first.
 
 Examples:
     python scripts/fill_property_images_long_run.py --limit 0 --max-photos 5 --delay-min 45 --delay-max 120 --apply --yes
@@ -101,9 +102,74 @@ def query_for_loop(args: argparse.Namespace) -> dict[str, Any]:
     )
 
 
+def quality_sort_stages() -> list[dict[str, Any]]:
+    """Sort by the best available Google Maps quality signals.
+
+    Property quality can be stored either at the root level or inside `source`.
+    The aggregation computes a single comparable rating/review value from both
+    locations so documents with `source.rating` are not unfairly placed below
+    documents that only have root-level `rating`.
+    """
+    return [
+        {
+            "$addFields": {
+                "_image_sort_rating": {
+                    "$max": [
+                        {"$ifNull": ["$rating", -1]},
+                        {"$ifNull": ["$source.rating", -1]},
+                    ]
+                },
+                "_image_sort_reviews": {
+                    "$max": [
+                        {"$ifNull": ["$user_ratings_total", -1]},
+                        {"$ifNull": ["$source.user_ratings_total", -1]},
+                    ]
+                },
+            }
+        },
+        {
+            "$sort": {
+                "_image_sort_rating": -1,
+                "_image_sort_reviews": -1,
+                "updated_at": 1,
+                "_id": 1,
+            }
+        },
+    ]
+
+
 def next_pending_doc(collection: Collection, args: argparse.Namespace) -> dict[str, Any] | None:
     query = query_for_loop(args)
-    return collection.find_one(query, sort=[("updated_at", 1)])
+    cursor = collection.aggregate([
+        {"$match": query},
+        *quality_sort_stages(),
+        {"$limit": 1},
+    ])
+    return next(cursor, None)
+
+
+def sample_pending_docs(collection: Collection, args: argparse.Namespace, limit: int) -> list[dict[str, Any]]:
+    """Return dry-run samples in the same priority order used by the runner."""
+    return list(collection.aggregate([
+        {"$match": query_for_loop(args)},
+        *quality_sort_stages(),
+        {"$limit": limit},
+        {
+            "$project": {
+                "_id": 0,
+                "slug": 1,
+                "nama_tempat": 1,
+                "rating": 1,
+                "user_ratings_total": 1,
+                "source.rating": 1,
+                "source.user_ratings_total": 1,
+                "images": 1,
+                "enrichment.image_status": 1,
+                "_image_sort_rating": 1,
+                "_image_sort_reviews": 1,
+            }
+        },
+    ]))
 
 
 def count_pending(collection: Collection, args: argparse.Namespace) -> int:
@@ -118,6 +184,7 @@ def print_plan(args: argparse.Namespace, pending_count: int) -> None:
     print(f"Pending matched docs: {pending_count}")
     print(f"Min rating: {args.min_rating}")
     print(f"Min reviews: {args.min_reviews}")
+    print("Sort: highest rating first, then highest review count")
     print(f"Max photos: {args.max_photos}")
     print(f"Mode: {args.mode}")
     print(f"Delay: {args.delay_min}-{args.delay_max} seconds per property")
@@ -225,7 +292,11 @@ async def run(args: argparse.Namespace) -> None:
     print_plan(args, pending)
 
     if not args.apply:
-        samples = list(collection.find(query_for_loop(args), {"_id": 0, "slug": 1, "nama_tempat": 1, "rating": 1, "user_ratings_total": 1, "source.rating": 1, "source.user_ratings_total": 1, "images": 1, "enrichment.image_status": 1}).limit(min(args.limit if args.limit > 0 else 5, 5)))
+        samples = sample_pending_docs(
+            collection,
+            args,
+            limit=min(args.limit if args.limit > 0 else 5, 5),
+        )
         for sample in samples:
             print(sample)
         confirm_or_exit(args)
