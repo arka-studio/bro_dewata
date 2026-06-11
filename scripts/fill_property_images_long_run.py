@@ -6,7 +6,8 @@ Why this wrapper exists:
 - `--limit 0` means process every pending property.
 - It fetches one pending document at a time, so MongoDB cursors do not stay idle
   during long Google Maps scraping delays.
-- It supports random delay, cooldown, and max consecutive failure guard.
+- It supports random delay, cooldown, max consecutive failure guard, and periodic
+  Chromium restarts to avoid long-run browser memory crashes.
 
 Examples:
     python scripts/fill_property_images_long_run.py --limit 0 --max-photos 5 --delay-min 45 --delay-max 120 --apply --yes
@@ -73,6 +74,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cooldown-every", type=int, default=50, help="Pause after every N processed properties. Use 0 to disable.")
     parser.add_argument("--cooldown-minutes", type=float, default=15.0, help="Cooldown duration in minutes.")
     parser.add_argument("--max-consecutive-failures", type=int, default=10, help="Stop after N consecutive failures. Use 0 to disable.")
+    parser.add_argument("--restart-browser-every", type=int, default=50, help="Restart Chromium after every N processed properties. Use 0 to disable.")
     return parser.parse_args()
 
 
@@ -109,6 +111,7 @@ def print_plan(args: argparse.Namespace, pending_count: int) -> None:
     print(f"Mode: {args.mode}")
     print(f"Delay: {args.delay_min}-{args.delay_max} seconds per property")
     print(f"Cooldown: every {args.cooldown_every} properties for {args.cooldown_minutes} minutes")
+    print(f"Restart Chromium: every {args.restart_browser_every} processed properties")
     print(f"Max consecutive failures: {args.max_consecutive_failures}")
     print(f"S3 bucket: {s3_config()['bucket'] or 'missing'}")
     print(f"Apply: {args.apply}")
@@ -123,6 +126,48 @@ def confirm_or_exit(args: argparse.Namespace) -> None:
     answer = input("Type IMAGES to continue: ").strip()
     if answer != "IMAGES":
         raise SystemExit("Aborted.")
+
+
+async def launch_browser_page(playwright, args: argparse.Namespace):
+    browser = await playwright.chromium.launch(
+        headless=not args.headful,
+        args=[
+            "--disable-blink-features=AutomationControlled",
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--disable-infobars",
+            "--ignore-certificate-errors",
+        ],
+    )
+    context = await browser.new_context(
+        viewport={"width": 1920, "height": 1080},
+        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        locale="en-US,en;q=0.9",
+        timezone_id="Asia/Makassar",
+    )
+    page = await context.new_page()
+    await bypass_antibot_signatures(page)
+    return browser, context, page
+
+
+async def close_browser_page(browser, context) -> None:
+    try:
+        if context:
+            await context.close()
+    except Exception as exc:
+        logger.warning("Failed closing browser context cleanly: %s", exc)
+    try:
+        if browser:
+            await browser.close()
+    except Exception as exc:
+        logger.warning("Failed closing browser cleanly: %s", exc)
+
+
+async def restart_browser_page(playwright, args: argparse.Namespace, browser, context, reason: str):
+    logger.info("Restarting Chromium: %s", reason)
+    await close_browser_page(browser, context)
+    await asyncio.sleep(3)
+    return await launch_browser_page(playwright, args)
 
 
 async def process_one(collection: Collection, page, doc: dict[str, Any], args: argparse.Namespace) -> bool:
@@ -184,66 +229,63 @@ async def run(args: argparse.Namespace) -> None:
     consecutive_failures = 0
 
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(
-            headless=not args.headful,
-            args=[
-                "--disable-blink-features=AutomationControlled",
-                "--no-sandbox",
-                "--disable-infobars",
-                "--ignore-certificate-errors",
-            ],
-        )
-        context = await browser.new_context(
-            viewport={"width": 1920, "height": 1080},
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            locale="en-US,en;q=0.9",
-            timezone_id="Asia/Makassar",
-        )
-        page = await context.new_page()
-        await bypass_antibot_signatures(page)
+        browser, context, page = await launch_browser_page(playwright, args)
+        try:
+            while processed < max_to_process:
+                doc = next_pending_doc(collection, args)
+                if not doc:
+                    logger.info("No more pending properties.")
+                    break
 
-        while processed < max_to_process:
-            doc = next_pending_doc(collection, args)
-            if not doc:
-                logger.info("No more pending properties.")
-                break
+                processed += 1
+                logger.info("--------------------------------------------------------------------------------")
+                logger.info("[%s/%s] Pending before run: %s", processed, max_to_process, pending)
+                ok = await process_one(collection, page, doc, args)
 
-            processed += 1
-            logger.info("--------------------------------------------------------------------------------")
-            logger.info("[%s/%s] Pending before run: %s", processed, max_to_process, pending)
-            ok = await process_one(collection, page, doc, args)
+                if ok:
+                    success_count += 1
+                    consecutive_failures = 0
+                else:
+                    failure_count += 1
+                    consecutive_failures += 1
 
-            if ok:
-                success_count += 1
-                consecutive_failures = 0
-            else:
-                failure_count += 1
-                consecutive_failures += 1
+                logger.info(
+                    "Progress: processed=%s success=%s failed=%s consecutive_failures=%s",
+                    processed,
+                    success_count,
+                    failure_count,
+                    consecutive_failures,
+                )
 
-            logger.info(
-                "Progress: processed=%s success=%s failed=%s consecutive_failures=%s",
-                processed,
-                success_count,
-                failure_count,
-                consecutive_failures,
-            )
+                if args.max_consecutive_failures > 0 and consecutive_failures >= args.max_consecutive_failures:
+                    logger.error("Stopping because consecutive failures reached %s.", args.max_consecutive_failures)
+                    break
 
-            if args.max_consecutive_failures > 0 and consecutive_failures >= args.max_consecutive_failures:
-                logger.error("Stopping because consecutive failures reached %s.", args.max_consecutive_failures)
-                break
+                should_restart = (
+                    args.restart_browser_every > 0
+                    and processed % args.restart_browser_every == 0
+                    and processed < max_to_process
+                )
+                if should_restart:
+                    browser, context, page = await restart_browser_page(
+                        playwright,
+                        args,
+                        browser,
+                        context,
+                        f"processed {processed} properties",
+                    )
 
-            if args.cooldown_every > 0 and processed % args.cooldown_every == 0 and processed < max_to_process:
-                cooldown_seconds = max(0, args.cooldown_minutes) * 60
-                logger.info("Cooldown after %s properties: sleeping %.1f minutes.", processed, args.cooldown_minutes)
-                await asyncio.sleep(cooldown_seconds)
+                if args.cooldown_every > 0 and processed % args.cooldown_every == 0 and processed < max_to_process:
+                    cooldown_seconds = max(0, args.cooldown_minutes) * 60
+                    logger.info("Cooldown after %s properties: sleeping %.1f minutes.", processed, args.cooldown_minutes)
+                    await asyncio.sleep(cooldown_seconds)
 
-            if processed < max_to_process:
-                delay = random.uniform(args.delay_min, args.delay_max)
-                logger.info("Sleeping %.1f seconds before next property...", delay)
-                await asyncio.sleep(delay)
-
-        await context.close()
-        await browser.close()
+                if processed < max_to_process:
+                    delay = random.uniform(args.delay_min, args.delay_max)
+                    logger.info("Sleeping %.1f seconds before next property...", delay)
+                    await asyncio.sleep(delay)
+        finally:
+            await close_browser_page(browser, context)
 
     logger.info("DONE: processed=%s success=%s failed=%s", processed, success_count, failure_count)
 
