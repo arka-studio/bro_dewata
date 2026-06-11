@@ -2,6 +2,7 @@
 
 from app.routes import airport_transfer_booking_routes  # noqa: F401
 from app.routes import dropoff_routes  # noqa: F401
+from app.routes import client_error_log_routes  # noqa: F401
 from app.routes import admin_product_rental_routes  # noqa: F401
 from app.routes import rental_routes  # noqa: F401
 from app.routes import master_tier_rental_routes  # noqa: F401
