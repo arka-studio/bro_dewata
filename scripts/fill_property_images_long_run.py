@@ -8,6 +8,7 @@ Why this wrapper exists:
   during long Google Maps scraping delays.
 - It supports random delay, cooldown, max consecutive failure guard, and periodic
   Chromium restarts to avoid long-run browser memory crashes.
+- It only processes properties that meet the minimum rating/review threshold.
 
 Examples:
     python scripts/fill_property_images_long_run.py --limit 0 --max-photos 5 --delay-min 45 --delay-max 120 --apply --yes
@@ -40,6 +41,7 @@ from scripts.fill_property_images_from_google_maps import (
     update_failure,
     update_success,
 )
+from scripts.property_quality_filter import add_property_quality_filter
 from scripts.safe_google_image_upload import upload_photos_to_s3
 
 logging.basicConfig(
@@ -75,6 +77,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cooldown-minutes", type=float, default=15.0, help="Cooldown duration in minutes.")
     parser.add_argument("--max-consecutive-failures", type=int, default=10, help="Stop after N consecutive failures. Use 0 to disable.")
     parser.add_argument("--restart-browser-every", type=int, default=50, help="Restart Chromium after every N processed properties. Use 0 to disable.")
+    parser.add_argument("--min-rating", type=float, default=4.0, help="Only process properties with rating >= this value.")
+    parser.add_argument("--min-reviews", type=int, default=30, help="Only process properties with review count >= this value.")
     return parser.parse_args()
 
 
@@ -89,7 +93,12 @@ def query_for_loop(args: argparse.Namespace) -> dict[str, Any]:
             query["enrichment.image_status"] = {"$nin": sorted(excluded)}
         else:
             query["enrichment.image_status"] = {"$nin": ["failed", "no_images_found", "processing"]}
-    return query
+
+    return add_property_quality_filter(
+        query,
+        min_rating=args.min_rating,
+        min_reviews=args.min_reviews,
+    )
 
 
 def next_pending_doc(collection: Collection, args: argparse.Namespace) -> dict[str, Any] | None:
@@ -107,6 +116,8 @@ def print_plan(args: argparse.Namespace, pending_count: int) -> None:
     print(f"Slug: {args.slug or '-'}")
     print(f"Limit: {'ALL pending' if args.limit == 0 else args.limit}")
     print(f"Pending matched docs: {pending_count}")
+    print(f"Min rating: {args.min_rating}")
+    print(f"Min reviews: {args.min_reviews}")
     print(f"Max photos: {args.max_photos}")
     print(f"Mode: {args.mode}")
     print(f"Delay: {args.delay_min}-{args.delay_max} seconds per property")
@@ -214,7 +225,7 @@ async def run(args: argparse.Namespace) -> None:
     print_plan(args, pending)
 
     if not args.apply:
-        samples = list(collection.find(query_for_loop(args), {"_id": 0, "slug": 1, "nama_tempat": 1, "images": 1, "enrichment.image_status": 1}).limit(min(args.limit if args.limit > 0 else 5, 5)))
+        samples = list(collection.find(query_for_loop(args), {"_id": 0, "slug": 1, "nama_tempat": 1, "rating": 1, "user_ratings_total": 1, "source.rating": 1, "source.user_ratings_total": 1, "images": 1, "enrichment.image_status": 1}).limit(min(args.limit if args.limit > 0 else 5, 5)))
         for sample in samples:
             print(sample)
         confirm_or_exit(args)
