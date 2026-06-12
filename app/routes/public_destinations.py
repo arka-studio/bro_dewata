@@ -162,3 +162,46 @@ async def category_landing(request: Request, category_slug: str, page: int = Que
 
     return templates.TemplateResponse("public/category.html", context)
 
+
+@router.get("/{category_slug}/{property_slug}", response_class=HTMLResponse)
+async def destination_detail(request: Request, category_slug: str, property_slug: str):
+    """Render the destination detail page."""
+    properties_col = get_collection("properties")
+    doc = await properties_col.find_one({"slug": property_slug})
+    
+    if not doc:
+        return templates.TemplateResponse("public/404.html", {
+            "request": request,
+            "title": "Destination not found",
+            "message": "We couldn’t find this place."
+        }, status_code=404)
+        
+    pricing_col = get_collection("pricing")
+    pricing_docs = await pricing_col.find({
+        "target.source": "properties", 
+        "target.slug": property_slug
+    }).to_list(length=100)
+    
+    doc_name = doc.get("nama_tempat") or doc.get("name") or doc.get("title") or property_slug.replace("-", " ").title()
+    short_desc = doc.get("short_description") or doc.get("description") or ""
+    description_meta = short_desc[:150] + "..." if len(short_desc) > 150 else short_desc
+    if not description_meta:
+        description_meta = f"Explore {doc_name} in Bali with Bro Dewata."
+        
+    pricing_info = pricing_docs[0] if pricing_docs else None
+        
+    context = {
+        "request": request,
+        "title": f"{doc_name} - Bro Dewata",
+        "description": description_meta,
+        "place": doc,
+        "pricing_info": pricing_info,
+        "category_slug": category_slug,
+        "property_slug": property_slug,
+        "place_name": doc_name,
+        "_humanize_label": _humanize_label,
+        "_image_url": _image_url,
+        "google_maps_api_key": getattr(settings, 'GOOGLE_MAPS_API_KEY', '')
+    }
+    
+    return templates.TemplateResponse("public/destination_detail.html", context)

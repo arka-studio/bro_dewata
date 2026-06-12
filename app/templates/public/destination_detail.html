@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+    darkMode: "class",
+    theme: {
+        extend: {
+            "colors": {
+                "primary": "#006e2e",
+                "primary-container": "#00b14f",
+                "on-primary": "#ffffff",
+                "on-primary-container": "#003a15",
+                "surface": "#f8f9fa",
+                "on-surface": "#191c1d",
+                "surface-variant": "#e1e3e4",
+                "on-surface-variant": "#3d4a3d",
+                "outline": "#6d7b6c",
+                "outline-variant": "#bccbb9",
+                "background": "#f8f9fa",
+                "on-background": "#191c1d",
+                "secondary": "#575e70",
+                "surface-container-lowest": "#ffffff",
+                "surface-container-low": "#f3f4f5",
+                "surface-container": "#edeeef",
+                "surface-container-high": "#e7e8e9",
+                "error": "#ba1a1a",
+            },
+            "fontFamily": {
+                "body-md": ["Inter"],
+                "headline-md": ["Inter"],
+                "label-md": ["Inter"],
+                "display-lg": ["Inter"]
+            }
+        }
+    }
+}
+</script>
+<style>
+    /* ===== Homepage footer styles ===== */
+    :root {
+      --surface: #f8f9fa;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #00b14f;
+      --green-dark: #006e2e;
+      --green-soft: #e6f7ed;
+      --border: #e5e7eb;
+    }
+    .hf-container { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    .hf-footer { background: #fff; border-top: 1px solid var(--border); padding: 56px 0; font-family: Inter, system-ui, sans-serif; }
+    .hf-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 28px; }
+    .hf-footer p, .hf-footer a { color: var(--muted); font-size: 14px; line-height: 1.75; text-decoration: none; }
+    .hf-footer h3 { margin: 0 0 12px; color: var(--green-dark); font-size: 24px; }
+    .hf-footer h4 { margin: 0 0 12px; font-size: 14px; color: var(--text); }
+    .hf-footer a { display: block; margin-bottom: 8px; }
+    .hf-footer a:hover { color: var(--green-dark); }
+    @media (max-width: 980px) { .hf-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .hf-footer-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased pt-20">
+<!-- TopNavBar -->
+<nav class="bg-surface/90 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-outline-variant/30 shadow-sm h-20">
+<div class="flex items-center justify-between px-5 md:px-16 py-4 max-w-7xl mx-auto h-full">
+<a class="font-headline-md font-bold text-primary" href="/">Bro Dewata</a>
+<div class="hidden md:flex items-center space-x-8">
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/">Home</a>
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/products?category_id=all">Experiences</a>
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/#destinations">Destinations</a>
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/#packages">Packages</a>
+</div>
+<div class="flex items-center space-x-4">
+<a href="https://wa.me/" class="hidden md:block bg-primary text-on-primary px-6 py-2 rounded-full font-label-md hover:bg-surface-tint active:scale-95 duration-200 transition-all">Contact</a>
+</div>
+</div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-5 md:px-16 py-10 md:py-16">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-2 mb-6 text-sm text-secondary">
+<a class="hover:text-primary" href="/destinations/all">Destinations</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<a class="hover:text-primary" href="/destinations/{{ category_slug }}">{{ _humanize_label(category_slug) }}</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface">{{ place_name }}</span>
+</div>
+
+<!-- Hero Gallery -->
+{% set images = place.get('images', []) %}
+{% if not images and place.get('cover_url') %}
+  {% set _ = images.append(place.get('cover_url')) %}
+{% endif %}
+
+{% if images %}
+<div class="grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-4 h-[400px] md:h-[500px] mb-10 rounded-xl overflow-hidden">
+    <div class="{% if images|length > 1 %}md:col-span-3{% else %}md:col-span-4{% endif %} row-span-2 relative">
+        <img alt="{{ place_name }}" class="w-full h-full object-cover" src="{{ _image_url(images[0]) }}"/>
+    </div>
+    {% if images|length > 1 %}
+    <div class="hidden md:block relative">
+        <img alt="{{ place_name }}" class="w-full h-full object-cover" src="{{ _image_url(images[1]) }}"/>
+    </div>
+    {% endif %}
+    {% if images|length > 2 %}
+    <div class="hidden md:block relative">
+        <img alt="{{ place_name }}" class="w-full h-full object-cover" src="{{ _image_url(images[2]) }}"/>
+    </div>
+    {% elif images|length == 2 %}
+    <div class="hidden md:block relative">
+        <img alt="{{ place_name }}" class="w-full h-full object-cover" src="{{ _image_url(images[1]) }}"/>
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div class="w-full h-[300px] mb-10 rounded-xl bg-surface-container flex items-center justify-center">
+    <span class="material-symbols-outlined text-6xl text-primary/30">image</span>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+<!-- Main Content Area -->
+<div class="lg:col-span-2">
+
+<!-- Title & Meta -->
+<div class="mb-10">
+<div class="flex items-center gap-3 mb-4 flex-wrap">
+<span class="bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide">{{ _humanize_label(place.get('tipe_produk', category_slug)) }}</span>
+<div class="flex items-center text-secondary text-sm gap-1">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+{% set loc = [place.get('alamat', {}).get('kabupaten'), place.get('alamat', {}).get('provinsi')] | select | join(', ') %}
+<span>{{ loc if loc else 'Bali, Indonesia' }}</span>
+</div>
+</div>
+<h1 class="text-3xl md:text-4xl font-bold text-on-surface mb-4">{{ place_name }}</h1>
+<div class="flex items-center gap-4 text-secondary text-sm flex-wrap">
+    {% if place.get('duration') or place.get('visit_duration') %}
+    <div class="flex items-center gap-1">
+        <span class="material-symbols-outlined text-[20px] text-primary">schedule</span>
+        <span>{{ place.get('duration') or place.get('visit_duration') }}</span>
+    </div>
+    {% endif %}
+    {% if place.get('ticket_required') %}
+    <div class="flex items-center gap-1">
+        <span class="material-symbols-outlined text-[20px] text-primary">local_activity</span>
+        <span>Ticket Required</span>
+    </div>
+    {% endif %}
+    {% if place.get('parking') %}
+    <div class="flex items-center gap-1">
+        <span class="material-symbols-outlined text-[20px] text-primary">local_parking</span>
+        <span>Parking Available</span>
+    </div>
+    {% endif %}
+    {% if place.get('rating') %}
+    <div class="flex items-center gap-1">
+        <span class="material-symbols-outlined text-[20px] text-[#F59E0B]" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span>{{ place.get('rating') }}</span>
+    </div>
+    {% endif %}
+</div>
+</div>
+
+<hr class="border-t border-surface-variant mb-10"/>
+
+<!-- Description -->
+<section class="mb-10">
+<h2 class="text-2xl font-semibold text-on-surface mb-4">About this place</h2>
+<div class="text-secondary leading-relaxed">
+{% set desc = place.get('overview') or place.get('description') or place.get('short_description') %}
+{% if desc %}
+{{ desc | safe }}
+{% else %}
+<p>Explore this destination as part of your Bali itinerary with Bro Dewata.</p>
+{% endif %}
+</div>
+</section>
+
+<hr class="border-t border-surface-variant mb-10"/>
+
+<!-- Highlights -->
+<section class="mb-10">
+<h2 class="text-2xl font-semibold text-on-surface mb-4">Highlights</h2>
+<ul class="space-y-4 text-secondary">
+{% set highlights = place.get('highlights') or place.get('amenities') or place.get('facilities') or place.get('tags') %}
+{% if highlights is iterable and highlights is not string and highlights|length > 0 %}
+    {% for item in highlights %}
+    <li class="flex items-start gap-3">
+    <span class="material-symbols-outlined text-primary mt-1">check_circle</span>
+    <span>{{ item }}</span>
+    </li>
+    {% endfor %}
+{% else %}
+    <li class="flex items-start gap-3">
+    <span class="material-symbols-outlined text-primary mt-1">check_circle</span>
+    <span>Discover the beauty of {{ place_name }}</span>
+    </li>
+    <li class="flex items-start gap-3">
+    <span class="material-symbols-outlined text-primary mt-1">check_circle</span>
+    <span>A must-visit spot in {{ _humanize_label(category_slug) }} category</span>
+    </li>
+{% endif %}
+</ul>
+</section>
+
+<!-- Includes / Excludes -->
+{% set includes = place.get('includes') or place.get('included') %}
+{% set excludes = place.get('excludes') or place.get('not_included') %}
+{% if includes or excludes %}
+<hr class="border-t border-surface-variant mb-10"/>
+<section class="mb-10">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% if includes %}
+    <div class="bg-surface-container-low p-6 rounded-xl border border-surface-variant">
+    <h3 class="text-sm font-semibold text-on-surface mb-4 flex items-center gap-2">
+    <span class="material-symbols-outlined text-primary">add_circle</span> Includes
+    </h3>
+    <ul class="space-y-2 text-sm text-secondary">
+        {% for item in includes %}
+        <li>• {{ item }}</li>
+        {% endfor %}
+    </ul>
+    </div>
+    {% endif %}
+    {% if excludes %}
+    <div class="bg-surface-container-low p-6 rounded-xl border border-surface-variant">
+    <h3 class="text-sm font-semibold text-on-surface mb-4 flex items-center gap-2">
+    <span class="material-symbols-outlined text-error">remove_circle</span> Excludes
+    </h3>
+    <ul class="space-y-2 text-sm text-secondary">
+        {% for item in excludes %}
+        <li>• {{ item }}</li>
+        {% endfor %}
+    </ul>
+    </div>
+    {% endif %}
+</div>
+</section>
+{% endif %}
+
+<!-- FAQ Accordion -->
+{% set faqs = place.get('faqs') or place.get('faq') %}
+<hr class="border-t border-surface-variant mb-10"/>
+<section class="mb-10">
+<h2 class="text-2xl font-semibold text-on-surface mb-6">Frequently Asked Questions</h2>
+<div class="space-y-4">
+    {% if faqs %}
+        {% for faq in faqs %}
+        <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
+        <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
+            {{ faq.get('question') or faq.get('q') }}
+            <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+        </summary>
+        <p class="mt-4 text-secondary text-sm leading-relaxed">
+            {{ faq.get('answer') or faq.get('a') }}
+        </p>
+        </details>
+        {% endfor %}
+    {% else %}
+        <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
+        <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
+            Can I add this place to a custom package?
+            <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+        </summary>
+        <p class="mt-4 text-secondary text-sm leading-relaxed">
+            Yes, you can easily add this destination to any of your custom packages during planning, or by contacting our team via WhatsApp.
+        </p>
+        </details>
+        <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
+        <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
+            Can Bro Dewata arrange transport to this place?
+            <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+        </summary>
+        <p class="mt-4 text-secondary text-sm leading-relaxed">
+            Yes, we provide reliable private transport from any location in Bali. Check our transport page to book a vehicle and driver.
+        </p>
+        </details>
+    {% endif %}
+</div>
+</section>
+
+<!-- Map Placeholder -->
+<hr class="border-t border-surface-variant mb-10"/>
+<section class="mb-10">
+<h2 class="text-2xl font-semibold text-on-surface mb-6">Location</h2>
+{% if place.get('alamat', {}).get('full_address') or place.get('address') %}
+<p class="text-secondary mb-4">{{ place.get('alamat', {}).get('full_address') or place.get('address') }}</p>
+{% endif %}
+{% set coords = place.get('coordinates') %}
+{% set lat = none %}
+{% set lng = none %}
+
+{% if coords %}
+  {% if coords is mapping %}
+    {% set lat = coords.get('lat') %}
+    {% set lng = coords.get('lng') %}
+  {% elif coords is iterable and coords is not string and coords|length >= 2 %}
+    {% set lng = coords[0] %}
+    {% set lat = coords[1] %}
+  {% endif %}
+{% endif %}
+
+{% if lat and lng and google_maps_api_key %}
+<div id="destination-map" class="w-full h-64 bg-surface-container-low rounded-xl border border-surface-variant overflow-hidden z-0 relative"></div>
+<script>
+  function initMap() {
+    const location = { lat: {{ lat }}, lng: {{ lng }} };
+    const map = new google.maps.Map(document.getElementById("destination-map"), {
+      zoom: 14,
+      center: location,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: true
+    });
+    new google.maps.Marker({
+      position: location,
+      map: map,
+      title: "{{ place_name }}"
+    });
+  }
+</script>
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap"></script>
+{% else %}
+<div class="w-full h-64 bg-surface-container-low rounded-xl flex items-center justify-center border border-surface-variant overflow-hidden">
+    <div class="text-center text-secondary">
+    <span class="material-symbols-outlined text-4xl mb-2">map</span>
+    <p class="text-sm">Map view of {{ place_name }}</p>
+    <p class="text-xs mt-1">
+      {% if coords %}
+        {% if coords is mapping %}
+          {{ coords.get('lat') }}, {{ coords.get('lng') }}
+        {% elif coords is iterable and coords is not string and coords|length >= 2 %}
+          {{ coords[0] }}, {{ coords[1] }}
+        {% else %}
+          {{ coords }}
+        {% endif %}
+      {% else %}
+        [Map Integration Coming Soon]
+      {% endif %}
+    </p>
+    </div>
+</div>
+{% endif %}
+</section>
+
+</div>
+
+<!-- Sticky Sidebar -->
+<div class="lg:col-span-1">
+<div class="sticky top-28 bg-surface-container-lowest border border-surface-variant rounded-xl p-6 shadow-sm">
+    <div class="mb-6">
+        <p class="text-sm text-secondary mb-1">Entrance Ticket</p>
+        {% if pricing_info %}
+            {% set price = pricing_info.get('base_price') or pricing_info.get('adult_price') or pricing_info.get('price') %}
+            {% if price %}
+            <p class="text-3xl font-bold text-primary">{{ pricing_info.get('currency', 'IDR') }} {{ '{:,.0f}'.format(price) }} <span class="text-sm text-secondary font-normal">/adult</span></p>
+            {% else %}
+            <p class="text-xl font-bold text-primary">Ask for price</p>
+            {% endif %}
+        {% else %}
+            <p class="text-xl font-bold text-primary">Ask for price</p>
+            <p class="text-xs text-secondary mt-1">Ticket information is not available yet.</p>
+        {% endif %}
+    </div>
+    
+    <div class="space-y-3 mb-6">
+        <a href="/packages/custom?destination={{ property_slug }}" class="w-full border border-primary text-primary font-semibold py-3 rounded-full flex items-center justify-center gap-2 hover:bg-primary hover:text-white transition-colors text-center">
+            <span class="material-symbols-outlined text-[20px]">add_circle</span> Add to Custom Package
+        </a>
+        <a href="/transportation" class="w-full bg-surface-container text-on-surface font-semibold py-3 rounded-full flex items-center justify-center gap-2 hover:bg-surface-variant transition-colors text-center">
+            <span class="material-symbols-outlined text-[20px]">directions_car</span> Book Transportation
+        </a>
+    </div>
+
+    <a href="https://wa.me/" class="w-full bg-primary text-on-primary font-semibold py-4 rounded-full flex items-center justify-center gap-2 hover:bg-primary-container transition-colors mb-4 text-center">
+        <span class="material-symbols-outlined text-[20px]">chat</span> Contact via WhatsApp
+    </a>
+</div>
+</div>
+
+</div>
+</main>
+
+<!-- Footer -->
+<footer class="hf-footer">
+  <div class="hf-container hf-footer-grid">
+    <div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div>
+    <div>
+      <h4>Explore</h4>
+      <a href="/transportation">Transportation</a>
+      <a href="/destinations/all">Destinations</a>
+      <a href="/#packages">Packages</a>
+    </div>
+    <div>
+      <h4>Company</h4>
+      <a href="/#contact">Contact</a>
+      <a href="/admin/login">Admin</a>
+    </div>
+    <div>
+      <h4>Bali</h4>
+      <p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

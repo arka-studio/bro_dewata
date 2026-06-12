@@ -108,56 +108,162 @@ def _home_label(value: str | None, fallback: str = "Experience") -> str:
     return str(value).replace("_", " ").replace("-", " ").title()
 
 
-def _home_has_image(doc: dict) -> bool:
-    images = doc.get("images") or []
-    return bool(images and images[0])
+def _property_type(doc: dict) -> str | None:
+    t = doc.get("tipe_produk")
+    return str(t).strip() if t else None
 
 
-def _home_sort_key(doc: dict) -> tuple:
-    timestamp = doc.get("updated_at") or doc.get("created_at")
+def _property_rating(doc: dict) -> float:
     try:
-        timestamp_value = timestamp.timestamp()
-    except AttributeError:
-        timestamp_value = 0
-    return (
-        1 if doc.get("is_popular") is True else 0,
-        1 if _home_has_image(doc) else 0,
-        timestamp_value,
-    )
+        if doc.get("rating") is not None:
+            return float(doc.get("rating"))
+    except (ValueError, TypeError):
+        pass
+    
+    source = doc.get("source") or {}
+    try:
+        if source.get("rating") is not None:
+            return float(source.get("rating"))
+    except (ValueError, TypeError):
+        pass
+    
+    return 0.0
 
 
-async def _diverse_popular_properties(limit: int = 6) -> list[dict]:
-    docs = await get_collection("properties").find(
-        {"is_published": {"$ne": False}}
-    ).to_list(length=500)
-    docs.sort(key=_home_sort_key, reverse=True)
+def _property_review_count(doc: dict) -> int:
+    try:
+        if doc.get("user_ratings_total") is not None:
+            return int(doc.get("user_ratings_total"))
+        if doc.get("user_rating_count") is not None:
+            return int(doc.get("user_rating_count"))
+    except (ValueError, TypeError):
+        pass
+    
+    source = doc.get("source") or {}
+    try:
+        if source.get("user_ratings_total") is not None:
+            return int(source.get("user_ratings_total"))
+        if source.get("user_rating_count") is not None:
+            return int(source.get("user_rating_count"))
+    except (ValueError, TypeError):
+        pass
+    
+    return 0
 
-    groups: dict[str, list[dict]] = {}
+
+def _property_cover_image(doc: dict) -> str | None:
+    cover = doc.get("cover_url")
+    if cover:
+        return cover
+    images = doc.get("images") or []
+    if images and isinstance(images, list) and images[0]:
+        return images[0]
+    return None
+
+
+def _property_has_valid_image(doc: dict) -> bool:
+    return bool(_property_cover_image(doc))
+
+
+async def _popular_categories_from_properties(limit: int = 8) -> list[dict]:
+    properties_col = get_collection("properties")
+    docs = await properties_col.find(
+        {"is_published": {"$ne": False}, "tipe_produk": {"$nin": [None, ""]}},
+        {"tipe_produk": 1, "rating": 1, "source": 1}
+    ).to_list(length=2000)
+    
+    type_stats = {}
     for doc in docs:
-        tipe = str(doc.get("tipe_produk") or "destination").strip() or "destination"
-        groups.setdefault(tipe, []).append(doc)
+        ptype = _property_type(doc)
+        if not ptype:
+            continue
+        rating = _property_rating(doc)
+        if ptype not in type_stats:
+            type_stats[ptype] = {"count": 0, "max_rating": 0.0}
+        type_stats[ptype]["count"] += 1
+        if rating > type_stats[ptype]["max_rating"]:
+            type_stats[ptype]["max_rating"] = rating
+            
+    sorted_types = sorted(type_stats.items(), key=lambda x: (x[1]["count"], x[1]["max_rating"]), reverse=True)
+    
+    results = []
+    for ptype, stats in sorted_types[:limit]:
+        results.append({
+            "id": ptype,
+            "label": _home_label(ptype),
+            "description": f"Explore {stats['count']} {_home_label(ptype)} experiences in Bali."
+        })
+    
+    logger.info("[Home Popular Categories] selected=%d types=%s", len(results), [r["id"] for r in results])
+    return results
 
-    selected = []
-    used_slugs = set()
-    for tipe in sorted(groups.keys(), key=lambda key: _home_sort_key(groups[key][0]), reverse=True):
-        if len(selected) >= limit:
-            break
-        item = groups[tipe][0]
-        slug = item.get("slug")
-        if slug and slug not in used_slugs:
-            selected.append(item)
-            used_slugs.add(slug)
 
-    if len(selected) < limit:
-        for item in docs:
-            if len(selected) >= limit:
-                break
-            slug = item.get("slug")
-            if slug and slug not in used_slugs:
-                selected.append(item)
-                used_slugs.add(slug)
-
-    return selected[:limit]
+async def _popular_destinations_from_properties(limit: int = 6) -> list[dict]:
+    properties_col = get_collection("properties")
+    docs = await properties_col.find(
+        {"is_published": {"$ne": False}, "tipe_produk": {"$nin": [None, ""]}}
+    ).to_list(length=2000)
+    
+    candidates = []
+    for doc in docs:
+        if not _property_has_valid_image(doc):
+            continue
+        rating = _property_rating(doc)
+        reviews = _property_review_count(doc)
+        if rating < 4.0 or reviews < 30:
+            continue
+        doc["_parsed_rating"] = rating
+        doc["_parsed_reviews"] = reviews
+        candidates.append(doc)
+        
+    groups = {}
+    for doc in candidates:
+        ptype = _property_type(doc)
+        if not ptype:
+            continue
+        groups.setdefault(ptype, []).append(doc)
+        
+    selected_docs = []
+    for ptype, group_docs in groups.items():
+        def sort_key(d):
+            timestamp = d.get("updated_at") or d.get("created_at")
+            try:
+                ts_val = timestamp.timestamp()
+            except AttributeError:
+                ts_val = 0
+            return (d["_parsed_rating"], d["_parsed_reviews"], ts_val)
+            
+        group_docs.sort(key=sort_key, reverse=True)
+        selected_docs.append(group_docs[0])
+        
+    selected_docs.sort(key=lambda d: (d["_parsed_rating"], d["_parsed_reviews"]), reverse=True)
+    
+    results = []
+    for doc in selected_docs[:limit]:
+        ptype = _property_type(doc)
+        category_slug = ptype.replace("_", "-")
+        slug = doc.get("slug")
+        nama = doc.get("nama_tempat") or doc.get("name") or slug or "Untitled Destination"
+        href = f"/destinations/{category_slug}/{slug}" if slug else f"/destinations/{category_slug}"
+        
+        address = doc.get("alamat") or {}
+        location = ", ".join(part for part in [address.get("kabupaten"), address.get("provinsi")] if part) or "Bali"
+        
+        results.append({
+            "name": nama,
+            "slug": slug,
+            "category": _home_label(ptype, "Destination"),
+            "location": location,
+            "image": _home_image_url(_property_cover_image(doc)),
+            "href": href,
+            "rating": doc["_parsed_rating"],
+            "reviews": doc["_parsed_reviews"]
+        })
+        
+    log_info = [{"name": r["name"], "type": r["category"], "rating": r["rating"], "reviews": r["reviews"]} for r in results]
+    logger.info("[Home Popular Destinations] candidates=%d selected_count=%d selected=%s", 
+                len(candidates), len(results), log_info)
+    return results
 
 
 @app.get("/", response_class=HTMLResponse, tags=["Pages"])
@@ -165,7 +271,6 @@ async def index(request: Request):
     products_col = get_collection("products")
     properties_col = get_collection("properties")
     packages_col = get_collection("packages")
-    categories_col = get_collection("master_categories")
 
     # Fetch active tiers from master_tiers for transport section
     tiers_col = get_collection("master_tiers")
@@ -223,49 +328,10 @@ async def index(request: Request):
             "href": f"/transportation?tier={tier_id}"
         })
 
-    categories = await categories_col.find(
-        {"is_popular": True, "is_active": {"$ne": False}}
-    ).sort("label", 1).to_list(length=6)
-    popular_categories = [
-        {
-            "id": category.get("id"),
-            "label": category.get("label") or category.get("id"),
-            "description": category.get("description") or "Curated Bali experiences selected by Bro Dewata.",
-        }
-        for category in categories
-    ]
+    popular_categories = await _popular_categories_from_properties(limit=8)
     product_query = {"is_published": {"$ne": False}}
 
-    if not popular_categories:
-        fallback_categories = await categories_col.find({"is_active": {"$ne": False}}).sort("label", 1).to_list(length=8)
-        popular_categories = [
-            {
-                "id": category.get("id"),
-                "label": category.get("label") or category.get("id"),
-                "description": category.get("description") or "Curated Bali experiences selected by Bro Dewata.",
-            }
-            for category in fallback_categories
-        ]
-
-    properties = await _diverse_popular_properties(limit=6)
-    destination_cards = []
-    for prop in properties:
-        address = prop.get("alamat") or {}
-        images = prop.get("images") or []
-        location = ", ".join(part for part in [address.get("kabupaten"), address.get("provinsi")] if part) or "Bali"
-        tipe_produk = prop.get("tipe_produk") or "destination"
-        category_slug = tipe_produk.replace("_", "-")
-        href = f"/destinations/{category_slug}"
-        nama = prop.get("nama_tempat") or prop.get("slug") or "Untitled Destination"
-        logger.info("[Home Destinations] %s tipe=%s href=%s", nama, tipe_produk, href)
-        destination_cards.append({
-            "name": nama,
-            "slug": prop.get("slug"),
-            "category": _home_label(prop.get("tipe_produk"), "Destination"),
-            "location": location,
-            "image": _home_image_url(images[0] if images else None),
-            "href": href,
-        })
+    destination_cards = await _popular_destinations_from_properties(limit=6)
 
     packages = await packages_col.find({"is_published": {"$ne": False}, "is_route_valid": True}).sort("updated_at", -1).to_list(length=4)
     package_cards = []

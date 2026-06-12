@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{{ title }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+    darkMode: "class",
+    theme: {
+        extend: {
+            "colors": {
+                "primary": "#006e2e",
+                "primary-container": "#00b14f",
+                "on-primary": "#ffffff",
+                "on-primary-container": "#003a15",
+                "surface": "#f8f9fa",
+                "on-surface": "#191c1d",
+                "surface-variant": "#e1e3e4",
+                "on-surface-variant": "#3d4a3d",
+                "outline": "#6d7b6c",
+                "outline-variant": "#bccbb9",
+                "background": "#f8f9fa",
+                "on-background": "#191c1d",
+                "secondary": "#575e70",
+                "surface-container-lowest": "#ffffff",
+                "surface-container-low": "#f3f4f5",
+                "surface-container": "#edeeef",
+                "surface-container-high": "#e7e8e9",
+            },
+            "fontFamily": {
+                "body-md": ["Inter"],
+                "headline-md": ["Inter"],
+                "label-md": ["Inter"],
+                "display-lg": ["Inter"]
+            }
+        }
+    }
+}
+</script>
+<style>
+    /* ===== Homepage footer styles ===== */
+    :root {
+      --surface: #f8f9fa;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #00b14f;
+      --green-dark: #006e2e;
+      --green-soft: #e6f7ed;
+      --border: #e5e7eb;
+    }
+    .hf-container { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    .hf-footer { background: #fff; border-top: 1px solid var(--border); padding: 56px 0; font-family: Inter, system-ui, sans-serif; }
+    .hf-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 28px; }
+    .hf-footer p, .hf-footer a { color: var(--muted); font-size: 14px; line-height: 1.75; text-decoration: none; }
+    .hf-footer h3 { margin: 0 0 12px; color: var(--green-dark); font-size: 24px; }
+    .hf-footer h4 { margin: 0 0 12px; font-size: 14px; color: var(--text); }
+    .hf-footer a { display: block; margin-bottom: 8px; }
+    .hf-footer a:hover { color: var(--green-dark); }
+    @media (max-width: 980px) { .hf-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .hf-footer-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased">
+<!-- TopNavBar -->
+<nav class="bg-surface/90 backdrop-blur-xl sticky top-0 w-full z-50 border-b border-outline-variant/30 shadow-sm">
+<div class="flex items-center justify-between px-5 md:px-16 py-4 max-w-7xl mx-auto">
+<a class="font-headline-md font-bold text-primary" href="/">Bro Dewata</a>
+<div class="hidden md:flex items-center space-x-8">
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/">Home</a>
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/products?category_id=all">Experiences</a>
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/#destinations">Destinations</a>
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/#packages">Packages</a>
+</div>
+<div class="flex items-center space-x-4">
+<a href="https://wa.me/" class="hidden md:block bg-primary text-on-primary px-6 py-2 rounded-full font-label-md hover:bg-surface-tint active:scale-95 duration-200 transition-all">Contact</a>
+</div>
+</div>
+</nav>
+
+<main class="w-full flex items-center justify-center py-32 min-h-[60vh]">
+    <div class="text-center">
+        <span class="material-symbols-outlined text-6xl text-primary/40 mb-4" style="font-size: 80px;">search_off</span>
+        <h1 class="font-display-lg text-4xl font-bold text-on-surface mb-4">{{ title }}</h1>
+        <p class="font-body-md text-secondary mb-8">{{ message }}</p>
+        <a href="/destinations/all" class="bg-primary text-on-primary px-8 py-3 rounded-full font-label-md hover:bg-primary-container transition-colors">
+            Back to Destinations
+        </a>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="hf-footer">
+  <div class="hf-container hf-footer-grid">
+    <div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div>
+    <div>
+      <h4>Explore</h4>
+      <a href="/transportation">Transportation</a>
+      <a href="/destinations/all">Destinations</a>
+      <a href="/#packages">Packages</a>
+    </div>
+    <div>
+      <h4>Company</h4>
+      <a href="/#contact">Contact</a>
+      <a href="/admin/login">Admin</a>
+    </div>
+    <div>
+      <h4>Bali</h4>
+      <p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
