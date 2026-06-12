@@ -75,8 +75,7 @@ tailwind.config = {
 <div class="hidden md:flex items-center space-x-8">
 <a class="text-secondary hover:text-primary transition-colors font-label-md" href="/">Home</a>
 <a class="text-secondary hover:text-primary transition-colors font-label-md" href="/products?category_id=all">Experiences</a>
-<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/#destinations">Destinations</a>
-<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/#packages">Packages</a>
+<a class="text-secondary hover:text-primary transition-colors font-label-md" href="/packages">Packages</a>
 </div>
 <div class="flex items-center space-x-4">
 <a href="https://wa.me/" class="hidden md:block bg-primary text-on-primary px-6 py-2 rounded-full font-label-md hover:bg-surface-tint active:scale-95 duration-200 transition-all">Contact</a>
@@ -87,7 +86,6 @@ tailwind.config = {
 <main class="max-w-7xl mx-auto px-5 md:px-16 py-10 md:py-16">
 <!-- Breadcrumb -->
 <div class="flex items-center gap-2 mb-6 text-sm text-secondary">
-<a class="hover:text-primary" href="/destinations/all">Destinations</a>
 <span class="material-symbols-outlined text-[16px]">chevron_right</span>
 <a class="hover:text-primary" href="/destinations/{{ category_slug }}">{{ _humanize_label(category_slug) }}</a>
 <span class="material-symbols-outlined text-[16px]">chevron_right</span>
@@ -174,12 +172,52 @@ tailwind.config = {
 <!-- Description -->
 <section class="mb-10">
 <h2 class="text-2xl font-semibold text-on-surface mb-4">About this place</h2>
-<div class="text-secondary leading-relaxed">
-{% set desc = place.get('overview') or place.get('description') or place.get('short_description') %}
-{% if desc %}
-{{ desc | safe }}
+<div id="konten-halaman-website" class="text-secondary leading-relaxed">
+{% if needs_enrichment %}
+    <!-- Loading skeleton -->
+    <div class="animate-pulse space-y-4 enrichment-loader">
+        <div class="h-4 bg-surface-variant rounded w-full"></div>
+        <div class="h-4 bg-surface-variant rounded w-5/6"></div>
+        <div class="h-4 bg-surface-variant rounded w-4/6"></div>
+        <div class="h-4 bg-surface-variant rounded w-full"></div>
+        <div class="h-4 bg-surface-variant rounded w-3/4"></div>
+        <div class="flex items-center gap-2 text-primary mt-2">
+            <span class="material-symbols-outlined animate-spin" style="animation-duration: 2s;">sync</span>
+            <span class="text-sm font-medium">Generating content with AI...</span>
+        </div>
+    </div>
+    <div id="konten-halaman-website-content" class="hidden"></div>
 {% else %}
-<p>Explore this destination as part of your Bali itinerary with Bro Dewata.</p>
+    {% set desc = place.get('konten_halaman_website') or place.get('overview') or place.get('description') or place.get('short_description') %}
+    {% if desc %}
+    {{ desc | safe }}
+    {% else %}
+    <p>Explore this destination as part of your Bali itinerary with Bro Dewata.</p>
+    {% endif %}
+{% endif %}
+</div>
+</section>
+
+<!-- Jalur Wisata -->
+<hr class="border-t border-surface-variant mb-10"/>
+<section class="mb-10">
+<h2 class="text-2xl font-semibold text-on-surface mb-4">Travel Route</h2>
+<div id="jalur-wisata" class="text-secondary leading-relaxed">
+{% if needs_enrichment %}
+    <!-- Loading skeleton -->
+    <div class="animate-pulse space-y-4 enrichment-loader">
+        <div class="h-4 bg-surface-variant rounded w-full"></div>
+        <div class="h-4 bg-surface-variant rounded w-4/5"></div>
+        <div class="h-4 bg-surface-variant rounded w-2/3"></div>
+    </div>
+    <div id="jalur-wisata-content" class="hidden"></div>
+{% else %}
+    {% set jalur = place.get('jalur_wisata') %}
+    {% if jalur %}
+    <p>{{ jalur | safe }}</p>
+    {% else %}
+    <p>Information about the travel route will be updated soon.</p>
+    {% endif %}
 {% endif %}
 </div>
 </section>
@@ -251,38 +289,47 @@ tailwind.config = {
 <hr class="border-t border-surface-variant mb-10"/>
 <section class="mb-10">
 <h2 class="text-2xl font-semibold text-on-surface mb-6">Frequently Asked Questions</h2>
-<div class="space-y-4">
-    {% if faqs %}
-        {% for faq in faqs %}
-        <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
-        <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
-            {{ faq.get('question') or faq.get('q') }}
-            <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
-        </summary>
-        <p class="mt-4 text-secondary text-sm leading-relaxed">
-            {{ faq.get('answer') or faq.get('a') }}
-        </p>
-        </details>
-        {% endfor %}
+<div id="faq-container" class="space-y-4">
+    {% if needs_enrichment %}
+        <div class="animate-pulse space-y-4 enrichment-loader">
+            <div class="h-14 bg-surface-variant rounded-xl w-full"></div>
+            <div class="h-14 bg-surface-variant rounded-xl w-full"></div>
+            <div class="h-14 bg-surface-variant rounded-xl w-full"></div>
+        </div>
+        <div id="faq-content-list" class="hidden space-y-4"></div>
     {% else %}
-        <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
-        <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
-            Can I add this place to a custom package?
-            <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
-        </summary>
-        <p class="mt-4 text-secondary text-sm leading-relaxed">
-            Yes, you can easily add this destination to any of your custom packages during planning, or by contacting our team via WhatsApp.
-        </p>
-        </details>
-        <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
-        <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
-            Can Bro Dewata arrange transport to this place?
-            <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
-        </summary>
-        <p class="mt-4 text-secondary text-sm leading-relaxed">
-            Yes, we provide reliable private transport from any location in Bali. Check our transport page to book a vehicle and driver.
-        </p>
-        </details>
+        {% if faqs %}
+            {% for faq in faqs %}
+            <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
+            <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
+                {{ faq.get('question') or faq.get('q') }}
+                <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+            </summary>
+            <p class="mt-4 text-secondary text-sm leading-relaxed">
+                {{ faq.get('answer') or faq.get('a') }}
+            </p>
+            </details>
+            {% endfor %}
+        {% else %}
+            <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
+            <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
+                Can I add this place to a custom package?
+                <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+            </summary>
+            <p class="mt-4 text-secondary text-sm leading-relaxed">
+                Yes, you can easily add this destination to any of your custom packages during planning, or by contacting our team via WhatsApp.
+            </p>
+            </details>
+            <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
+            <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
+                Can Bro Dewata arrange transport to this place?
+                <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+            </summary>
+            <p class="mt-4 text-secondary text-sm leading-relaxed">
+                Yes, we provide reliable private transport from any location in Bali. Check our transport page to book a vehicle and driver.
+            </p>
+            </details>
+        {% endif %}
     {% endif %}
 </div>
 </section>
@@ -396,8 +443,7 @@ tailwind.config = {
     <div>
       <h4>Explore</h4>
       <a href="/transportation">Transportation</a>
-      <a href="/destinations/all">Destinations</a>
-      <a href="/#packages">Packages</a>
+      <a href="/packages">Packages</a>
     </div>
     <div>
       <h4>Company</h4>
@@ -410,5 +456,72 @@ tailwind.config = {
     </div>
   </div>
 </footer>
+
+{% if needs_enrichment %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const propertySlug = "{{ property_slug }}";
+    
+    fetch(`/destinations/${propertySlug}/enrich`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === "success" || data.status === "already_enriched") {
+            // Remove loaders
+            document.querySelectorAll(".enrichment-loader").forEach(el => el.remove());
+            
+            // Render Description
+            const descContainer = document.getElementById("konten-halaman-website-content");
+            if (descContainer && data.konten_halaman_website) {
+                descContainer.innerHTML = data.konten_halaman_website;
+                descContainer.classList.remove("hidden");
+            }
+            
+            // Render Jalur Wisata
+            const jalurContainer = document.getElementById("jalur-wisata-content");
+            if (jalurContainer && data.jalur_wisata) {
+                jalurContainer.innerHTML = `<p>${data.jalur_wisata}</p>`;
+                jalurContainer.classList.remove("hidden");
+            }
+            
+            // Render FAQs
+            const faqContainer = document.getElementById("faq-content-list");
+            if (faqContainer && data.faqs && data.faqs.length > 0) {
+                let faqHtml = "";
+                data.faqs.forEach(faq => {
+                    faqHtml += `
+                    <details class="group bg-surface-container-lowest border border-surface-variant rounded-xl p-4 cursor-pointer">
+                        <summary class="flex justify-between items-center text-sm font-semibold text-on-surface list-none">
+                            ${faq.question || faq.q}
+                            <span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+                        </summary>
+                        <p class="mt-4 text-secondary text-sm leading-relaxed">
+                            ${faq.answer || faq.a}
+                        </p>
+                    </details>
+                    `;
+                });
+                faqContainer.innerHTML = faqHtml;
+                faqContainer.classList.remove("hidden");
+            }
+        }
+    })
+    .catch(error => {
+        console.error("Error enriching destination data:", error);
+        // Remove loaders and show a friendly error or fallback content if desired
+        document.querySelectorAll(".enrichment-loader").forEach(el => el.remove());
+        const descContainer = document.getElementById("konten-halaman-website-content");
+        if (descContainer) {
+            descContainer.innerHTML = "<p>Explore this destination as part of your Bali itinerary with Bro Dewata.</p>";
+            descContainer.classList.remove("hidden");
+        }
+    });
+});
+</script>
+{% endif %}
 </body>
 </html>

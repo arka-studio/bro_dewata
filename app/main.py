@@ -26,6 +26,8 @@ from app.core.auth import require_admin, RedirectException
 async def lifespan(app: FastAPI):
     """Manage startup and shutdown events."""
     await connect_to_mongo()
+    from app.services.driver_service import DriverService
+    await DriverService.initialize_indexes()
     yield
     await close_mongo_connection()
 
@@ -59,7 +61,7 @@ async def redirect_exception_handler(request: Request, exc: RedirectException):
 
 from app.core.auth import require_admin
 
-from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, public_destinations
+from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, public_destinations, driver_api, admin_drivers
 app.include_router(vendors.router, prefix="/admin/vendors", tags=["Admin Vendors"])
 app.include_router(master_data.router, prefix="/admin/master-data", tags=["Master Data"])
 app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
@@ -69,6 +71,8 @@ app.include_router(admin_packages.router, tags=["Admin Packages"])
 app.include_router(vendor_portal.router, prefix="/admin/vendor", tags=["Vendor Portal"])
 app.include_router(admin_experiences.router, prefix="/admin/experiences", tags=["Admin Experiences"])
 app.include_router(public_destinations.router, prefix="/destinations", tags=["Public Destinations"])
+app.include_router(driver_api.router, prefix="/api/driver", tags=["Driver API"])
+app.include_router(admin_drivers.router, prefix="/api/admin", tags=["Admin Drivers"])
 
 
 # ---------------------------------------------------------------------------

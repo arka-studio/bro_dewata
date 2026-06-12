@@ -1,0 +1,157 @@
+from typing import List, Optional, Dict, Any
+from bson import ObjectId
+from fastapi import HTTPException, status
+from app.core.database import get_collection
+from app.core.security import verify_password, hash_password, create_access_token
+from app.models.driver import DriverUser, DriverLoginRequest, DriverLoginResponse, DriverCreateRequest, DriverLocationUpdate, DriverLocation
+from datetime import datetime, timezone
+
+class DriverService:
+    @staticmethod
+    async def initialize_indexes():
+        drivers_col = get_collection("driver_users")
+        await drivers_col.create_index("email", unique=True, sparse=True)
+        await drivers_col.create_index("phone", unique=True, sparse=True)
+        await drivers_col.create_index("is_active")
+        await drivers_col.create_index("is_online")
+        
+        locations_col = get_collection("driver_locations")
+        await locations_col.create_index("driver_id")
+        await locations_col.create_index("created_at")
+        
+        bookings_col = get_collection("bookings")
+        await bookings_col.create_index("driver_id")
+        await bookings_col.create_index("status")
+        await bookings_col.create_index("booking_code", unique=True)
+        
+        logs_col = get_collection("booking_status_logs")
+        await logs_col.create_index("booking_id")
+
+    @staticmethod
+    async def get_driver_by_id(driver_id: str) -> Optional[dict]:
+        try:
+            obj_id = ObjectId(driver_id)
+        except Exception:
+            return None
+        return await get_collection("driver_users").find_one({"_id": obj_id})
+
+    @staticmethod
+    async def get_drivers(query: dict = {}) -> List[dict]:
+        return await get_collection("driver_users").find(query).to_list(length=100)
+
+    @staticmethod
+    async def create_driver(payload: DriverCreateRequest) -> dict:
+        col = get_collection("driver_users")
+        # Check uniqueness
+        if payload.email:
+            existing_email = await col.find_one({"email": payload.email})
+            if existing_email:
+                raise HTTPException(status_code=400, detail="Email already registered")
+        
+        existing_phone = await col.find_one({"phone": payload.phone})
+        if existing_phone:
+            raise HTTPException(status_code=400, detail="Phone already registered")
+
+        driver_doc = DriverUser(
+            name=payload.name,
+            email=payload.email,
+            phone=payload.phone,
+            hashed_password=hash_password(payload.password),
+            vehicle=payload.vehicle
+        )
+        
+        doc_dict = driver_doc.model_dump(by_alias=True, exclude_none=True)
+        result = await col.insert_one(doc_dict)
+        doc_dict["_id"] = str(result.inserted_id)
+        doc_dict.pop("hashed_password", None)
+        return doc_dict
+
+    @staticmethod
+    async def authenticate_driver(payload: DriverLoginRequest) -> DriverLoginResponse:
+        col = get_collection("driver_users")
+        query = {"$or": [{"email": payload.email_or_phone}, {"phone": payload.email_or_phone}]}
+        driver = await col.find_one(query)
+        
+        if not driver:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+            
+        if not verify_password(payload.password, driver["hashed_password"]):
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+            
+        if not driver.get("is_active", True):
+            raise HTTPException(status_code=403, detail="Account is deactivated")
+            
+        driver_id_str = str(driver["_id"])
+        
+        # Generate token
+        token_data = {
+            "sub": driver.get("email") or driver.get("phone"),
+            "role": "driver",
+            "driver_id": driver_id_str
+        }
+        access_token = create_access_token(token_data)
+        
+        driver.pop("hashed_password", None)
+        driver["_id"] = driver_id_str
+        
+        return DriverLoginResponse(
+            access_token=access_token,
+            driver=driver
+        )
+
+    @staticmethod
+    async def update_online_status(driver_id: str, is_online: bool) -> dict:
+        try:
+            obj_id = ObjectId(driver_id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid driver id")
+            
+        col = get_collection("driver_users")
+        result = await col.find_one_and_update(
+            {"_id": obj_id},
+            {"$set": {"is_online": is_online, "updated_at": datetime.now(timezone.utc)}},
+            return_document=True
+        )
+        
+        if not result:
+            raise HTTPException(status_code=404, detail="Driver not found")
+            
+        result["_id"] = str(result["_id"])
+        result.pop("hashed_password", None)
+        return result
+
+    @staticmethod
+    async def update_location(driver_id: str, payload: DriverLocationUpdate):
+        try:
+            driver_obj_id = ObjectId(driver_id)
+            booking_obj_id = ObjectId(payload.booking_id) if payload.booking_id else None
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid ID format")
+
+        location_doc = DriverLocation(
+            driver_id=driver_obj_id,
+            booking_id=booking_obj_id,
+            lat=payload.lat,
+            lng=payload.lng,
+            heading=payload.heading,
+            speed=payload.speed
+        )
+        
+        locations_col = get_collection("driver_locations")
+        await locations_col.insert_one(location_doc.model_dump(by_alias=True, exclude_none=True))
+        
+        # Update latest location on driver profile
+        drivers_col = get_collection("driver_users")
+        await drivers_col.update_one(
+            {"_id": driver_obj_id},
+            {"$set": {
+                "latest_location": {
+                    "lat": payload.lat,
+                    "lng": payload.lng,
+                    "heading": payload.heading,
+                    "speed": payload.speed,
+                    "updated_at": datetime.now(timezone.utc)
+                }
+            }}
+        )
+        return {"ok": True}

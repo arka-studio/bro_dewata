@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Request, Query
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Request, Query, HTTPException
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 import logging
+import httpx
+import json
+from datetime import datetime, timezone
 from app.core.database import get_collection
 from app.routes.product_factory import _humanize_label, _image_url
 
@@ -190,6 +193,13 @@ async def destination_detail(request: Request, category_slug: str, property_slug
         
     pricing_info = pricing_docs[0] if pricing_docs else None
         
+    # Check if enrichment is needed
+    faqs = doc.get("faqs") or doc.get("faq") or []
+    jalur_wisata = doc.get("jalur_wisata")
+    konten_halaman_website = doc.get("konten_halaman_website")
+    
+    needs_enrichment = not (faqs and jalur_wisata and konten_halaman_website)
+        
     context = {
         "request": request,
         "title": f"{doc_name} - Bro Dewata",
@@ -201,7 +211,106 @@ async def destination_detail(request: Request, category_slug: str, property_slug
         "place_name": doc_name,
         "_humanize_label": _humanize_label,
         "_image_url": _image_url,
-        "google_maps_api_key": getattr(settings, 'GOOGLE_MAPS_API_KEY', '')
+        "google_maps_api_key": getattr(settings, 'GOOGLE_MAPS_API_KEY', ''),
+        "needs_enrichment": needs_enrichment
     }
     
     return templates.TemplateResponse("public/destination_detail.html", context)
+
+
+@router.post("/{property_slug}/enrich", response_class=JSONResponse)
+async def enrich_destination_api(request: Request, property_slug: str):
+    """Enrich destination data using Gemini API."""
+    properties_col = get_collection("properties")
+    doc = await properties_col.find_one({"slug": property_slug})
+    
+    if not doc:
+        raise HTTPException(status_code=404, detail="Destination not found.")
+        
+    # Check if already complete
+    faqs = doc.get("faqs") or doc.get("faq") or []
+    jalur_wisata = doc.get("jalur_wisata")
+    konten_halaman_website = doc.get("konten_halaman_website")
+    
+    if faqs and jalur_wisata and konten_halaman_website:
+        return {
+            "status": "already_enriched", 
+            "faqs": faqs, 
+            "jalur_wisata": jalur_wisata, 
+            "konten_halaman_website": konten_halaman_website
+        }
+        
+    api_key = (settings.GEMINI_API_KEY or settings.GENAI_API_KEY or "").strip()
+    if not api_key:
+        raise HTTPException(status_code=400, detail="Gemini API key is not configured.")
+        
+    place_name = doc.get("nama_tempat") or doc.get("name") or property_slug.replace("-", " ")
+    location = doc.get("alamat", {}).get("alamat_lengkap") or "Bali, Indonesia"
+    place_type = _humanize_label(doc.get("tipe_produk") or "Destination")
+    short_desc = doc.get("short_description") or doc.get("description") or ""
+    
+    prompt = f"""
+    You are a professional tourism assistant for Bro Dewata in Bali.
+    Please complete the data for the following tourist destination:
+    Place Name: {place_name}
+    Type: {place_type}
+    Location: {location}
+    Short Description: {short_desc}
+    
+    Your Tasks:
+    1. Create "faqs" (Frequently Asked Questions): at least 3 relevant Q&A pairs that visitors often ask about this place (e.g., best time to visit, dress code, tickets, etc.).
+    2. Create "jalur_wisata": Describe an interesting travel route/experience to this place, or an exploration route within the area. Write 1-2 engaging and descriptive paragraphs.
+    3. Create "konten_halaman_website": Write a complete, engaging, and informative description about this place (around 3-4 paragraphs) using HTML formatting (use <p>, <strong>, <ul>, <li>, etc.). This will be displayed in the 'About this place' section. The content must be SEO-friendly.
+    
+    All output MUST be in English.
+    
+    The output MUST be valid JSON exactly matching this structure:
+    {{
+      "faqs": [
+        {{"question": "Question 1?", "answer": "Answer 1."}}
+      ],
+      "jalur_wisata": "Travel route description...",
+      "konten_halaman_website": "<p>Complete description...</p>"
+    }}
+    """
+    
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent"
+    try:
+        async with httpx.AsyncClient(timeout=90) as client:
+            response = await client.post(
+                url,
+                params={"key": api_key},
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"response_mime_type": "application/json"},
+                },
+            )
+    except httpx.RequestError as e:
+        logger.error(f"Gemini API Request Error: {e}")
+        raise HTTPException(status_code=504, detail="Timeout or network error while reaching AI service.")
+        
+    if response.status_code >= 400:
+        logger.error(f"Gemini API Error: {response.text}")
+        raise HTTPException(status_code=400, detail="Failed to enrich destination data.")
+        
+    data = response.json()
+    text = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text") or "{}"
+    text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    
+    try:
+        enriched_data = json.loads(text)
+    except json.JSONDecodeError:
+        logger.error(f"Gemini returned invalid JSON: {text}")
+        raise HTTPException(status_code=500, detail="Invalid generation format.")
+        
+    update_payload = {
+        "faqs": enriched_data.get("faqs", []),
+        "jalur_wisata": enriched_data.get("jalur_wisata", ""),
+        "konten_halaman_website": enriched_data.get("konten_halaman_website", ""),
+        "updated_at": datetime.now(timezone.utc)
+    }
+    
+    # Update DB
+    await properties_col.update_one({"slug": property_slug}, {"$set": update_payload})
+    
+    return {"status": "success", **update_payload}
