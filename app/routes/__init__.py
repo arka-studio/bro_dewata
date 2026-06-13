@@ -14,3 +14,4 @@ from app.routes import public_custom_package_page_patch  # noqa: F401
 from app.routes import public_custom_package_coordinate_debug  # noqa: F401
 from app.routes import public_package_routes  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
+from app.routes import admin_package_route_ordering  # noqa: F401
