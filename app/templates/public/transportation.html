@@ -16,48 +16,32 @@
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script>
     tailwind.config = {
-      darkMode: "class",
       theme: {
         extend: {
           colors: {
-            "surface": "#f8f9fa",
-            "background": "#f8f9fa",
-            "surface-container-lowest": "#ffffff",
-            "surface-container-low": "#f3f4f5",
-            "surface-container": "#edeeef",
-            "surface-container-high": "#e7e8e9",
-            "on-surface": "#191c1d",
-            "on-background": "#191c1d",
-            "on-surface-variant": "#3d4a3d",
-            "primary": "#006e2e",
-            "primary-container": "#00b14f",
-            "on-primary-container": "#003a15",
-            "secondary-container": "#d9dff5",
-            "on-secondary-container": "#5c6274",
-            "outline": "#6d7b6c",
-            "outline-variant": "#bccbb9"
+            surface: '#f8f9fa',
+            'surface-container-lowest': '#ffffff',
+            'surface-container-low': '#f3f4f5',
+            'surface-container': '#edeeef',
+            'surface-container-high': '#e7e8e9',
+            'on-surface': '#191c1d',
+            'on-surface-variant': '#3d4a3d',
+            primary: '#006e2e',
+            'primary-container': '#00b14f',
+            'on-primary-container': '#003a15',
+            outline: '#6d7b6c',
+            'outline-variant': '#bccbb9'
           },
-          spacing: { "container-max": "1280px" },
-          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
-          fontSize: {
-            "headline-lg-mobile": ["28px", { lineHeight: "36px", fontWeight: "700" }],
-            "headline-lg": ["32px", { lineHeight: "40px", fontWeight: "700" }],
-            "display-lg": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700" }],
-            "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-            "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
-            "caption": ["12px", { lineHeight: "16px", fontWeight: "500" }],
-            "label-md": ["14px", { lineHeight: "20px", letterSpacing: "0.05em", fontWeight: "600" }],
-            "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }]
-          }
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
         }
       }
     };
   </script>
   <style>
-    :root{--surface:#f8f9fa;--card:#fff;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}img{max-width:100%;display:block}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}.hn-header{position:sticky!important;top:0!important;z-index:50!important;background:rgba(248,249,250,.9)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-bottom:1px solid rgba(229,231,235,.9)!important;width:100%!important;display:block!important}.hn-container{width:min(1180px,calc(100% - 40px))!important;margin:0 auto!important}.hn-nav-inner{height:76px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:24px!important}.hn-brand{display:flex!important;align-items:center!important;gap:12px!important;font-weight:800!important;color:#006e2e!important;letter-spacing:-.02em!important}.hn-brand-mark{width:38px!important;height:38px!important;display:grid!important;place-items:center!important;border-radius:999px!important;background:#e6f7ed!important;color:#006e2e!important;font-size:12px!important;font-weight:800!important}.hn-desktop-nav{display:flex!important;align-items:center!important;gap:30px!important}.hn-nav-link{position:relative!important;font-size:14px!important;font-weight:600!important;color:#3d4a3d!important;transition:color .2s ease!important}.hn-nav-link:hover,.hn-nav-link.active{color:#006e2e!important}.hn-desktop-nav .hn-nav-link.active::after{content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:-12px!important;height:2px!important;border-radius:999px!important;background:#00b14f!important}.hn-mobile-toggle{display:none!important;width:42px!important;height:42px!important;border:1px solid #e5e7eb!important;border-radius:999px!important;background:#fff!important;color:#006e2e!important;place-items:center!important;cursor:pointer!important}.hn-mobile-nav{display:none!important;padding:0 0 18px!important;gap:14px!important}.hn-mobile-nav.open{display:grid!important}.hn-btn{display:inline-flex!important;min-height:46px!important;align-items:center!important;justify-content:center!important;gap:8px!important;border-radius:999px!important;padding:0 22px!important;font-size:12px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;transition:.2s!important}.hn-btn:hover{transform:translateY(-1px)!important}.hn-btn-primary{background:#00b14f!important;color:#fff!important;border:1px solid #00b14f!important}.hn-btn-primary:hover{background:#006e2e!important;border-color:#006e2e!important}.hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hf-footer{background:#fff;border-top:1px solid var(--border);padding:56px 0}.hf-footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.2fr;gap:28px}.hf-footer p,.hf-footer a{color:var(--muted)!important;font-size:14px!important;line-height:1.75!important;margin:0 0 8px!important}.hf-footer h3{margin:0 0 12px!important;color:var(--green-dark)!important;font-size:24px!important;font-weight:800!important;line-height:1.2!important}.hf-footer h4{margin:0 0 12px!important;font-size:14px!important;color:var(--text)!important;font-weight:700!important}.hf-footer a{display:block!important}.hf-footer a:hover{color:var(--green-dark)!important}.glass-card{background:rgba(255,255,255,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.55)}@media(max-width:980px){.hn-desktop-nav,.hn-nav-cta{display:none!important}.hn-mobile-toggle{display:inline-grid!important}.hf-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:640px){.hn-container{width:min(100% - 32px,1180px)!important}.hn-nav-inner{height:68px!important}.hf-footer-grid{grid-template-columns:1fr!important}}
+    :root{--surface:#f8f9fa;--card:#fff;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}img{max-width:100%;display:block}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}.hn-header{position:sticky!important;top:0!important;z-index:50!important;background:rgba(248,249,250,.9)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-bottom:1px solid rgba(229,231,235,.9)!important;width:100%!important}.hn-container{width:min(1180px,calc(100% - 40px))!important;margin:0 auto!important}.hn-nav-inner{height:76px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:24px!important}.hn-brand{display:flex!important;align-items:center!important;gap:12px!important;font-weight:800!important;color:#006e2e!important;letter-spacing:-.02em!important}.hn-brand-mark{width:38px!important;height:38px!important;display:grid!important;place-items:center!important;border-radius:999px!important;background:#e6f7ed!important;color:#006e2e!important;font-size:12px!important;font-weight:800!important}.hn-desktop-nav{display:flex!important;align-items:center!important;gap:30px!important}.hn-nav-link{position:relative!important;font-size:14px!important;font-weight:600!important;color:#3d4a3d!important;transition:color .2s ease!important}.hn-nav-link:hover,.hn-nav-link.active{color:#006e2e!important}.hn-desktop-nav .hn-nav-link.active::after{content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:-12px!important;height:2px!important;border-radius:999px!important;background:#00b14f!important}.hn-mobile-toggle{display:none!important;width:42px!important;height:42px!important;border:1px solid #e5e7eb!important;border-radius:999px!important;background:#fff!important;color:#006e2e!important;place-items:center!important;cursor:pointer!important}.hn-mobile-nav{display:none!important;padding:0 0 18px!important;gap:14px!important}.hn-mobile-nav.open{display:grid!important}.hn-btn{display:inline-flex!important;min-height:46px!important;align-items:center!important;justify-content:center!important;gap:8px!important;border-radius:999px!important;padding:0 22px!important;font-size:12px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;transition:.2s!important}.hn-btn:hover{transform:translateY(-1px)!important}.hn-btn-primary{background:#00b14f!important;color:#fff!important;border:1px solid #00b14f!important}.hn-btn-primary:hover{background:#006e2e!important;border-color:#006e2e!important}.hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hf-footer{background:#fff;border-top:1px solid var(--border);padding:56px 0}.hf-footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.2fr;gap:28px}.hf-footer p,.hf-footer a{color:var(--muted)!important;font-size:14px!important;line-height:1.75!important;margin:0 0 8px!important}.hf-footer h3{margin:0 0 12px!important;color:var(--green-dark)!important;font-size:24px!important;font-weight:800!important;line-height:1.2!important}.hf-footer h4{margin:0 0 12px!important;font-size:14px!important;color:var(--text)!important;font-weight:700!important}.hf-footer a{display:block!important}.hf-footer a:hover{color:var(--green-dark)!important}.glass-card{background:rgba(255,255,255,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.65)}.shadow-ambient{box-shadow:0 20px 40px -28px rgba(15,23,42,.45)}@media(max-width:980px){.hn-desktop-nav,.hn-nav-cta{display:none!important}.hn-mobile-toggle{display:inline-grid!important}.hf-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:640px){.hn-container{width:min(100% - 32px,1180px)!important}.hn-nav-inner{height:68px!important}.hf-footer-grid{grid-template-columns:1fr!important}}
   </style>
 </head>
-<body class="bg-background text-on-background font-body-md antialiased transition-colors duration-300">
+<body class="bg-surface text-on-surface font-sans antialiased">
   <header class="hn-header">
     <div class="hn-container hn-nav-inner">
       <a class="hn-brand" href="/" aria-label="Bro Dewata home"><span class="hn-brand-mark">BD</span><span>Bro Dewata</span></a>
@@ -69,39 +53,133 @@
   </header>
 
   <main class="w-full">
-    <section class="px-5 md:px-16 py-12 md:py-24 max-w-[1280px] mx-auto flex flex-col lg:flex-row items-center gap-12 md:gap-16">
-      <div class="flex-grow space-y-6 md:space-y-8 lg:max-w-[50%]">
-        <h1 class="font-display-lg text-headline-lg-mobile md:text-display-lg text-on-surface leading-tight font-extrabold tracking-tight">Private Bali Transport, Made Simple.</h1>
-        <p class="font-body-lg text-body-md md:text-body-lg text-on-surface-variant leading-relaxed">Choose airport transfers, point-to-point drop offs, or self-drive rentals with clear options and local support.</p>
-        <div class="flex flex-col sm:flex-row gap-4"><a href="/transportation/private-drop-off" class="bg-primary-container text-on-primary-container px-8 py-3.5 rounded-full font-label-md text-label-md shadow-sm hover:bg-primary hover:text-on-primary transition-all text-center flex items-center justify-center gap-2">Check Drop Off Price</a><a href="/transportation#tiers-section" class="bg-surface text-on-surface border border-outline/30 px-8 py-3.5 rounded-full font-label-md text-label-md hover:bg-surface-variant transition-all text-center flex items-center justify-center gap-2">View Transport Tiers</a></div>
-        <div class="flex flex-wrap gap-4 pt-2"><div class="flex items-center gap-2 bg-surface-container-low px-4 py-2 rounded-full shadow-sm"><span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings:'FILL' 1;">verified</span><span class="font-caption text-caption text-on-surface-variant font-medium">Best Price Match</span></div><div class="flex items-center gap-2 bg-surface-container-low px-4 py-2 rounded-full shadow-sm"><span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings:'FILL' 1;">support_agent</span><span class="font-caption text-caption text-on-surface-variant font-medium">Local Support</span></div></div>
+    <section class="px-5 md:px-16 py-12 md:py-24 max-w-[1280px] mx-auto grid lg:grid-cols-2 gap-12 md:gap-16 items-center">
+      <div class="space-y-7">
+        <div class="inline-flex items-center gap-2 bg-[#E6F7ED] text-primary px-4 py-1.5 rounded-full w-fit">
+          <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">payments</span>
+          <span class="text-sm text-primary font-bold">Route first, secure payment after booking details</span>
+        </div>
+        <div class="space-y-5">
+          <h1 class="text-4xl md:text-6xl text-on-surface leading-tight font-extrabold tracking-tight">Private Bali Transport, Priced Clearly.</h1>
+          <p class="text-base md:text-lg text-on-surface-variant leading-relaxed max-w-xl">Start with your route, date, passenger count, and luggage. Bro Dewata will calculate the best vehicle option, then you can continue to secure Midtrans payment.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-4">
+          <a href="/transportation/airport-transfer" class="bg-primary-container text-white px-8 py-3.5 rounded-full font-bold shadow-sm hover:bg-primary transition-all text-center flex items-center justify-center gap-2">Airport Transfer <span class="material-symbols-outlined text-[18px]">flight_land</span></a>
+          <a href="/transportation/private-drop-off" class="bg-white text-on-surface border border-outline/30 px-8 py-3.5 rounded-full font-bold hover:bg-surface-container transition-all text-center flex items-center justify-center gap-2">Private Drop Off <span class="material-symbols-outlined text-[18px]">route</span></a>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-3 pt-2 text-sm">
+          <div class="bg-white border border-outline-variant/30 rounded-2xl p-4 shadow-sm"><span class="material-symbols-outlined text-primary mb-2">route</span><p class="font-extrabold">Live route estimate</p><p class="text-on-surface-variant text-xs mt-1">Pickup, destination, stops, and timing.</p></div>
+          <div class="bg-white border border-outline-variant/30 rounded-2xl p-4 shadow-sm"><span class="material-symbols-outlined text-primary mb-2">directions_car</span><p class="font-extrabold">Tier recommendation</p><p class="text-on-surface-variant text-xs mt-1">Vehicle matched to pax and luggage.</p></div>
+          <div class="bg-white border border-outline-variant/30 rounded-2xl p-4 shadow-sm"><span class="material-symbols-outlined text-primary mb-2">lock</span><p class="font-extrabold">Midtrans checkout</p><p class="text-on-surface-variant text-xs mt-1">Payment link after booking details.</p></div>
+        </div>
       </div>
-      <div class="flex-grow w-full lg:max-w-[50%] relative aspect-[4/3] rounded-2xl overflow-hidden shadow-[0px_10px_20px_-5px_rgba(0,0,0,0.06)] bg-surface-container-high border border-outline-variant/30"><img alt="A premium vehicle driving along a scenic route in Bali" class="object-cover w-full h-full" src="/static/uploads/units/tier-luxury-e39e56.webp"><div class="absolute bottom-6 left-6 right-6 glass-card p-4 rounded-xl flex items-center justify-between shadow-sm"><div class="flex items-center gap-3"><div class="bg-primary-container p-2.5 rounded-full flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-on-primary-container text-[20px]" style="font-variation-settings:'FILL' 1;">route</span></div><div><div class="font-label-md text-label-md text-on-surface font-bold">Ubud to Seminyak</div><div class="font-caption text-caption text-on-surface-variant font-medium">Est. 1h 20m</div></div></div><span class="material-symbols-outlined text-on-surface-variant text-[22px]" style="font-variation-settings:'FILL' 1;">arrow_forward</span></div></div>
+      <div class="relative aspect-[4/3] rounded-[32px] overflow-hidden shadow-ambient bg-surface-container border border-outline-variant/30">
+        <img alt="Private vehicle service in Bali" class="object-cover w-full h-full" src="/static/uploads/units/tier-luxury-e39e56.webp">
+        <div class="absolute inset-x-6 bottom-6 glass-card p-4 rounded-2xl shadow-sm flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3"><div class="bg-primary-container/20 p-2.5 rounded-full text-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">verified</span></div><div><p class="font-extrabold text-on-surface">Booking + Payment Flow</p><p class="text-xs text-on-surface-variant font-medium">Search route → choose vehicle → pay securely</p></div></div>
+          <span class="material-symbols-outlined text-primary">arrow_forward</span>
+        </div>
+      </div>
     </section>
 
-    <section class="bg-surface-container-lowest py-16 md:py-24 px-5 md:px-16 border-t border-b border-outline-variant/30">
-      <div class="max-w-container-max mx-auto"><div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="bg-surface rounded-2xl border border-outline-variant/30 p-8 flex flex-col shadow-[0px_8px_16px_-4px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-primary/20 transition-all duration-300"><div class="bg-secondary-container w-12 h-12 rounded-full flex items-center justify-center mb-6 shadow-sm"><span class="material-symbols-outlined text-on-secondary-container text-[24px]" style="font-variation-settings:'FILL' 1;">flight_land</span></div><h3 class="font-headline-md text-headline-md text-on-surface mb-3 font-extrabold tracking-tight">Airport Transfer</h3><p class="font-body-md text-body-md text-on-surface-variant flex-grow mb-8 leading-relaxed">From Ngurah Rai Airport to your hotel, villa, or destination with the right car for your group.</p><a class="font-label-md text-label-md text-primary flex items-center gap-2 hover:underline group font-bold tracking-wider uppercase mt-auto" href="/transportation/airport-transfer">Check Airport Price <span class="material-symbols-outlined transition-transform group-hover:translate-x-1 text-[18px]">arrow_forward</span></a></div>
-        <div class="bg-surface rounded-2xl border border-outline-variant/30 p-8 flex flex-col shadow-[0px_8px_16px_-4px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-primary/20 transition-all duration-300"><div class="bg-secondary-container w-12 h-12 rounded-full flex items-center justify-center mb-6 shadow-sm"><span class="material-symbols-outlined text-on-secondary-container text-[24px]" style="font-variation-settings:'FILL' 1;">my_location</span></div><h3 class="font-headline-md text-headline-md text-on-surface mb-3 font-extrabold tracking-tight">Drop Off</h3><p class="font-body-md text-body-md text-on-surface-variant flex-grow mb-8 leading-relaxed">Private point-to-point transport across Bali with route preview and vehicle recommendation.</p><a class="font-label-md text-label-md text-primary flex items-center gap-2 hover:underline group font-bold tracking-wider uppercase mt-auto" href="/transportation/private-drop-off">Check Drop Off Price <span class="material-symbols-outlined transition-transform group-hover:translate-x-1 text-[18px]">arrow_forward</span></a></div>
-        <div class="bg-surface rounded-2xl border border-outline-variant/30 p-8 flex flex-col shadow-[0px_8px_16px_-4px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-primary/20 transition-all duration-300"><div class="bg-secondary-container w-12 h-12 rounded-full flex items-center justify-center mb-6 shadow-sm"><span class="material-symbols-outlined text-on-secondary-container text-[24px]" style="font-variation-settings:'FILL' 1;">car_rental</span></div><h3 class="font-headline-md text-headline-md text-on-surface mb-3 font-extrabold tracking-tight">Rental</h3><p class="font-body-md text-body-md text-on-surface-variant flex-grow mb-8 leading-relaxed">Browse available self-drive rental units, compare features, and choose the car that fits your trip.</p><a class="font-label-md text-label-md text-primary flex items-center gap-2 hover:underline group font-bold tracking-wider uppercase mt-auto" href="/transportation/rental">View Rental Cars <span class="material-symbols-outlined transition-transform group-hover:translate-x-1 text-[18px]">arrow_forward</span></a></div>
-      </div></div>
+    <section class="bg-white py-16 md:py-24 px-5 md:px-16 border-y border-outline-variant/30">
+      <div class="max-w-[1180px] mx-auto">
+        <div class="max-w-3xl mb-10">
+          <p class="text-primary font-extrabold uppercase tracking-[0.12em] text-xs mb-3">Choose service</p>
+          <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">Start from the correct transport flow</h2>
+          <p class="text-on-surface-variant leading-relaxed">Midtrans payment is created only after the booking payload is complete. Use the service cards below to calculate route and price first.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6">
+          <a href="/transportation/airport-transfer" class="group bg-surface rounded-3xl border border-outline-variant/30 p-7 shadow-sm hover:shadow-ambient hover:border-primary/30 transition-all flex flex-col min-h-[300px]">
+            <div class="bg-[#E6F7ED] text-primary w-14 h-14 rounded-2xl flex items-center justify-center mb-6"><span class="material-symbols-outlined text-[28px]">flight_land</span></div>
+            <h3 class="text-2xl font-extrabold mb-3">Airport Transfer</h3>
+            <p class="text-on-surface-variant leading-relaxed flex-grow">For arrivals and departures from or to Ngurah Rai Airport, including optional detour stops.</p>
+            <div class="mt-8 flex items-center justify-between text-primary font-extrabold uppercase tracking-wide text-sm"><span>Check airport price</span><span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span></div>
+          </a>
+          <a href="/transportation/private-drop-off" class="group bg-surface rounded-3xl border border-outline-variant/30 p-7 shadow-sm hover:shadow-ambient hover:border-primary/30 transition-all flex flex-col min-h-[300px]">
+            <div class="bg-[#E6F7ED] text-primary w-14 h-14 rounded-2xl flex items-center justify-center mb-6"><span class="material-symbols-outlined text-[28px]">my_location</span></div>
+            <h3 class="text-2xl font-extrabold mb-3">Private Drop Off</h3>
+            <p class="text-on-surface-variant leading-relaxed flex-grow">For point-to-point trips across Bali with route preview, vehicle recommendation, and clear estimate.</p>
+            <div class="mt-8 flex items-center justify-between text-primary font-extrabold uppercase tracking-wide text-sm"><span>Plan drop off</span><span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span></div>
+          </a>
+          <a href="/transportation/rental" class="group bg-surface rounded-3xl border border-outline-variant/30 p-7 shadow-sm hover:shadow-ambient hover:border-primary/30 transition-all flex flex-col min-h-[300px]">
+            <div class="bg-[#E6F7ED] text-primary w-14 h-14 rounded-2xl flex items-center justify-center mb-6"><span class="material-symbols-outlined text-[28px]">car_rental</span></div>
+            <h3 class="text-2xl font-extrabold mb-3">Self-drive Rental</h3>
+            <p class="text-on-surface-variant leading-relaxed flex-grow">Browse rental units and compare options. Rental checkout can use the same payment layer when booking payload is finalized.</p>
+            <div class="mt-8 flex items-center justify-between text-primary font-extrabold uppercase tracking-wide text-sm"><span>View rental cars</span><span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span></div>
+          </a>
+        </div>
+      </div>
     </section>
 
-    <section id="tiers-section" class="py-16 md:py-24 px-5 md:px-16 bg-surface"><div class="max-w-container-max mx-auto"><h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-12 font-extrabold tracking-tight text-center md:text-left">Popular Transport Tiers</h2><div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-      <div id="tier-premium" class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-outline-variant/20 shadow-[0px_8px_16px_-4px_rgba(0,0,0,0.02)] flex flex-col hover:border-primary/20 transition-all duration-300"><div class="relative aspect-[4/3] w-full bg-surface-container-high"><img alt="Premium Van" class="w-full h-full object-cover" src="/static/uploads/units/tier-premium-4c4d94.webp"><div class="absolute top-4 left-4 bg-green-soft text-green-dark px-3 py-1 rounded-full font-caption text-caption shadow-sm font-bold">Premium</div></div><div class="p-6 flex flex-col flex-grow"><h3 class="font-headline-md text-headline-md text-on-surface mb-2 font-extrabold">Premium Van</h3><p class="font-body-md text-body-md text-on-surface-variant mb-6 flex-grow">Start from IDR 1,200,000</p><a class="font-label-md text-label-md text-primary flex items-center gap-1 hover:underline self-start font-bold tracking-wider" href="/#contact">Book Premium <span class="material-symbols-outlined text-[16px]">arrow_forward</span></a></div></div>
-      <div id="tier-luxury" class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-outline-variant/20 shadow-[0px_8px_16px_-4px_rgba(0,0,0,0.02)] flex flex-col hover:border-primary/20 transition-all duration-300"><div class="relative aspect-[4/3] w-full bg-surface-container-high"><img alt="Luxury SUV" class="w-full h-full object-cover" src="/static/uploads/units/tier-luxury-66a6af.webp"><div class="absolute top-4 left-4 bg-green-soft text-green-dark px-3 py-1 rounded-full font-caption text-caption shadow-sm font-bold">Luxury</div></div><div class="p-6 flex flex-col flex-grow"><h3 class="font-headline-md text-headline-md text-on-surface mb-2 font-extrabold">Luxury SUV</h3><p class="font-body-md text-body-md text-on-surface-variant mb-6 flex-grow">Start from IDR 2,500,000</p><a class="font-label-md text-label-md text-primary flex items-center gap-1 hover:underline self-start font-bold tracking-wider" href="/#contact">Book Luxury <span class="material-symbols-outlined text-[16px]">arrow_forward</span></a></div></div>
-      <div id="tier-standard" class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-outline-variant/20 shadow-[0px_8px_16px_-4px_rgba(0,0,0,0.02)] flex flex-col hover:border-primary/20 transition-all duration-300"><div class="relative aspect-[4/3] w-full bg-surface-container-high"><img alt="Standard MPV" class="w-full h-full object-cover" src="/static/uploads/units/tier-standard-6a0955.webp"><div class="absolute top-4 left-4 bg-green-soft text-green-dark px-3 py-1 rounded-full font-caption text-caption shadow-sm font-bold">Standard</div></div><div class="p-6 flex flex-col flex-grow"><h3 class="font-headline-md text-headline-md text-on-surface mb-2 font-extrabold">Standard MPV</h3><p class="font-body-md text-body-md text-on-surface-variant mb-6 flex-grow">Start from IDR 450,000</p><a class="font-label-md text-label-md text-primary flex items-center gap-1 hover:underline self-start font-bold tracking-wider" href="/#contact">Book Standard <span class="material-symbols-outlined text-[16px]">arrow_forward</span></a></div></div>
-    </div></div></section>
+    <section id="tiers-section" class="py-16 md:py-24 px-5 md:px-16 bg-surface">
+      <div class="max-w-[1180px] mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-10">
+          <div><p class="text-primary font-extrabold uppercase tracking-[0.12em] text-xs mb-3">Transport tiers</p><h2 class="text-3xl md:text-4xl font-extrabold tracking-tight">Popular vehicle tiers</h2></div>
+          <p class="text-on-surface-variant max-w-xl leading-relaxed">Tier cards are informational. Final selectable vehicles appear after route, date, pax, and luggage are calculated.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6">
+          <article id="tier-standard" class="bg-white rounded-3xl overflow-hidden border border-outline-variant/30 shadow-sm flex flex-col">
+            <div class="relative aspect-[4/3] bg-surface-container"><img alt="Standard MPV" class="w-full h-full object-cover" src="/static/uploads/units/tier-standard-6a0955.webp"><span class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-extrabold">Standard</span></div>
+            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">Standard MPV</h3><p class="text-on-surface-variant mb-5 flex-grow">Efficient option for small groups and everyday Bali routes.</p><p class="font-extrabold mb-5">Starts from IDR 450,000</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="/transportation/private-drop-off">Calculate route first</a></div>
+          </article>
+          <article id="tier-premium" class="bg-white rounded-3xl overflow-hidden border border-outline-variant/30 shadow-sm flex flex-col">
+            <div class="relative aspect-[4/3] bg-surface-container"><img alt="Premium Van" class="w-full h-full object-cover" src="/static/uploads/units/tier-premium-4c4d94.webp"><span class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-extrabold">Premium</span></div>
+            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">Premium Van</h3><p class="text-on-surface-variant mb-5 flex-grow">Comfortable tier for families, groups, and luggage-heavy trips.</p><p class="font-extrabold mb-5">Starts from IDR 1,200,000</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="/transportation/airport-transfer">Check airport route</a></div>
+          </article>
+          <article id="tier-luxury" class="bg-white rounded-3xl overflow-hidden border border-outline-variant/30 shadow-sm flex flex-col">
+            <div class="relative aspect-[4/3] bg-surface-container"><img alt="Luxury SUV" class="w-full h-full object-cover" src="/static/uploads/units/tier-luxury-66a6af.webp"><span class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-extrabold">Luxury</span></div>
+            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">Luxury SUV</h3><p class="text-on-surface-variant mb-5 flex-grow">Higher comfort for premium airport transfers and executive trips.</p><p class="font-extrabold mb-5">Starts from IDR 2,500,000</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="/transportation/airport-transfer">Check availability</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
 
-    <section class="py-16 md:py-24 px-5 md:px-16 bg-surface-container-lowest border-t border-b border-outline-variant/20"><div class="max-w-container-max mx-auto"><h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-12 text-center font-extrabold tracking-tight">Which transport service do you need?</h2><div class="flex flex-col md:flex-row gap-6 justify-center"><div class="bg-surface p-6 rounded-2xl border border-outline-variant/30 flex items-center gap-4 w-full md:w-1/3 shadow-sm"><span class="material-symbols-outlined text-primary text-3xl" style="font-variation-settings:'FILL' 1;">flight_takeoff</span><div><div class="font-label-md text-label-md text-on-surface font-extrabold">Airport Transfer</div><div class="font-caption text-caption text-on-surface-variant font-medium">Best for arrival/departure</div></div></div><div class="bg-surface p-6 rounded-2xl border border-outline-variant/30 flex items-center gap-4 w-full md:w-1/3 shadow-sm"><span class="material-symbols-outlined text-primary text-3xl" style="font-variation-settings:'FILL' 1;">location_on</span><div><div class="font-label-md text-label-md text-on-surface font-extrabold">Drop Off</div><div class="font-caption text-caption text-on-surface-variant font-medium">Best for point-to-point trips</div></div></div><div class="bg-surface p-6 rounded-2xl border border-outline-variant/30 flex items-center gap-4 w-full md:w-1/3 shadow-sm"><span class="material-symbols-outlined text-primary text-3xl" style="font-variation-settings:'FILL' 1;">key</span><div><div class="font-label-md text-label-md text-on-surface font-extrabold">Rental</div><div class="font-caption text-caption text-on-surface-variant font-medium">Best for flexible self-drive</div></div></div></div></div></section>
+    <section class="py-16 md:py-24 px-5 md:px-16 bg-white border-y border-outline-variant/30">
+      <div class="max-w-[1180px] mx-auto grid lg:grid-cols-4 gap-6">
+        <div class="lg:col-span-1"><p class="text-primary font-extrabold uppercase tracking-[0.12em] text-xs mb-3">How payment works</p><h2 class="text-3xl font-extrabold tracking-tight">No payment before trip details are complete.</h2></div>
+        <div class="lg:col-span-3 grid md:grid-cols-3 gap-5">
+          <div class="bg-surface rounded-3xl p-6 border border-outline-variant/30"><div class="text-primary font-black text-3xl mb-4">1</div><h3 class="font-extrabold mb-2">Search route</h3><p class="text-sm text-on-surface-variant leading-relaxed">Select pickup, destination, date, time, passengers, and luggage.</p></div>
+          <div class="bg-surface rounded-3xl p-6 border border-outline-variant/30"><div class="text-primary font-black text-3xl mb-4">2</div><h3 class="font-extrabold mb-2">Choose vehicle</h3><p class="text-sm text-on-surface-variant leading-relaxed">Review recommended tier and switch vehicle before continuing.</p></div>
+          <div class="bg-surface rounded-3xl p-6 border border-outline-variant/30"><div class="text-primary font-black text-3xl mb-4">3</div><h3 class="font-extrabold mb-2">Pay securely</h3><p class="text-sm text-on-surface-variant leading-relaxed">Booking creates a Midtrans payment link and updates status after notification.</p></div>
+        </div>
+      </div>
+    </section>
 
-    <section class="py-16 md:py-24 px-5 md:px-16 bg-surface"><div class="max-w-3xl mx-auto text-center space-y-8 bg-surface-container-lowest p-8 md:p-12 rounded-2xl border border-outline-variant/30 shadow-[0px_10px_20px_-10px_rgba(0,0,0,0.04)]"><h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-extrabold tracking-tight">Need help choosing the right car?</h2><p class="font-body-md text-on-surface-variant leading-relaxed">Contact our local experts directly to structure airport transfer services, private drop-offs, and tailor transport configurations around your precise schedule.</p><div class="flex flex-col sm:flex-row gap-4 justify-center"><a href="/transportation/private-drop-off" class="bg-primary-container text-on-primary-container px-8 py-3.5 rounded-full font-label-md text-label-md shadow-sm hover:bg-primary hover:text-on-primary transition-all flex items-center justify-center gap-2 font-bold uppercase tracking-wider"><span class="material-symbols-outlined text-[18px]">route</span>Check Drop Off Price</a><a href="/transportation#tiers-section" class="bg-surface text-on-surface border border-outline px-8 py-3.5 rounded-full font-label-md text-label-md hover:bg-surface-variant transition-all flex items-center justify-center gap-2 font-bold uppercase tracking-wider">Explore Tiers</a></div></div></section>
+    <section class="py-16 md:py-24 px-5 md:px-16 bg-surface">
+      <div class="max-w-3xl mx-auto text-center space-y-7 bg-white p-8 md:p-12 rounded-3xl border border-outline-variant/30 shadow-sm">
+        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight">Need help choosing the right service?</h2>
+        <p class="text-on-surface-variant leading-relaxed">Use the booking flow for exact route-based pricing, or contact Bro Dewata if your itinerary requires manual coordination.</p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center"><a href="/transportation/airport-transfer" class="bg-primary-container text-white px-8 py-3.5 rounded-full font-extrabold hover:bg-primary transition-all flex items-center justify-center gap-2">Start Airport Transfer</a><a href="/transportation/private-drop-off" class="bg-surface text-on-surface border border-outline/30 px-8 py-3.5 rounded-full font-extrabold hover:bg-surface-container transition-all flex items-center justify-center gap-2">Start Drop Off</a></div>
+      </div>
+    </section>
   </main>
 
   <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
 
   <script>
-    document.addEventListener("DOMContentLoaded",function(){const mobileToggle=document.getElementById("mobile-toggle");const mobileMenu=document.getElementById("mobile-menu");if(mobileToggle&&mobileMenu){mobileToggle.addEventListener("click",function(){mobileMenu.classList.toggle("open")})}try{const urlParams=new URLSearchParams(window.location.search);const tier=urlParams.get('tier');if(tier){const element=document.getElementById('tier-'+tier.toLowerCase());if(element){setTimeout(function(){element.scrollIntoView({behavior:'smooth',block:'center'});element.classList.add('ring-4','ring-[#00b14f]/50','border-[#00b14f]','scale-[1.02]');element.style.transition='all .5s ease'},300)}}}catch(e){console.error("Query highlight error:",e)}});
+    document.addEventListener('DOMContentLoaded', function () {
+      const mobileToggle = document.getElementById('mobile-toggle');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileToggle && mobileMenu) {
+        mobileToggle.addEventListener('click', function () { mobileMenu.classList.toggle('open'); });
+      }
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tier = urlParams.get('tier');
+        if (tier) {
+          const element = document.getElementById('tier-' + tier.toLowerCase());
+          if (element) {
+            setTimeout(function () {
+              element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              element.classList.add('ring-4', 'ring-[#00b14f]/40', 'border-[#00b14f]');
+            }, 300);
+          }
+        }
+      } catch (err) {
+        console.error('Transportation tier highlight error:', err);
+      }
+    });
   </script>
 </body>
 </html>
