@@ -1,16 +1,21 @@
 from __future__ import annotations
 
+from typing import Any
+
+from bson import ObjectId
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.config import settings
+from app.core.database import get_collection
 from app.routes import admin_products
 from app.services.midtrans_service import midtrans_service
 from app.services.payment_service import (
     create_payment_for_booking,
     get_payment_by_code,
     get_payment_by_order_id,
+    now_utc,
     update_payment_from_midtrans_payload,
 )
 
@@ -18,6 +23,80 @@ router = admin_products.router
 
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
+
+
+PAYMENT_METHODS: dict[str, dict[str, Any]] = {
+    "gopay": {
+        "id": "gopay",
+        "label": "GoPay",
+        "category": "E-Wallet",
+        "description": "Pay with GoPay. On mobile, Snap can continue via app/deeplink; on desktop it can show QR.",
+        "enabled_payments": ["gopay"],
+        "badge": "Popular",
+    },
+    "qris": {
+        "id": "qris",
+        "label": "QRIS",
+        "category": "QR Payment",
+        "description": "Scan QRIS from your preferred banking or e-wallet app.",
+        "enabled_payments": ["other_qris"],
+        "badge": "QR",
+    },
+    "shopeepay": {
+        "id": "shopeepay",
+        "label": "ShopeePay",
+        "category": "E-Wallet",
+        "description": "Continue through the ShopeePay payment flow.",
+        "enabled_payments": ["shopeepay"],
+        "badge": "Wallet",
+    },
+    "bca_va": {
+        "id": "bca_va",
+        "label": "BCA Virtual Account",
+        "category": "Bank Transfer",
+        "description": "Pay using BCA mobile banking, internet banking, or ATM transfer.",
+        "enabled_payments": ["bca_va"],
+        "badge": "VA",
+    },
+    "bni_va": {
+        "id": "bni_va",
+        "label": "BNI Virtual Account",
+        "category": "Bank Transfer",
+        "description": "Pay using BNI mobile banking, internet banking, or ATM transfer.",
+        "enabled_payments": ["bni_va"],
+        "badge": "VA",
+    },
+    "bri_va": {
+        "id": "bri_va",
+        "label": "BRI Virtual Account",
+        "category": "Bank Transfer",
+        "description": "Pay using BRI mobile banking, internet banking, or ATM transfer.",
+        "enabled_payments": ["bri_va"],
+        "badge": "VA",
+    },
+    "permata_va": {
+        "id": "permata_va",
+        "label": "Permata Virtual Account",
+        "category": "Bank Transfer",
+        "description": "Pay using Permata VA through bank transfer channels.",
+        "enabled_payments": ["permata_va"],
+        "badge": "VA",
+    },
+    "credit_card": {
+        "id": "credit_card",
+        "label": "Credit Card",
+        "category": "Card",
+        "description": "Pay securely by card through Midtrans Snap.",
+        "enabled_payments": ["credit_card"],
+        "badge": "Card",
+    },
+}
+
+
+SERVICE_LABEL = {
+    "airport_transfer": "Airport Transfer",
+    "private_drop_off": "Private Drop Off",
+}
 
 
 def _serialize_payment(payment: dict | None) -> dict | None:
@@ -32,21 +111,95 @@ def _serialize_payment(payment: dict | None) -> dict | None:
     return copy
 
 
-@router.get("/payments/{payment_code}", response_class=HTMLResponse, tags=["Payments"])
-async def payment_status_page(request: Request, payment_code: str):
-    payment = await get_payment_by_code(payment_code)
-    if not payment:
-        raise HTTPException(status_code=404, detail="Payment not found")
-    return templates.TemplateResponse(
-        "public/payment_status.html",
+def _object_id_or_404(value: str) -> ObjectId:
+    if not ObjectId.is_valid(str(value)):
+        raise HTTPException(status_code=404, detail="Booking not found")
+    return ObjectId(str(value))
+
+
+def _service_label(service_type: str | None) -> str:
+    return SERVICE_LABEL.get(str(service_type or ""), "Bro Dewata Service")
+
+
+def _payment_amount(booking: dict[str, Any]) -> int:
+    pricing = booking.get("pricing") or {}
+    for key in ["total_estimate", "total", "final_amount", "amount"]:
+        try:
+            value = float(pricing.get(key) or 0)
+            if value > 0:
+                return int(round(value))
+        except Exception:
+            continue
+    payment = booking.get("payment") or {}
+    try:
+        value = float(payment.get("gross_amount") or 0)
+        if value > 0:
+            return int(round(value))
+    except Exception:
+        pass
+    return 0
+
+
+def _payment_item_details(booking: dict[str, Any], total_amount: int) -> list[dict[str, Any]]:
+    service_type = str(booking.get("service_type") or "transport")
+    vehicle = booking.get("selected_vehicle") or {}
+    service_label = _service_label(service_type)
+    vehicle_label = vehicle.get("label") or vehicle.get("name") or "Private Vehicle"
+    return [
         {
-            "request": request,
-            "title": f"Payment {payment_code} - Bro Dewata",
-            "description": "Complete or check your Bro Dewata payment status.",
-            "payment": payment,
-            "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY,
-            "is_production": settings.MIDTRANS_IS_PRODUCTION,
+            "id": service_type[:50],
+            "name": f"{service_label} - {vehicle_label}"[:50],
+            "price": total_amount,
+            "quantity": 1,
+        }
+    ]
+
+
+def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
+    request_details = booking.get("request_details") or {}
+    route = booking.get("route") or {}
+    selected_vehicle = booking.get("selected_vehicle") or {}
+    selected_stops = booking.get("selected_stops") or []
+
+    pickup = (route.get("pickup") or {}).get("name") or request_details.get("pickup_name") or "Pickup"
+    destination = (route.get("destination") or {}).get("name") or request_details.get("destination_name") or "Destination"
+
+    return {
+        "service": _service_label(booking.get("service_type")),
+        "pickup": pickup,
+        "destination": destination,
+        "date": request_details.get("date") or "-",
+        "time": request_details.get("time") or "-",
+        "passengers": f"{request_details.get('adults') or 1} adults",
+        "luggage": f"{request_details.get('luggage') or 0} bags",
+        "vehicle": selected_vehicle.get("label") or selected_vehicle.get("name") or "Private Vehicle",
+        "stops": ", ".join([stop.get("name", "Stop") for stop in selected_stops]) if selected_stops else "No extra stop",
+    }
+
+
+async def _get_booking_or_404(booking_id: str) -> tuple[ObjectId, dict[str, Any]]:
+    booking_oid = _object_id_or_404(booking_id)
+    booking = await get_collection("bookings").find_one({"_id": booking_oid})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    return booking_oid, booking
+
+
+def _payment_method_list() -> list[dict[str, Any]]:
+    return list(PAYMENT_METHODS.values())
+
+
+async def _find_reusable_payment(booking_oid: ObjectId, payment_method: str) -> dict[str, Any] | None:
+    return await get_collection("payments").find_one(
+        {
+            "source.collection": "bookings",
+            "source.id": booking_oid,
+            "selected_payment_method": payment_method,
+            "status": {"$in": ["pending", "payment_review"]},
+            "expires_at": {"$gt": now_utc()},
+            "midtrans.snap_token": {"$exists": True, "$nin": [None, ""]},
         },
+        sort=[("created_at", -1)],
     )
 
 
@@ -95,6 +248,144 @@ async def payment_error(request: Request, order_id: str = ""):
     )
 
 
+@router.get("/payments/{payment_code}", response_class=HTMLResponse, tags=["Payments"])
+async def payment_status_page(request: Request, payment_code: str):
+    payment = await get_payment_by_code(payment_code)
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    return templates.TemplateResponse(
+        "public/payment_status.html",
+        {
+            "request": request,
+            "title": f"Payment {payment_code} - Bro Dewata",
+            "description": "Complete or check your Bro Dewata payment status.",
+            "payment": payment,
+            "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY,
+            "is_production": settings.MIDTRANS_IS_PRODUCTION,
+        },
+    )
+
+
+@router.get("/bookings/{booking_id}/payment-method", response_class=HTMLResponse, tags=["Payments"])
+async def booking_payment_method_page(request: Request, booking_id: str):
+    booking_oid, booking = await _get_booking_or_404(booking_id)
+    total_amount = _payment_amount(booking)
+    if total_amount <= 0:
+        raise HTTPException(status_code=422, detail="Booking amount is not ready")
+
+    latest_payment = await get_collection("payments").find_one(
+        {
+            "source.collection": "bookings",
+            "source.id": booking_oid,
+        },
+        sort=[("created_at", -1)],
+    )
+
+    return templates.TemplateResponse(
+        "public/payment_method_selection.html",
+        {
+            "request": request,
+            "title": "Choose Payment Method - Bro Dewata",
+            "description": "Choose one payment method before continuing to Midtrans Snap.",
+            "booking": booking,
+            "booking_id": str(booking_oid),
+            "booking_summary": _booking_summary(booking),
+            "total_amount": total_amount,
+            "payment_methods": _payment_method_list(),
+            "latest_payment": latest_payment,
+            "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY,
+            "is_production": settings.MIDTRANS_IS_PRODUCTION,
+        },
+    )
+
+
+@router.post("/api/bookings/{booking_id}/snap-token", tags=["Payments"])
+async def create_booking_snap_token(booking_id: str, request: Request):
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid payment method payload") from exc
+
+    payment_method = str(payload.get("payment_method") or "").strip()
+    method_config = PAYMENT_METHODS.get(payment_method)
+    if not method_config:
+        raise HTTPException(status_code=422, detail="Unsupported payment method")
+
+    booking_oid, booking = await _get_booking_or_404(booking_id)
+    if booking.get("payment_status") == "paid":
+        raise HTTPException(status_code=409, detail="This booking is already paid")
+
+    total_amount = _payment_amount(booking)
+    if total_amount <= 0:
+        raise HTTPException(status_code=422, detail="Booking amount is not ready")
+
+    reusable_payment = await _find_reusable_payment(booking_oid, payment_method)
+    if reusable_payment:
+        midtrans = reusable_payment.get("midtrans") or {}
+        order_id = midtrans.get("order_id")
+        return JSONResponse(
+            {
+                "ok": True,
+                "reused": True,
+                "payment": _serialize_payment(reusable_payment),
+                "payment_code": reusable_payment.get("payment_code"),
+                "payment_status_url": f"/payments/{reusable_payment.get('payment_code')}",
+                "snap_token": midtrans.get("snap_token"),
+                "redirect_url": midtrans.get("redirect_url"),
+                "order_id": order_id,
+                "enabled_payments": method_config["enabled_payments"],
+                "selected_payment_method": payment_method,
+                "finish_url": f"/payments/finish?order_id={order_id}",
+                "unfinish_url": f"/payments/unfinish?order_id={order_id}",
+                "error_url": f"/payments/error?order_id={order_id}",
+            }
+        )
+
+    customer = booking.get("customer") or {}
+    item_details = _payment_item_details(booking, total_amount)
+
+    try:
+        payment = await create_payment_for_booking(
+            module=str(booking.get("service_type") or "booking"),
+            booking_id=booking_oid,
+            booking_code=str(booking.get("booking_code") or ""),
+            customer=customer,
+            gross_amount=total_amount,
+            item_details=item_details,
+            booking_collection="bookings",
+            payment_mode="full_payment",
+            metadata={"selected_payment_method": payment_method},
+            enabled_payments=method_config["enabled_payments"],
+            selected_payment_method=payment_method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    midtrans = payment.get("midtrans") or {}
+    snap_token = midtrans.get("snap_token")
+    order_id = midtrans.get("order_id")
+    if not snap_token:
+        raise HTTPException(status_code=503, detail=midtrans.get("error") or "Midtrans Snap token is not available")
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "reused": False,
+            "payment": _serialize_payment(payment),
+            "payment_code": payment.get("payment_code"),
+            "payment_status_url": f"/payments/{payment.get('payment_code')}",
+            "snap_token": snap_token,
+            "redirect_url": midtrans.get("redirect_url"),
+            "order_id": order_id,
+            "enabled_payments": method_config["enabled_payments"],
+            "selected_payment_method": payment_method,
+            "finish_url": f"/payments/finish?order_id={order_id}",
+            "unfinish_url": f"/payments/unfinish?order_id={order_id}",
+            "error_url": f"/payments/error?order_id={order_id}",
+        }
+    )
+
+
 @router.post("/api/payments/create", tags=["Payments"])
 async def api_create_payment(request: Request):
     """Generic payment creator used by booking modules.
@@ -123,6 +414,8 @@ async def api_create_payment(request: Request):
             booking_collection=payload.get("booking_collection") or "bookings",
             payment_mode=payload.get("payment_mode") or "full_payment",
             metadata=payload.get("metadata") or {},
+            enabled_payments=payload.get("enabled_payments") or None,
+            selected_payment_method=payload.get("selected_payment_method") or payload.get("payment_method"),
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -135,6 +428,8 @@ async def api_create_payment(request: Request):
             "payment_status_url": f"/payments/{payment.get('payment_code')}",
             "redirect_url": (payment.get("midtrans") or {}).get("redirect_url"),
             "snap_token": (payment.get("midtrans") or {}).get("snap_token"),
+            "enabled_payments": payment.get("enabled_payments") or [],
+            "selected_payment_method": payment.get("selected_payment_method"),
         }
     )
 
