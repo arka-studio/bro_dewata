@@ -16,7 +16,6 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import settings
 from app.core.database import get_collection
 from app.routes import admin_products
-from app.services.payment_service import create_payment_for_booking
 
 router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
@@ -91,6 +90,7 @@ async def create_airport_transfer_booking(request: Request):
         "booking_code": booking_code,
         "service_type": service_type,
         "status": "pending_payment",
+        "payment_status": "unpaid",
         "customer": customer,
         "flight": payload.get("flight") or {},
         "operational_details": payload.get("operational_details") or {},
@@ -111,35 +111,18 @@ async def create_airport_transfer_booking(request: Request):
 
     whatsapp_message = _build_whatsapp_message(booking_doc)
     whatsapp_url = f"https://wa.me/{_whatsapp_number()}?text={quote(whatsapp_message)}"
+    payment_method_url = f"/bookings/{result.inserted_id}/payment-method"
 
-    total_amount = _payment_amount(booking_doc)
-    item_details = _payment_item_details(booking_doc, total_amount)
-    payment = None
-    payment_status_url = None
-    payment_redirect_url = None
-    snap_token = None
-
-    if total_amount > 0:
-        try:
-            payment = await create_payment_for_booking(
-                module=service_type,
-                booking_id=str(result.inserted_id),
-                booking_code=booking_code,
-                customer=customer,
-                gross_amount=total_amount,
-                item_details=item_details,
-                booking_collection="bookings",
-                payment_mode="full_payment",
-                metadata={"whatsapp_url": whatsapp_url},
-            )
-            payment_status_url = f"/payments/{payment.get('payment_code')}"
-            payment_redirect_url = (payment.get("midtrans") or {}).get("redirect_url")
-            snap_token = (payment.get("midtrans") or {}).get("snap_token")
-        except Exception as exc:
-            await get_collection("bookings").update_one(
-                {"_id": result.inserted_id},
-                {"$set": {"payment_status": "payment_create_failed", "payment_error": str(exc), "updated_at": now}},
-            )
+    await get_collection("bookings").update_one(
+        {"_id": result.inserted_id},
+        {
+            "$set": {
+                "whatsapp_url": whatsapp_url,
+                "payment_method_url": payment_method_url,
+                "updated_at": now,
+            }
+        },
+    )
 
     return JSONResponse(
         {
@@ -147,11 +130,15 @@ async def create_airport_transfer_booking(request: Request):
             "booking_code": booking_code,
             "booking_id": str(result.inserted_id),
             "status": "pending_payment",
+            "payment_status": "unpaid",
             "whatsapp_url": whatsapp_url,
-            "payment_status_url": payment_status_url,
-            "payment_redirect_url": payment_redirect_url,
-            "snap_token": snap_token,
-            "payment_code": payment.get("payment_code") if payment else None,
+            "payment_method_url": payment_method_url,
+            # Kept for compatibility with older frontend code, but now points to
+            # Bro Dewata's own payment-method page instead of directly to Snap.
+            "payment_status_url": payment_method_url,
+            "payment_redirect_url": payment_method_url,
+            "snap_token": None,
+            "payment_code": None,
         }
     )
 
