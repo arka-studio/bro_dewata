@@ -214,8 +214,8 @@
     const button = document.getElementById("submit-booking");
     const status = document.getElementById("submit-status");
     button.disabled = true;
-    button.textContent = "Preparing payment...";
-    status.textContent = "Creating your booking and payment link...";
+    button.textContent = "Creating booking...";
+    status.textContent = "Saving your booking before payment method selection...";
 
     try {
       const res = await fetch("/api/airport-transfer/bookings", {
@@ -229,14 +229,14 @@
       if (data.payment_code) sessionStorage.setItem("last_transport_payment_code", data.payment_code);
       if (data.whatsapp_url) sessionStorage.setItem("last_transport_whatsapp_url", data.whatsapp_url);
 
-      const payUrl = data.payment_redirect_url || data.payment_status_url;
+      const payUrl = data.payment_method_url || data.payment_redirect_url || data.payment_status_url;
       if (payUrl) {
-        status.textContent = "Booking created: " + data.booking_code + ". Opening payment page...";
+        status.textContent = "Booking created: " + data.booking_code + ". Opening payment method page...";
         window.location.href = payUrl;
         return;
       }
 
-      status.innerHTML = `Booking created: <strong>${data.booking_code}</strong>. Payment link is not ready yet. <a class="font-bold text-green-700 underline" href="${data.whatsapp_url || '/'}">Contact via WhatsApp</a>.`;
+      status.innerHTML = `Booking created: <strong>${data.booking_code}</strong>. Payment page is not ready yet. <a class="font-bold text-green-700 underline" href="${data.whatsapp_url || '/'}">Contact via WhatsApp</a>.`;
       button.disabled = false;
       button.textContent = "Pay Now";
     } catch (err) {
