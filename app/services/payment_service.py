@@ -26,6 +26,18 @@ def clean_phone(value: str | None) -> str:
     return str(value or "").replace("+", "").replace(" ", "").strip()
 
 
+def normalize_enabled_payments(enabled_payments: list[str] | None) -> list[str]:
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for method in enabled_payments or []:
+        value = str(method or "").strip()
+        if not value or value in seen:
+            continue
+        normalized.append(value)
+        seen.add(value)
+    return normalized
+
+
 async def generate_payment_code(now: datetime | None = None) -> str:
     now = now or now_utc()
     prefix = f"BD-PAY-{now.strftime('%Y%m%d')}"
@@ -93,11 +105,19 @@ async def create_payment_for_booking(
     booking_collection: str = "bookings",
     payment_mode: str = "full_payment",
     metadata: dict[str, Any] | None = None,
+    enabled_payments: list[str] | None = None,
+    selected_payment_method: str | None = None,
 ) -> dict[str, Any]:
     now = now_utc()
     amount = midtrans_service.normalize_amount(gross_amount)
     if amount <= 0:
         raise ValueError("Payment amount must be greater than zero")
+
+    normalized_enabled_payments = normalize_enabled_payments(enabled_payments)
+    selected_payment_method = (
+        str(selected_payment_method or (normalized_enabled_payments[0] if len(normalized_enabled_payments) == 1 else "")).strip()
+        or None
+    )
 
     payment_code = await generate_payment_code(now)
     order_id = make_order_id(payment_code)
@@ -122,6 +142,8 @@ async def create_payment_for_booking(
         "payable_amount": amount,
         "payment_mode": payment_mode,
         "item_details": items,
+        "selected_payment_method": selected_payment_method,
+        "enabled_payments": normalized_enabled_payments,
         "midtrans": {
             "order_id": order_id,
             "snap_token": None,
@@ -130,6 +152,8 @@ async def create_payment_for_booking(
             "payment_type": None,
             "transaction_status": "pending",
             "fraud_status": None,
+            "enabled_payments": normalized_enabled_payments,
+            "selected_payment_method": selected_payment_method,
             "raw_notifications": [],
         },
         "status": "pending",
@@ -157,6 +181,8 @@ async def create_payment_for_booking(
             "duration": 24,
         },
     }
+    if normalized_enabled_payments:
+        snap_payload["enabled_payments"] = normalized_enabled_payments
 
     if midtrans_service.configured:
         snap = await midtrans_service.create_snap_transaction(snap_payload)
@@ -190,12 +216,15 @@ async def attach_payment_to_booking(*, booking_collection: str, booking_id: str 
                     "payment_id": payment.get("_id"),
                     "payment_code": payment.get("payment_code"),
                     "method": "midtrans",
+                    "selected_payment_method": payment.get("selected_payment_method"),
+                    "enabled_payments": payment.get("enabled_payments") or [],
                     "gross_amount": payment.get("gross_amount"),
                     "paid_amount": payment.get("gross_amount") if payment.get("status") == "paid" else 0,
                     "paid_at": payment.get("paid_at"),
                     "redirect_url": (payment.get("midtrans") or {}).get("redirect_url"),
                     "snap_token": (payment.get("midtrans") or {}).get("snap_token"),
                 },
+                "selected_payment_method": payment.get("selected_payment_method"),
                 "payment_status": payment.get("status"),
                 "updated_at": now_utc(),
             }
@@ -296,4 +325,5 @@ async def create_payment_indexes() -> None:
     await payments.create_index("status")
     await payments.create_index("source.module")
     await payments.create_index("source.id")
+    await payments.create_index("selected_payment_method")
     await payments.create_index("created_at")
