@@ -11,28 +11,53 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <style>
-    :root { --surface:#f8f9fa; --card:#fff; --text:#111827; --muted:#6b7280; --green:#00b14f; --green-dark:#006e2e; --border:#e5e7eb; }
-    * { box-sizing: border-box; }
-    body { margin:0; background:var(--surface); color:var(--text); font-family:Inter,system-ui,sans-serif; }
+    :root{--surface:#f8f9fa;--card:#fff;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--danger-bg:#fef2f2;--danger:#b91c1c;}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
     .hn-header{position:sticky;top:0;z-index:50;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(229,231,235,.9)}
-    .hn-container{width:min(1180px,calc(100% - 40px));margin:0 auto}
+    .hn-container,.payment-page,.hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}
     .hn-nav-inner{height:76px;display:flex;align-items:center;justify-content:space-between}
     .hn-brand{display:flex;align-items:center;gap:12px;font-weight:800;color:var(--green-dark);text-decoration:none}
-    .hn-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:#e6f7ed;color:var(--green-dark);font-size:12px;font-weight:900}
-    .hn-menu-btn{border:1px solid var(--border);background:#fff;border-radius:999px;width:40px;height:40px;display:grid;place-items:center}
+    .hn-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:900}
+    .hn-menu-btn{border:1px solid var(--border);background:#fff;border-radius:999px;width:40px;height:40px;display:grid;place-items:center;color:var(--green-dark)}
+    .payment-page{padding:40px 0 8px}
+    .payment-layout{display:grid;grid-template-columns:minmax(0,7fr) minmax(340px,5fr);gap:24px;align-items:start}
     .card{background:#fff;border:1px solid var(--border);border-radius:24px;box-shadow:0 10px 30px rgba(15,23,42,.04)}
     .label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#6b7280}
-    .payment-method-card{width:100%;text-align:left;border:1px solid var(--border);background:#fff;border-radius:22px;padding:18px;transition:all .18s ease;display:flex;gap:14px;align-items:flex-start}
-    .payment-method-card:hover{border-color:#15803d;box-shadow:0 16px 36px rgba(15,23,42,.08);transform:translateY(-1px)}
-    .payment-method-card[disabled]{opacity:.55;cursor:not-allowed;transform:none}
-    .method-mark{width:44px;height:44px;border-radius:16px;background:#e6f7ed;color:#006e2e;display:grid;place-items:center;font-size:12px;font-weight:900;flex:0 0 auto}
+    .payment-groups{display:grid;gap:14px}
+    .payment-group-card{border:1px solid var(--border);border-radius:22px;background:#fff;overflow:hidden;transition:all .18s ease}
+    .payment-group-card.is-open{border-color:rgba(0,110,46,.55);box-shadow:0 18px 38px rgba(15,23,42,.06)}
+    .payment-group-toggle{width:100%;border:0;background:#fff;text-align:left;padding:18px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;cursor:pointer}
+    .payment-group-toggle[disabled],.payment-method-option[disabled]{opacity:.55;cursor:not-allowed}
+    .radio-dot{width:22px;height:22px;border:2px solid #9ca3af;border-radius:999px;display:grid;place-items:center;align-self:start;margin-top:2px}
+    .payment-group-card.is-open .radio-dot{border-color:var(--green-dark)}
+    .payment-group-card.is-open .radio-dot::after{content:"";width:10px;height:10px;border-radius:999px;background:var(--green-dark)}
+    .group-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+    .group-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800}
+    .group-title .material-symbols-outlined{font-size:22px;color:var(--green-dark)}
+    .group-copy{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+    .logo-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .pay-logo{min-height:28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e5e7eb;background:#fff;border-radius:6px;padding:0 9px;font-size:11px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    .pay-logo.gopay{color:#00a7b5}.pay-logo.ovo{color:#5b21b6}.pay-logo.dana{color:#0284c7}.pay-logo.shopeepay{color:#ea580c}.pay-logo.qris{color:#111827}.pay-logo.bca{color:#1d4ed8}.pay-logo.bni{color:#ea580c}.pay-logo.bri{color:#0f58a8}.pay-logo.permata{color:#15803d}.pay-logo.card{color:#1e3a8a}
+    .chevron{color:var(--green-dark);transition:transform .18s ease}
+    .payment-group-card.is-open .chevron{transform:rotate(180deg)}
+    .payment-group-panel{display:none;border-top:1px solid var(--border);background:#fbfcfb;padding:14px}
+    .payment-group-card.is-open .payment-group-panel{display:block}
+    .method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .payment-method-option{width:100%;border:1px solid var(--border);background:#fff;border-radius:18px;padding:14px;text-align:left;display:flex;gap:12px;align-items:flex-start;transition:all .18s ease;cursor:pointer}
+    .payment-method-option:hover,.payment-method-option.is-active{border-color:var(--green-dark);box-shadow:0 12px 26px rgba(15,23,42,.07);transform:translateY(-1px)}
+    .method-main{min-width:0;flex:1}.method-title{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:800}.method-category{font-size:10px;font-weight:900;color:#9ca3af;text-transform:uppercase;letter-spacing:.05em}.method-copy{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.55}
+    #payment-status{margin:18px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
+    #payment-error{margin-top:14px;border-radius:18px;background:var(--danger-bg);color:var(--danger);font-size:14px;line-height:1.6;padding:14px 16px}
+    .hidden{display:none!important}
+    .summary-stack{display:grid;gap:24px;position:sticky;top:100px}
     .hf-footer{margin-top:72px;background:#fff;border-top:1px solid var(--border);padding:64px 0}
-    .hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}
     .hf-footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:32px}
     .hf-footer h3{font-size:24px;font-weight:800;color:var(--green-dark);margin:0 0 16px}
     .hf-footer h4{font-size:13px;font-weight:800;margin:0 0 14px}
     .hf-footer p,.hf-footer a{display:block;color:var(--muted);font-size:14px;line-height:1.8;text-decoration:none;margin-bottom:8px}
-    @media(max-width:760px){.hf-footer-grid{grid-template-columns:1fr 1fr}.hn-nav-inner{height:64px}.payment-method-card{padding:16px}}
+    @media(max-width:980px){.payment-layout{grid-template-columns:1fr}.summary-stack{position:static}.method-grid{grid-template-columns:1fr}}
+    @media(max-width:640px){.hn-container,.payment-page,.hf-container{width:min(100% - 28px,1180px)}.hn-nav-inner{height:64px}.payment-page{padding-top:32px}.card{border-radius:20px}.payment-group-toggle{padding:16px;grid-template-columns:auto 1fr auto}.group-title-row{display:block}.group-title{font-size:16px}.logo-strip{gap:6px}.pay-logo{font-size:10px;min-height:26px;padding:0 7px}.payment-group-panel{padding:12px}.payment-method-option{padding:13px}.hf-footer-grid{grid-template-columns:1fr 1fr}.hf-footer{padding:48px 0}}
   </style>
 </head>
 <body data-booking-id="{{ booking_id }}">
@@ -45,52 +70,76 @@
     </div>
   </header>
 
-  <main class="w-[min(1180px,calc(100%-40px))] mx-auto py-10 md:py-14">
+  <main class="payment-page">
     <div class="mb-8">
       <p class="text-green-700 font-extrabold uppercase tracking-wide text-sm mb-2">Secure Payment</p>
       <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-3">Choose your payment method</h1>
-      <p class="text-gray-500 max-w-2xl">Select one method first. Bro Dewata will create a Midtrans Snap session limited to that selected payment method only.</p>
+      <p class="text-gray-500 max-w-2xl">Select a payment group first, then choose one method inside that group. Bro Dewata will open a Midtrans Snap session limited to your selected method.</p>
     </div>
 
-    <div class="grid lg:grid-cols-12 gap-6 items-start">
-      <section class="lg:col-span-7 space-y-6">
-        <div class="card p-6">
+    <div class="payment-layout">
+      <section class="space-y-6">
+        <div class="card p-5 md:p-6">
           <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
             <div>
               <h2 class="text-xl font-extrabold">Payment Options</h2>
-              <p class="text-sm text-gray-500 mt-1">Tap one option to open Midtrans Snap.</p>
+              <p class="text-sm text-gray-500 mt-1">Choose a group, then tap a payment method to continue.</p>
             </div>
             <span class="inline-flex rounded-full bg-green-50 text-green-800 px-3 py-1 text-xs font-extrabold uppercase tracking-wide">One method only</span>
           </div>
 
-          <div class="grid gap-3">
-            {% for method in payment_methods %}
-            <button type="button" class="payment-method-card" data-payment-method="{{ method.id }}" data-method-label="{{ method.label }}">
-              <span class="method-mark">{{ method.badge }}</span>
-              <span class="min-w-0 flex-1">
-                <span class="flex flex-wrap items-center justify-between gap-2">
-                  <strong class="text-base">{{ method.label }}</strong>
-                  <span class="text-xs font-extrabold text-gray-400 uppercase tracking-wide">{{ method.category }}</span>
+          <div class="payment-groups">
+            {% for group in payment_method_groups %}
+            <div class="payment-group-card {% if loop.first %}is-open{% endif %}" data-payment-group="{{ group.id }}">
+              <button type="button" class="payment-group-toggle" aria-expanded="{{ 'true' if loop.first else 'false' }}">
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="group-title-row">
+                    <span class="group-title"><span class="material-symbols-outlined">{{ group.icon }}</span>{{ group.label }}</span>
+                  </span>
+                  <p class="group-copy">{{ group.description }}</p>
+                  <span class="logo-strip" aria-label="Payment logos">
+                    {% for method in group.methods %}
+                    <span class="pay-logo {{ method.logo_class }}">{{ method.logo_label }}</span>
+                    {% endfor %}
+                  </span>
                 </span>
-                <span class="block text-sm text-gray-500 leading-6 mt-1">{{ method.description }}</span>
-              </span>
-              <span class="material-symbols-outlined text-green-700 mt-2">chevron_right</span>
-            </button>
+                <span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
+              </button>
+
+              <div class="payment-group-panel">
+                <div class="method-grid">
+                  {% for method in group.methods %}
+                  <button type="button" class="payment-method-option" data-payment-method="{{ method.id }}" data-method-label="{{ method.label }}">
+                    <span class="pay-logo {{ method.logo_class }}">{{ method.logo_label }}</span>
+                    <span class="method-main">
+                      <span class="method-title">
+                        <span>{{ method.label }}</span>
+                        <span class="method-category">{{ method.category }}</span>
+                      </span>
+                      <span class="method-copy">{{ method.description }}</span>
+                    </span>
+                    <span class="material-symbols-outlined text-green-700 text-base mt-1">chevron_right</span>
+                  </button>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
             {% endfor %}
           </div>
 
-          <p id="payment-status" class="text-sm text-gray-500 mt-5" role="status"></p>
-          <div id="payment-error" class="hidden mt-4 rounded-2xl bg-red-50 text-red-700 text-sm leading-6 p-4"></div>
+          <p id="payment-status" role="status"></p>
+          <div id="payment-error" class="hidden"></div>
         </div>
 
-        <div class="card p-6">
+        <div class="card p-5 md:p-6">
           <h2 class="text-xl font-extrabold mb-3">Secure checkout</h2>
           <p class="text-sm text-gray-500 leading-7">After you choose a method, Midtrans Snap will open only that selected payment flow. Final booking confirmation is updated automatically after payment notification is received.</p>
         </div>
       </section>
 
-      <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
-        <div class="card p-6">
+      <aside class="summary-stack">
+        <div class="card p-5 md:p-6">
           <h2 class="text-xl font-extrabold mb-5">Booking Summary</h2>
           <div class="space-y-4 text-sm">
             <div><p class="label">Booking Code</p><p class="font-bold">{{ booking.booking_code }}</p></div>
@@ -110,7 +159,7 @@
           </div>
         </div>
 
-        <div class="card p-6 border-2 border-green-700">
+        <div class="card p-5 md:p-6 border-2 border-green-700">
           <h2 class="text-xl font-extrabold mb-4">Price Summary</h2>
           <div class="flex justify-between gap-4 text-sm text-gray-600">
             <span>Total Estimate</span>
@@ -129,6 +178,6 @@
   <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
 
   <script src="{{ 'https://app.midtrans.com/snap/snap.js' if is_production else 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ midtrans_client_key }}"></script>
-  <script src="/static/js/payment_method_selection.js?v=1"></script>
+  <script src="/static/js/payment_method_selection.js?v=2"></script>
 </body>
 </html>
