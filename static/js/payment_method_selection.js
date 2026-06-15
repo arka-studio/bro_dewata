@@ -1,19 +1,33 @@
 (function () {
   const bookingId = document.body.dataset.bookingId;
-  const buttons = Array.from(document.querySelectorAll(".payment-method-card"));
+  const groupCards = Array.from(document.querySelectorAll(".payment-group-card"));
+  const groupToggles = Array.from(document.querySelectorAll(".payment-group-toggle"));
+  const methodButtons = Array.from(document.querySelectorAll(".payment-method-option"));
   const statusEl = document.getElementById("payment-status");
   const errorEl = document.getElementById("payment-error");
   let isProcessing = false;
+  let activeMethod = null;
 
-  function setProcessing(active, label) {
+  function setGroupOpen(card, open) {
+    card.classList.toggle("is-open", open);
+    const toggle = card.querySelector(".payment-group-toggle");
+    if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function openOnlyGroup(card) {
+    groupCards.forEach(function (item) {
+      setGroupOpen(item, item === card);
+    });
+  }
+
+  function setProcessing(active, methodId) {
     isProcessing = active;
-    buttons.forEach(function (button) {
+    groupToggles.forEach(function (button) {
       button.disabled = active;
-      if (active && button.dataset.methodLabel === label) {
-        button.classList.add("border-green-700", "ring-2", "ring-green-100");
-      } else {
-        button.classList.remove("border-green-700", "ring-2", "ring-green-100");
-      }
+    });
+    methodButtons.forEach(function (button) {
+      button.disabled = active;
+      button.classList.toggle("is-active", active && button.dataset.paymentMethod === methodId);
     });
   }
 
@@ -38,9 +52,10 @@
 
   async function openSnap(paymentMethod, label) {
     if (isProcessing) return;
+    activeMethod = paymentMethod;
     setError("");
     setStatus("Preparing " + label + " payment...");
-    setProcessing(true, label);
+    setProcessing(true, paymentMethod);
 
     try {
       const response = await fetch("/api/bookings/" + encodeURIComponent(bookingId) + "/snap-token", {
@@ -79,7 +94,7 @@
           redirectTo(data.error_url, data.payment_status_url);
         },
         onClose: function () {
-          setProcessing(false, label);
+          setProcessing(false, activeMethod);
           setStatus("Payment window was closed. Choose a method again when you are ready.");
         }
       };
@@ -90,15 +105,28 @@
 
       window.snap.pay(data.snap_token, snapOptions);
     } catch (error) {
-      setProcessing(false, label);
+      setProcessing(false, activeMethod);
       setStatus("");
       setError(error.message || "Something went wrong while preparing payment.");
     }
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    buttons.forEach(function (button) {
+    groupToggles.forEach(function (toggle) {
+      toggle.addEventListener("click", function () {
+        if (isProcessing) return;
+        const card = toggle.closest(".payment-group-card");
+        if (!card) return;
+        const shouldOpen = !card.classList.contains("is-open");
+        if (shouldOpen) openOnlyGroup(card);
+      });
+    });
+
+    methodButtons.forEach(function (button) {
       button.addEventListener("click", function () {
+        if (isProcessing) return;
+        const groupCard = button.closest(".payment-group-card");
+        if (groupCard) openOnlyGroup(groupCard);
         openSnap(button.dataset.paymentMethod, button.dataset.methodLabel || "selected");
       });
     });
