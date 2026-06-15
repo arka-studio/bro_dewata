@@ -27,73 +27,138 @@ templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 
-PAYMENT_METHODS: dict[str, dict[str, Any]] = {
-    "gopay": {
-        "id": "gopay",
-        "label": "GoPay",
-        "category": "E-Wallet",
-        "description": "Pay with GoPay. On mobile, Snap can continue via app/deeplink; on desktop it can show QR.",
-        "enabled_payments": ["gopay"],
-        "badge": "Popular",
+PAYMENT_METHOD_GROUPS: list[dict[str, Any]] = [
+    {
+        "id": "ewallet",
+        "label": "E-Wallet & QRIS",
+        "description": "Pay with GoPay, OVO, DANA, ShopeePay, or QRIS-enabled wallet apps.",
+        "icon": "account_balance_wallet",
+        "methods": [
+            {
+                "id": "gopay",
+                "label": "GoPay",
+                "category": "E-Wallet",
+                "description": "Continue with GoPay through Midtrans Snap.",
+                "enabled_payments": ["gopay"],
+                "badge": "GoPay",
+                "logo_label": "gopay",
+                "logo_class": "gopay",
+            },
+            {
+                "id": "ovo_qris",
+                "label": "OVO",
+                "category": "E-Wallet via QRIS",
+                "description": "Use OVO by scanning the QRIS payment code in Midtrans Snap.",
+                "enabled_payments": ["other_qris"],
+                "badge": "OVO",
+                "logo_label": "OVO",
+                "logo_class": "ovo",
+            },
+            {
+                "id": "dana_qris",
+                "label": "DANA",
+                "category": "E-Wallet via QRIS",
+                "description": "Use DANA by scanning the QRIS payment code in Midtrans Snap.",
+                "enabled_payments": ["other_qris"],
+                "badge": "DANA",
+                "logo_label": "DANA",
+                "logo_class": "dana",
+            },
+            {
+                "id": "shopeepay",
+                "label": "ShopeePay",
+                "category": "E-Wallet",
+                "description": "Continue through the ShopeePay payment flow.",
+                "enabled_payments": ["shopeepay"],
+                "badge": "ShopeePay",
+                "logo_label": "ShopeePay",
+                "logo_class": "shopeepay",
+            },
+            {
+                "id": "qris",
+                "label": "QRIS",
+                "category": "QR Payment",
+                "description": "Scan QRIS from supported banking or e-wallet apps.",
+                "enabled_payments": ["other_qris"],
+                "badge": "QRIS",
+                "logo_label": "QRIS",
+                "logo_class": "qris",
+            },
+        ],
     },
-    "qris": {
-        "id": "qris",
-        "label": "QRIS",
-        "category": "QR Payment",
-        "description": "Scan QRIS from your preferred banking or e-wallet app.",
-        "enabled_payments": ["other_qris"],
-        "badge": "QR",
+    {
+        "id": "virtual_account",
+        "label": "Virtual Account",
+        "description": "Pay from mobile banking, internet banking, or ATM transfer.",
+        "icon": "account_balance",
+        "methods": [
+            {
+                "id": "bca_va",
+                "label": "BCA Virtual Account",
+                "category": "Bank Transfer",
+                "description": "Pay using BCA mobile banking, internet banking, or ATM transfer.",
+                "enabled_payments": ["bca_va"],
+                "badge": "BCA",
+                "logo_label": "BCA",
+                "logo_class": "bca",
+            },
+            {
+                "id": "bni_va",
+                "label": "BNI Virtual Account",
+                "category": "Bank Transfer",
+                "description": "Pay using BNI mobile banking, internet banking, or ATM transfer.",
+                "enabled_payments": ["bni_va"],
+                "badge": "BNI",
+                "logo_label": "BNI",
+                "logo_class": "bni",
+            },
+            {
+                "id": "bri_va",
+                "label": "BRI Virtual Account",
+                "category": "Bank Transfer",
+                "description": "Pay using BRI mobile banking, internet banking, or ATM transfer.",
+                "enabled_payments": ["bri_va"],
+                "badge": "BRI",
+                "logo_label": "BRI",
+                "logo_class": "bri",
+            },
+            {
+                "id": "permata_va",
+                "label": "Permata Virtual Account",
+                "category": "Bank Transfer",
+                "description": "Pay using Permata VA through bank transfer channels.",
+                "enabled_payments": ["permata_va"],
+                "badge": "Permata",
+                "logo_label": "Permata",
+                "logo_class": "permata",
+            },
+        ],
     },
-    "shopeepay": {
-        "id": "shopeepay",
-        "label": "ShopeePay",
-        "category": "E-Wallet",
-        "description": "Continue through the ShopeePay payment flow.",
-        "enabled_payments": ["shopeepay"],
-        "badge": "Wallet",
-    },
-    "bca_va": {
-        "id": "bca_va",
-        "label": "BCA Virtual Account",
-        "category": "Bank Transfer",
-        "description": "Pay using BCA mobile banking, internet banking, or ATM transfer.",
-        "enabled_payments": ["bca_va"],
-        "badge": "VA",
-    },
-    "bni_va": {
-        "id": "bni_va",
-        "label": "BNI Virtual Account",
-        "category": "Bank Transfer",
-        "description": "Pay using BNI mobile banking, internet banking, or ATM transfer.",
-        "enabled_payments": ["bni_va"],
-        "badge": "VA",
-    },
-    "bri_va": {
-        "id": "bri_va",
-        "label": "BRI Virtual Account",
-        "category": "Bank Transfer",
-        "description": "Pay using BRI mobile banking, internet banking, or ATM transfer.",
-        "enabled_payments": ["bri_va"],
-        "badge": "VA",
-    },
-    "permata_va": {
-        "id": "permata_va",
-        "label": "Permata Virtual Account",
-        "category": "Bank Transfer",
-        "description": "Pay using Permata VA through bank transfer channels.",
-        "enabled_payments": ["permata_va"],
-        "badge": "VA",
-    },
-    "credit_card": {
-        "id": "credit_card",
-        "label": "Credit Card",
-        "category": "Card",
+    {
+        "id": "card",
+        "label": "Kartu Kredit/Debit",
         "description": "Pay securely by card through Midtrans Snap.",
-        "enabled_payments": ["credit_card"],
-        "badge": "Card",
+        "icon": "credit_card",
+        "methods": [
+            {
+                "id": "credit_card",
+                "label": "Credit Card",
+                "category": "Card",
+                "description": "Pay securely by Visa, Mastercard, JCB, or supported card networks.",
+                "enabled_payments": ["credit_card"],
+                "badge": "Card",
+                "logo_label": "VISA MC JCB",
+                "logo_class": "card",
+            },
+        ],
     },
-}
+]
 
+PAYMENT_METHODS: dict[str, dict[str, Any]] = {
+    method["id"]: method
+    for group in PAYMENT_METHOD_GROUPS
+    for method in group["methods"]
+}
 
 SERVICE_LABEL = {
     "airport_transfer": "Airport Transfer",
@@ -196,6 +261,10 @@ async def _get_booking_or_404(booking_id: str) -> tuple[ObjectId, dict[str, Any]
     if not booking:
         raise HTTPException(status_code=404, detail="Booking not found")
     return booking_oid, booking
+
+
+def _payment_method_groups() -> list[dict[str, Any]]:
+    return PAYMENT_METHOD_GROUPS
 
 
 def _payment_method_list() -> list[dict[str, Any]]:
@@ -304,6 +373,7 @@ async def booking_payment_method_page(request: Request, booking_id: str):
             "booking_id": str(booking_oid),
             "booking_summary": _booking_summary(booking),
             "total_amount": total_amount,
+            "payment_method_groups": _payment_method_groups(),
             "payment_methods": _payment_method_list(),
             "latest_payment": latest_payment,
             "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY,
