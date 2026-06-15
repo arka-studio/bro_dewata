@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any, Optional
 from urllib.parse import quote
 
 import httpx
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -17,6 +18,9 @@ from app.routes import admin_packages
 router = admin_packages.router
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
+
+CUSTOM_DESTINATION_PAGE_SIZE = 10
+CUSTOM_DESTINATION_MAX_PAGE_SIZE = 30
 
 
 class CustomLocationPayload(BaseModel):
@@ -63,6 +67,10 @@ def _label(value: str | None, fallback: str = "Destination") -> str:
     if not value:
         return fallback
     return str(value).replace("_", " ").replace("-", " ").title()
+
+
+def _category_key(value: str | None) -> str:
+    return str(value or "destination").replace("_", "-").lower()
 
 
 def _number(value: Any, default: float = 0.0) -> float:
@@ -193,7 +201,7 @@ async def _property_card(doc: dict) -> dict:
         "slug": doc.get("slug"),
         "name": name,
         "category": _label(category),
-        "category_key": str(category).replace("_", "-").lower(),
+        "category_key": _category_key(category),
         "region": region,
         "image": _image_url(cover),
         "coordinates": _extract_coordinates(doc),
@@ -204,6 +212,105 @@ async def _property_card(doc: dict) -> dict:
         "ticket_currency": ticket["currency"],
         "ticket_required": ticket["ticket_required"],
         "ticket_price_text": _money(ticket["adult"], ticket["currency"]),
+    }
+
+
+def _destination_query(search: str = "", category: str = "all") -> dict:
+    conditions: list[dict] = [
+        {"is_published": {"$ne": False}},
+        {"slug": {"$nin": [None, ""]}},
+        {
+            "$or": [
+                {"coordinates": {"$exists": True}},
+                {"koordinat": {"$exists": True}},
+                {"location.coordinates": {"$exists": True}},
+                {"geo.coordinates": {"$exists": True}},
+            ]
+        },
+    ]
+
+    search = (search or "").strip()
+    if search:
+        regex = {"$regex": re.escape(search), "$options": "i"}
+        conditions.append({
+            "$or": [
+                {"nama_tempat": regex},
+                {"name": regex},
+                {"slug": regex},
+                {"alamat.kecamatan": regex},
+                {"alamat.kabupaten": regex},
+            ]
+        })
+
+    category = (category or "all").strip().lower()
+    if category and category != "all":
+        category_pattern = re.escape(category).replace(r"\-", "[-_]")
+        category_regex = {"$regex": f"^{category_pattern}$", "$options": "i"}
+        conditions.append({
+            "$or": [
+                {"tipe_produk": category_regex},
+                {"category_id": category_regex},
+            ]
+        })
+
+    return {"$and": conditions}
+
+
+async def _destination_categories() -> list[dict]:
+    docs = await get_collection("properties").find(
+        {"is_published": {"$ne": False}},
+        {"tipe_produk": 1, "category_id": 1},
+    ).sort("updated_at", -1).to_list(length=300)
+
+    categories = []
+    seen = set()
+    for doc in docs:
+        category = doc.get("tipe_produk") or doc.get("category_id") or "destination"
+        key = _category_key(category)
+        if key in seen:
+            continue
+        categories.append({"key": key, "label": _label(category)})
+        seen.add(key)
+        if len(categories) >= 8:
+            break
+    return categories
+
+
+async def _destination_page(
+    page: int = 1,
+    per_page: int = CUSTOM_DESTINATION_PAGE_SIZE,
+    search: str = "",
+    category: str = "all",
+) -> dict:
+    page = max(int(page or 1), 1)
+    per_page = min(max(int(per_page or CUSTOM_DESTINATION_PAGE_SIZE), 1), CUSTOM_DESTINATION_MAX_PAGE_SIZE)
+    query = _destination_query(search=search, category=category)
+    offset = (page - 1) * per_page
+    collection = get_collection("properties")
+
+    total = await collection.count_documents(query)
+    docs = await collection.find(query).sort("updated_at", -1).skip(offset).limit(per_page * 2).to_list(length=per_page * 2)
+
+    destination_cards = []
+    for doc in docs:
+        card = await _property_card(doc)
+        if card.get("slug") and card.get("coordinates"):
+            destination_cards.append(card)
+        if len(destination_cards) >= per_page:
+            break
+
+    total_pages = max(1, math.ceil(total / per_page)) if total else 1
+    return {
+        "destinations": destination_cards,
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_pages,
+            "has_next": page < total_pages,
+            "has_prev": page > 1,
+            "showing": min(offset + len(destination_cards), total),
+        },
     }
 
 
@@ -312,25 +419,12 @@ def _estimate_ticket_total(destinations: list[CustomDestinationPayload], adults:
 
 @router.get("/packages/custom", response_class=HTMLResponse, tags=["Public Custom Package"])
 async def custom_package_builder_page(request: Request):
-    properties = await get_collection("properties").find({"is_published": {"$ne": False}}).sort("updated_at", -1).to_list(length=200)
-    destination_cards = []
-    for doc in properties:
-        card = await _property_card(doc)
-        if card.get("slug") and card.get("coordinates"):
-            destination_cards.append(card)
+    first_destination_page = await _destination_page(page=1, per_page=CUSTOM_DESTINATION_PAGE_SIZE)
 
     tiers = await get_collection("master_tiers").find({"is_active": {"$ne": False}}).to_list(length=80)
     tiers.sort(key=_tier_sort_key)
     tier_cards = [_tier_card(tier) for tier in tiers]
-    categories = []
-    seen = set()
-    for card in destination_cards:
-        key = card.get("category_key") or "destination"
-        if key not in seen:
-            categories.append({"key": key, "label": card.get("category")})
-            seen.add(key)
-        if len(categories) >= 8:
-            break
+    categories = await _destination_categories()
 
     return templates.TemplateResponse(
         "public/custom_package_builder.html",
@@ -338,13 +432,24 @@ async def custom_package_builder_page(request: Request):
             "request": request,
             "title": "Custom Bali Package Builder | Bro Dewata",
             "description": "Build a custom Bali itinerary with your own destinations, private transport, and route estimate.",
-            "destinations": destination_cards[:120],
+            "destinations": first_destination_page["destinations"],
+            "destination_pagination": first_destination_page["pagination"],
             "categories": categories,
             "tiers": tier_cards,
             "mapbox_access_token": settings.MAPBOX_ACCESS_TOKEN,
             "whatsapp_number": _whatsapp_number(),
         },
     )
+
+
+@router.get("/api/packages/custom/destinations", tags=["Public Custom Package"])
+async def custom_package_destinations(
+    page: int = Query(default=1, ge=1),
+    per_page: int = Query(default=CUSTOM_DESTINATION_PAGE_SIZE, ge=1, le=CUSTOM_DESTINATION_MAX_PAGE_SIZE),
+    search: str = Query(default=""),
+    category: str = Query(default="all"),
+):
+    return await _destination_page(page=page, per_page=per_page, search=search, category=category)
 
 
 @router.post("/api/packages/custom/route-preview", tags=["Public Custom Package"])
