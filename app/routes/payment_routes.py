@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from bson import ObjectId
@@ -99,16 +101,27 @@ SERVICE_LABEL = {
 }
 
 
+def _json_safe(value: Any) -> Any:
+    """Convert MongoDB/Python objects into JSON-serializable values."""
+    if isinstance(value, ObjectId):
+        return str(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, list):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, tuple):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    return value
+
+
 def _serialize_payment(payment: dict | None) -> dict | None:
     if not payment:
         return None
-    copy = dict(payment)
-    copy["_id"] = str(copy.get("_id"))
-    source = dict(copy.get("source") or {})
-    if source.get("id") is not None:
-        source["id"] = str(source.get("id"))
-    copy["source"] = source
-    return copy
+    return _json_safe(payment)
 
 
 def _object_id_or_404(value: str) -> ObjectId:
