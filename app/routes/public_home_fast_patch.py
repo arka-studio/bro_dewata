@@ -24,7 +24,9 @@ templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 HOME_TITLE = "Bro Dewata - Bali Experiences, Tours, Transport & Destinations"
-HOME_DESCRIPTION = "Discover Bali experiences, private transport, destinations, and curated travel packages with Bro Dewata."
+HOME_DESCRIPTION = (
+    "Discover Bali experiences, private transport, destinations, and curated travel packages with Bro Dewata."
+)
 
 _CACHE_TTL_SECONDS = 120
 _QUERY_TIMEOUT_SECONDS = 5.0
@@ -160,17 +162,11 @@ def _price_from_tier(tier: dict[str, Any]) -> float | None:
     return None
 
 
-def _destination_query_filter() -> dict[str, Any]:
+def _destination_stats_query_filter() -> dict[str, Any]:
     return {
         "is_published": {"$ne": False},
         "tipe_produk": {"$nin": [None, "", *excluded_home_category_values()]},
         "$and": [
-            {
-                "$or": [
-                    {"cover_url": {"$nin": [None, ""]}},
-                    {"images.0": {"$exists": True}},
-                ]
-            },
             {
                 "$or": [
                     {"rating": {"$gte": _DESTINATION_MIN_RATING}},
@@ -194,24 +190,28 @@ def _destination_query_filter() -> dict[str, Any]:
 
 
 def _random_cached_destination_image() -> str | None:
-    cached = (
-        _section_cache.get("destinations_v9")
-        or _section_cache.get("destinations_v8")
-        or _section_cache.get("destinations_v7")
-    )
+    cached = _section_cache.get("destinations_v10") or _section_cache.get("destinations_v8") or _section_cache.get("destinations_v7")
     if not cached:
         return None
 
     destinations = cached[1] or []
     images = [item.get("image") for item in destinations[:6] if isinstance(item, dict) and item.get("image")]
-    return random.choice(images) if images else None
+
+    if not images:
+        return None
+
+    return random.choice(images)
 
 
 async def _with_timeout(awaitable: Awaitable[Any], label: str, default: Any) -> Any:
     try:
         return await asyncio.wait_for(awaitable, timeout=_QUERY_TIMEOUT_SECONDS)
     except asyncio.TimeoutError:
-        logger.warning("Homepage dynamic section query timed out after %.1fs: %s", _QUERY_TIMEOUT_SECONDS, label)
+        logger.warning(
+            "Homepage dynamic section query timed out after %.1fs: %s",
+            _QUERY_TIMEOUT_SECONDS,
+            label,
+        )
         return default
     except Exception:
         logger.exception("Homepage dynamic section query failed: %s", label)
@@ -231,7 +231,9 @@ async def _cached(cache_key: str, loader: Callable[[], Awaitable[Any]]) -> Any:
 
 
 async def _hold_for_visible_shimmer(started_at: float) -> None:
-    remaining = _MIN_SECTION_RESPONSE_SECONDS - (time.monotonic() - started_at)
+    elapsed = time.monotonic() - started_at
+    remaining = _MIN_SECTION_RESPONSE_SECONDS - elapsed
+
     if remaining > 0:
         await asyncio.sleep(remaining)
 
@@ -321,6 +323,17 @@ async def _load_transport_tiers(limit: int = 6) -> list[dict[str, Any]]:
 
 
 async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
+    """Load Popular Destinations with the previously stable per-category strategy.
+
+    Do not use this loader for hero/stat counting. Hero only reuses the cached
+    result from this function after the section has already loaded.
+    """
+
+    categories = await _load_categories(limit=max(limit * 4, 16))
+
+    if not categories:
+        return []
+
     projection = {
         "slug": 1,
         "nama_tempat": 1,
@@ -341,24 +354,31 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
         "source.review_count": 1,
     }
 
-    async def query() -> list[dict[str, Any]]:
-        cursor = get_collection("properties").find(_destination_query_filter(), projection).limit(3000)
-        try:
-            cursor = cursor.max_time_ms(3500)
-        except AttributeError:
-            pass
-        return await cursor.to_list(length=3000)
+    collection = get_collection("properties")
 
-    docs = await _with_timeout(query(), "home.destinations.filtered_candidates", [])
+    async def safe_to_list(cursor: Any, length: int, label: str) -> list[dict[str, Any]]:
+        try:
+            try:
+                cursor = cursor.max_time_ms(1500)
+            except AttributeError:
+                pass
+            return await asyncio.wait_for(cursor.to_list(length=length), timeout=2.0)
+        except asyncio.TimeoutError:
+            logger.debug("Homepage destination candidate query skipped because it was slow: %s", label)
+            return []
+        except Exception:
+            logger.exception("Homepage destination candidate query failed: %s", label)
+            return []
 
     def stable_name(doc: dict[str, Any]) -> str:
         return str(doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "").lower()
 
     def doc_score(doc: dict[str, Any]) -> tuple[float, int, str]:
-        return (_property_rating(doc), _property_review_count(doc), stable_name(doc))
+        rating = _property_rating(doc)
+        reviews = _property_review_count(doc)
+        return (rating, reviews, stable_name(doc))
 
-    def to_destination_card(doc: dict[str, Any], category_id: str) -> dict[str, Any]:
-        category_label = _label(category_id, "Destination")
+    def to_destination_card(doc: dict[str, Any], category_id: str, category_label: str) -> dict[str, Any]:
         category_slug = category_id.replace("_", "-")
         place_name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or category_label
         rating = _property_rating(doc)
@@ -387,39 +407,83 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             "reviews": reviews,
         }
 
-    best_by_category: dict[str, dict[str, Any]] = {}
+    async def best_card_for_category(category: dict[str, Any]) -> dict[str, Any] | None:
+        category_id = str(category.get("id") or "").strip()
+        category_label = str(category.get("label") or _label(category_id, "Destination"))
 
-    for doc in docs:
-        category = str(doc.get("tipe_produk") or "").strip()
-        if not category or is_excluded_home_category(category):
-            continue
-        if _property_rating(doc) < _DESTINATION_MIN_RATING or _property_review_count(doc) < _DESTINATION_MIN_REVIEWS:
-            continue
-        if not _destination_image(doc):
-            continue
+        if not category_id or is_excluded_home_category(category_id) or is_excluded_home_category(category_label):
+            return None
 
-        current = best_by_category.get(category)
-        if not current or doc_score(doc) > doc_score(current):
-            best_by_category[category] = doc
+        image_filter = {
+            "is_published": {"$ne": False},
+            "tipe_produk": category_id,
+            "$or": [
+                {"cover_url": {"$nin": [None, ""]}},
+                {"images.0": {"$exists": True}},
+            ],
+        }
 
-    selected_docs = sorted(best_by_category.values(), key=doc_score, reverse=True)[:limit]
-    destinations = [to_destination_card(doc, str(doc.get("tipe_produk") or "destination")) for doc in selected_docs]
+        direct_rating_cursor = (
+            collection.find(image_filter, projection)
+            .sort([("rating", -1), ("user_ratings_total", -1), ("user_rating_count", -1)])
+            .limit(16)
+        )
+        source_rating_cursor = (
+            collection.find(image_filter, projection)
+            .sort([
+                ("source.rating", -1),
+                ("source.user_ratings_total", -1),
+                ("source.user_rating_count", -1),
+            ])
+            .limit(16)
+        )
+
+        direct_docs, source_docs = await asyncio.gather(
+            safe_to_list(direct_rating_cursor, 16, f"{category_id}.rating_image"),
+            safe_to_list(source_rating_cursor, 16, f"{category_id}.source_rating_image"),
+        )
+
+        candidates = [
+            doc
+            for doc in [*direct_docs, *source_docs]
+            if _destination_image(doc)
+            and _property_rating(doc) >= _DESTINATION_MIN_RATING
+            and _property_review_count(doc) >= _DESTINATION_MIN_REVIEWS
+        ]
+
+        if not candidates:
+            logger.info("[Home Progressive Destinations] skip category without qualifying image: %s", category_id)
+            return None
+
+        best_doc = max(candidates, key=doc_score)
+        return to_destination_card(best_doc, category_id, category_label)
+
+    cards = await asyncio.gather(*(best_card_for_category(category) for category in categories))
+    destinations = [card for card in cards if card and card.get("image")]
+    destinations.sort(
+        key=lambda item: (
+            _to_float(item.get("rating"), 0.0),
+            _to_int(item.get("reviews"), 0),
+            str(item.get("name") or "").lower(),
+        ),
+        reverse=True,
+    )
 
     logger.info(
-        "[Home Progressive Destinations] filtered_docs=%d selected_categories=%s",
-        len(docs),
+        "[Home Progressive Destinations] selected_categories_with_images=%s",
         [
             {
                 "category": item["name"],
                 "rating": item.get("rating"),
                 "reviews": item.get("reviews"),
+                "badge": item.get("category"),
                 "image": item.get("image"),
             }
-            for item in destinations
+            for item in destinations[:limit]
         ],
     )
 
-    return destinations
+    return destinations[:limit]
 
 
 async def _load_packages(limit: int = 4) -> list[dict[str, Any]]:
@@ -474,7 +538,7 @@ async def _count_documents(collection_name: str, query_filter: dict[str, Any]) -
 
 
 async def _count_filtered_destination_properties() -> int:
-    total = await _count_documents("properties", _destination_query_filter())
+    total = await _count_documents("properties", _destination_stats_query_filter())
     logger.info("[Home Stats] filtered_destinations=%d", total)
     return total
 
@@ -515,17 +579,20 @@ async def home_dynamic_section(section_name: str, request: Request):
     }
 
     if normalized_section == "stats":
-        context["stats"] = await _cached("stats_v5", _load_stats)
+        context["stats"] = await _cached("stats_v6", _load_stats)
     elif normalized_section == "categories":
         context["categories"] = await _cached("categories_v2", _load_categories)
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations_v9", _load_destinations)
+        context["destinations"] = await _cached("destinations_v10", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
-        return HTMLResponse(content='<div class="card-copy">Unknown homepage section.</div>', status_code=404)
+        return HTMLResponse(
+            content='<div class="card-copy">Unknown homepage section.</div>',
+            status_code=404,
+        )
 
     await _hold_for_visible_shimmer(started_at)
 
