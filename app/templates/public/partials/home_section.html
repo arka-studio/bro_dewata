@@ -51,15 +51,6 @@
       <a href="/destinations/{{ category.id | replace('_', '-') }}" class="chip">{{ category.label }}</a>
       {% endfor %}
     </div>
-    <div class="grid grid-4" style="margin-top:28px">
-      {% for category in categories[:4] %}
-      <a href="/destinations/{{ category.id | replace('_', '-') }}" class="category-card">
-        <span class="material-symbols-outlined">category</span>
-        <h3 class="card-title">{{ category.label }}</h3>
-        <p class="card-copy">{{ category.description }}</p>
-      </a>
-      {% endfor %}
-    </div>
     {% else %}
     {{ empty_state("Categories are not available right now. Please refresh or explore all products.") }}
     {% endif %}
