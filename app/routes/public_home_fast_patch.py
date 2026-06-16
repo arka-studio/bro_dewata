@@ -241,46 +241,49 @@ async def _load_transport_tiers(limit: int = 6) -> list[dict[str, Any]]:
 
 
 async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
-    async def query() -> list[dict[str, Any]]:
-        # Keep this query intentionally light. MongoDB sort is avoided here;
-        # quality ranking is done in Python so the section does not time out.
-        cursor = (
-            get_collection("properties")
-            .find(
-                {"is_published": {"$ne": False}, "tipe_produk": {"$nin": [None, ""]}},
-                {
-                    "slug": 1,
-                    "nama_tempat": 1,
-                    "name": 1,
-                    "tipe_produk": 1,
-                    "alamat": 1,
-                    "cover_url": 1,
-                    "images": 1,
-                    "rating": 1,
-                    "user_ratings_total": 1,
-                    "user_rating_count": 1,
-                    "reviews": 1,
-                    "review_count": 1,
-                    "source.rating": 1,
-                    "source.user_ratings_total": 1,
-                    "source.user_rating_count": 1,
-                    "source.reviews": 1,
-                    "source.review_count": 1,
-                    "updated_at": 1,
-                    "created_at": 1,
-                },
-            )
-            .limit(2000)
-        )
-        return await cursor.to_list(length=2000)
+    categories = await _load_categories(limit=limit)
 
-    docs = await _with_timeout(query(), "home.destinations", [])
+    if not categories:
+        return []
+
+    projection = {
+        "slug": 1,
+        "nama_tempat": 1,
+        "name": 1,
+        "tipe_produk": 1,
+        "alamat": 1,
+        "cover_url": 1,
+        "images": 1,
+        "rating": 1,
+        "user_ratings_total": 1,
+        "user_rating_count": 1,
+        "reviews": 1,
+        "review_count": 1,
+        "source.rating": 1,
+        "source.user_ratings_total": 1,
+        "source.user_rating_count": 1,
+        "source.reviews": 1,
+        "source.review_count": 1,
+    }
+
+    collection = get_collection("properties")
+
+    async def safe_to_list(cursor: Any, length: int, label: str) -> list[dict[str, Any]]:
+        try:
+            try:
+                cursor = cursor.max_time_ms(1500)
+            except AttributeError:
+                pass
+            return await asyncio.wait_for(cursor.to_list(length=length), timeout=2.0)
+        except asyncio.TimeoutError:
+            logger.warning("Homepage destination candidate query timed out: %s", label)
+            return []
+        except Exception:
+            logger.exception("Homepage destination candidate query failed: %s", label)
+            return []
 
     def stable_name(doc: dict[str, Any]) -> str:
         return str(doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "").lower()
-
-    def doc_key(doc: dict[str, Any]) -> str:
-        return str(doc.get("slug") or doc.get("_id") or doc.get("nama_tempat") or doc.get("name") or id(doc))
 
     def doc_score(doc: dict[str, Any]) -> tuple[float, int, int, str]:
         # Business rule: popular destinations are category cards represented by
@@ -290,10 +293,8 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
         image = 1 if _cover_image(doc) else 0
         return (rating, reviews, image, stable_name(doc))
 
-    def to_destination_card(doc: dict[str, Any]) -> dict[str, Any]:
-        category = str(doc.get("tipe_produk") or "destination").strip() or "destination"
-        category_slug = category.replace("_", "-")
-        category_label = _label(category, "Destination")
+    def to_destination_card(doc: dict[str, Any], category_id: str, category_label: str) -> dict[str, Any]:
+        category_slug = category_id.replace("_", "-")
         place_name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or category_label
         rating = _property_rating(doc)
         reviews = _property_review_count(doc)
@@ -320,73 +321,102 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             "reviews": reviews,
         }
 
-    if not docs:
-        categories = await _load_categories(limit=limit)
-        fallback_cards = [
-            {
-                "name": category["label"],
+    async def best_card_for_category(category: dict[str, Any]) -> dict[str, Any] | None:
+        category_id = str(category.get("id") or "").strip()
+        category_label = str(category.get("label") or _label(category_id, "Destination"))
+
+        if not category_id:
+            return None
+
+        base_filter = {
+            "is_published": {"$ne": False},
+            "tipe_produk": category_id,
+        }
+
+        candidates: list[dict[str, Any]] = []
+
+        direct_rating_cursor = (
+            collection.find(base_filter, projection)
+            .sort([("rating", -1), ("user_ratings_total", -1), ("user_rating_count", -1)])
+            .limit(12)
+        )
+        source_rating_cursor = (
+            collection.find(base_filter, projection)
+            .sort([
+                ("source.rating", -1),
+                ("source.user_ratings_total", -1),
+                ("source.user_rating_count", -1),
+            ])
+            .limit(12)
+        )
+
+        direct_docs, source_docs = await asyncio.gather(
+            safe_to_list(direct_rating_cursor, 12, f"{category_id}.rating"),
+            safe_to_list(source_rating_cursor, 12, f"{category_id}.source_rating"),
+        )
+        candidates.extend(direct_docs)
+        candidates.extend(source_docs)
+
+        if not candidates:
+            image_filter = {
+                **base_filter,
+                "$or": [
+                    {"cover_url": {"$nin": [None, ""]}},
+                    {"images.0": {"$exists": True}},
+                ],
+            }
+            image_cursor = collection.find(image_filter, projection).limit(24)
+            candidates.extend(await safe_to_list(image_cursor, 24, f"{category_id}.image_fallback"))
+
+        if not candidates:
+            fallback_cursor = collection.find(base_filter, projection).limit(24)
+            candidates.extend(await safe_to_list(fallback_cursor, 24, f"{category_id}.fallback"))
+
+        if not candidates:
+            logger.warning("[Home Progressive Destinations] no candidate for category=%s", category_id)
+            return {
+                "name": category_label,
                 "slug": None,
                 "category": "Popular",
                 "location": "Bali",
                 "image": None,
-                "href": f"/destinations/{str(category['id']).replace('_', '-')}",
+                "href": f"/destinations/{category_id.replace('_', '-')}",
                 "price": None,
                 "currency": "IDR",
                 "rating": 0,
                 "reviews": 0,
             }
-            for category in categories[:limit]
-        ]
-        logger.warning(
-            "[Home Progressive Destinations] primary query returned no docs; fallback_categories=%d",
-            len(fallback_cards),
-        )
-        return fallback_cards
 
-    # One card per category: choose the best representative by rating first,
-    # then review count. Recency intentionally does not affect the ranking.
-    best_by_category: dict[str, dict[str, Any]] = {}
-    for doc in docs:
-        category = str(doc.get("tipe_produk") or "").strip()
-        if not category:
-            continue
+        best_doc = max(candidates, key=doc_score)
+        return to_destination_card(best_doc, category_id, category_label)
 
-        current = best_by_category.get(category)
-        if not current or doc_score(doc) > doc_score(current):
-            best_by_category[category] = doc
-
-    selected_docs = sorted(best_by_category.values(), key=doc_score, reverse=True)[:limit]
-    selected_keys = {doc_key(doc) for doc in selected_docs}
-
-    if len(selected_docs) < limit:
-        for doc in sorted(docs, key=doc_score, reverse=True):
-            key = doc_key(doc)
-            if key in selected_keys:
-                continue
-
-            selected_docs.append(doc)
-            selected_keys.add(key)
-
-            if len(selected_docs) >= limit:
-                break
-
-    destinations = [to_destination_card(doc) for doc in selected_docs[:limit]]
+    cards = await asyncio.gather(*(best_card_for_category(category) for category in categories[:limit]))
+    destinations = [card for card in cards if card]
+    destinations.sort(
+        key=lambda item: (
+            _to_float(item.get("rating"), 0.0),
+            _to_int(item.get("reviews"), 0),
+            1 if item.get("image") else 0,
+            str(item.get("name") or "").lower(),
+        ),
+        reverse=True,
+    )
 
     logger.info(
-        "[Home Progressive Destinations] docs=%d selected_categories=%s",
-        len(docs),
+        "[Home Progressive Destinations] selected_categories=%s",
         [
             {
                 "category": item["name"],
                 "rating": item.get("rating"),
                 "reviews": item.get("reviews"),
                 "badge": item.get("category"),
+                "has_image": bool(item.get("image")),
             }
-            for item in destinations
+            for item in destinations[:limit]
         ],
     )
 
-    return destinations
+    return destinations[:limit]
 
 
 async def _load_packages(limit: int = 4) -> list[dict[str, Any]]:
@@ -488,7 +518,7 @@ async def home_dynamic_section(section_name: str, request: Request):
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations_v4", _load_destinations)
+        context["destinations"] = await _cached("destinations_v5", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
