@@ -1,0 +1,132 @@
+{% macro card(item, price_label='Start from') -%}
+<a href="{{ item.href }}" class="travel-card">
+  <div class="image-box">
+    <div class="placeholder"><span class="material-symbols-outlined" style="font-size:42px">image</span></div>
+    {% if item.image %}<img src="{{ item.image }}" alt="{{ item.name }}" onerror="this.remove();">{% endif %}
+    <span class="badge">{{ item.category }}</span>
+  </div>
+  <div class="card-body">
+    <div class="location"><span class="material-symbols-outlined">location_on</span>{{ item.location }}</div>
+    <h3 class="travel-title">{{ item.name }}</h3>
+    <div class="card-footer">
+      <div>
+        <p class="price-label">{{ price_label }}</p>
+        {% if item.price %}
+        <p class="price">{{ item.price | format_currency(item.currency or 'IDR') }}</p>
+        {% else %}
+        <p class="price">Explore</p>
+        {% endif %}
+      </div>
+      <span class="view">View <span class="material-symbols-outlined">arrow_forward</span></span>
+    </div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro empty_state(message) -%}
+<div class="empty-state card-copy">{{ message }}</div>
+{%- endmacro %}
+
+{% if section == "stats" %}
+<div class="stats" data-home-section="stats">
+  <div><div class="stat-value">{{ stats.experiences }}</div><div class="stat-label">Experiences</div></div>
+  <div><div class="stat-value">{{ stats.destinations }}</div><div class="stat-label">Destinations</div></div>
+  <div><div class="stat-value">{{ stats.packages }}</div><div class="stat-label">Packages</div></div>
+</div>
+
+{% elif section == "categories" %}
+<section id="categories" class="section" data-home-section="categories">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Popular Categories</p>
+        <h2 class="section-title">Start with what you love.</h2>
+      </div>
+      <a href="/products/?category_id=all" class="btn btn-secondary">Browse All</a>
+    </div>
+    {% if categories %}
+    <div class="chips">
+      <a href="/destinations/all" class="chip active">All</a>
+      {% for category in categories %}
+      <a href="/destinations/{{ category.id | replace('_', '-') }}" class="chip">{{ category.label }}</a>
+      {% endfor %}
+    </div>
+    <div class="grid grid-4" style="margin-top:28px">
+      {% for category in categories[:4] %}
+      <a href="/destinations/{{ category.id | replace('_', '-') }}" class="category-card">
+        <span class="material-symbols-outlined">category</span>
+        <h3 class="card-title">{{ category.label }}</h3>
+        <p class="card-copy">{{ category.description }}</p>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    {{ empty_state("Categories are not available right now. Please refresh or explore all products.") }}
+    {% endif %}
+  </div>
+</section>
+
+{% elif section == "transport" %}
+<section class="section" data-home-section="transport">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Popular Transportation</p>
+        <h2 class="section-title">Our Transport Tiers</h2>
+      </div>
+    </div>
+    {% if experiences %}
+    <div class="grid grid-3">
+      {% for item in experiences %}
+      {{ card(item) }}
+      {% endfor %}
+    </div>
+    {% else %}
+    {{ empty_state("No transport tiers available yet.") }}
+    {% endif %}
+  </div>
+</section>
+
+{% elif section == "destinations" %}
+<section id="destinations" class="section white" data-home-section="destinations">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Popular Destinations</p>
+        <h2 class="section-title">Places worth building your day around.</h2>
+      </div>
+    </div>
+    {% if destinations %}
+    <div class="grid grid-3">
+      {% for item in destinations[:6] %}
+      {{ card(item, 'Destination') }}
+      {% endfor %}
+    </div>
+    {% else %}
+    {{ empty_state("Popular destinations are not available right now.") }}
+    {% endif %}
+  </div>
+</section>
+
+{% elif section == "packages" %}
+<section id="packages" class="section" data-home-section="packages">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Curated Packages</p>
+        <h2 class="section-title">Optimized routes, clear pricing, local flow.</h2>
+      </div>
+      <a href="/packages" class="btn btn-secondary">View All Packages</a>
+    </div>
+    {% if packages %}
+    <div class="grid grid-4">
+      {% for item in packages %}
+      {{ card(item, 'Package from') }}
+      {% endfor %}
+    </div>
+    {% else %}
+    {{ empty_state("Curated packages are not available right now.") }}
+    {% endif %}
+  </div>
+</section>
+{% endif %}
