@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import logging
+import random
 import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -119,6 +120,27 @@ def _price_from_tier(tier: dict[str, Any]) -> float | None:
             continue
 
     return None
+
+
+def _random_cached_destination_image() -> str | None:
+    """Pick a random hero image from the same cached 6 Popular Destinations cards.
+
+    The first request after an app restart may not have destination cache yet.
+    After /home/sections/destinations has been loaded once, every full page
+    refresh can choose a different image from those same visible cards.
+    """
+
+    cached = _section_cache.get("destinations_v7")
+    if not cached:
+        return None
+
+    destinations = cached[1] or []
+    images = [item.get("image") for item in destinations[:6] if isinstance(item, dict) and item.get("image")]
+
+    if not images:
+        return None
+
+    return random.choice(images)
 
 
 async def _with_timeout(awaitable: Awaitable[Any], label: str, default: Any) -> Any:
@@ -324,8 +346,6 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
         return str(doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "").lower()
 
     def doc_score(doc: dict[str, Any]) -> tuple[float, int, str]:
-        # Business rule: popular destinations are category cards represented by
-        # the highest-starred property with a usable image, then most reviews.
         rating = _property_rating(doc)
         reviews = _property_review_count(doc)
         return (rating, reviews, stable_name(doc))
@@ -499,17 +519,11 @@ async def _load_stats() -> dict[str, int]:
 
 @router.get("/", response_class=HTMLResponse, tags=["Pages"])
 async def fast_home_page(request: Request):
-    """Render the public homepage shell without waiting for MongoDB.
-
-    Dynamic sections are loaded by /home/sections/{section_name}. This keeps
-    the first HTML response fast and lets each DB-backed block fail gracefully.
-    """
-
     context = {
         "request": request,
         "title": HOME_TITLE,
         "description": HOME_DESCRIPTION,
-        "hero_image": None,
+        "hero_image": _random_cached_destination_image(),
         "progressive_home": True,
     }
     return templates.TemplateResponse("public/home.html", context)
