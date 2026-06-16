@@ -14,35 +14,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <style>
-    :root{--surface:#f8f9fa;--card:#fff;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--shadow:0 18px 45px -34px rgba(0,0,0,.55)}
+    :root{--surface:#f8f9fa;--card:#fff;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--shadow:0 18px 45px -34px rgba(0,0,0,.55);--skeleton-base:#edf1f3;--skeleton-highlight:#f8fafb}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}img{display:block;max-width:100%}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}.container{width:min(1180px,calc(100% - 40px));margin:0 auto}.site-header{position:sticky;top:0;z-index:50;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(229,231,235,.9)}.nav-inner{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;color:var(--green-dark);letter-spacing:-.02em}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:800}.desktop-nav{display:flex;align-items:center;gap:30px}.nav-link{position:relative;font-size:14px;font-weight:600;color:#3d4a3d}.nav-link:hover,.nav-link.active{color:var(--green-dark)}.nav-link.active::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:2px;border-radius:999px;background:var(--green)}.mobile-toggle{display:none;width:42px;height:42px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--green-dark)}.mobile-nav{display:none;padding:0 0 18px;gap:14px}.mobile-nav.open{display:grid}.btn{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:0 22px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;transition:.2s}.btn-primary{background:var(--green);color:#fff;border:1px solid var(--green)}
     .hero{padding:72px 0 44px}.hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(320px,.78fr);gap:44px;align-items:end}.eyebrow{margin:0 0 14px;color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}h1{margin:0;color:var(--text);font-size:clamp(42px,5vw,66px);line-height:1.02;letter-spacing:-.045em;font-weight:800}.hero-copy{max-width:720px;margin:22px 0 0;color:var(--muted);font-size:17px;line-height:1.7}.hero-panel{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:24px;box-shadow:var(--shadow)}.panel-count{font-size:44px;font-weight:800;letter-spacing:-.04em;color:var(--green-dark);line-height:1}.panel-label{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.6}.toolbar{padding:28px 0 22px}.search-box{display:flex;align-items:center;width:100%;height:62px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}.search-box span{margin-left:22px;color:var(--muted)}.search-box input{min-width:0;flex:1;height:100%;border:0;outline:0;padding:0 16px;font:inherit;color:var(--text);background:transparent}.search-box button{height:100%;border:0;padding:0 28px;background:var(--green);color:#fff;font-weight:800;cursor:pointer}.chips{display:flex;gap:10px;overflow-x:auto;padding:18px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:0 0 auto;display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:#3d4a3d;font-size:12px;font-weight:800;letter-spacing:.05em;cursor:pointer}.chip.active{background:var(--green-soft);border-color:rgba(0,177,79,.28);color:var(--green-dark)}.section{padding:42px 0 84px;border-top:1px solid var(--border)}.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}.section-title{margin:0;max-width:720px;font-size:clamp(30px,4vw,46px);line-height:1.1;letter-spacing:-.035em;font-weight:800}.result-count{color:var(--muted);font-size:14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
     .category-card{display:flex;flex-direction:column;min-height:100%;background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;transition:.2s;box-shadow:0 10px 20px -22px rgba(0,0,0,.35)}.category-card:hover{border-color:var(--green);box-shadow:0 16px 30px -26px rgba(0,0,0,.4);transform:translateY(-2px)}.card-image{position:relative;width:100%;aspect-ratio:16/10;background:linear-gradient(135deg,#e6f7ed,#eef2f7);overflow:hidden}.card-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .45s ease}.category-card:hover .card-image img{transform:scale(1.05)}.image-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--green-dark);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.rating-pill{position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.78);color:#92400e;padding:7px 10px;font-size:12px;font-weight:800;box-shadow:0 12px 24px -18px rgba(0,0,0,.55)}.card-body{display:flex;flex:1;flex-direction:column;padding:20px 20px 22px}.card-title{margin:0 0 8px;font-size:20px;font-weight:800;line-height:1.25}.card-copy{margin:0;color:var(--muted);font-size:14px;line-height:1.65}.top-pick{margin:18px 0 0;padding:14px;border-radius:14px;background:#f9fafb;border:1px solid var(--border)}.top-label{margin:0 0 4px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.top-name{margin:0;color:var(--text);font-size:14px;font-weight:800;line-height:1.35}.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;color:var(--muted);font-size:12px;font-weight:700}.meta span+span::before{content:"•";margin-right:8px;color:#9ca3af}.card-footer{margin-top:auto;padding-top:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--green-dark);font-size:13px;font-weight:800}.empty-state{background:var(--card);border:2px dashed var(--border);border-radius:18px;padding:48px;text-align:center;color:var(--muted)}.hidden{display:none!important}.footer{background:#fff;border-top:1px solid var(--border);padding:56px 0}.footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:28px}.footer p,.footer a{color:var(--muted);font-size:14px;line-height:1.75}.footer h4{margin:0 0 12px;font-size:14px}.footer a{display:block;margin-bottom:8px}
-    @media(max-width:1040px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-grid{grid-template-columns:1fr}.hero-panel{max-width:420px}.desktop-nav,.nav-cta{display:none}.mobile-toggle{display:inline-grid;place-items:center}.footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.section-head{align-items:flex-start;flex-direction:column}.search-box{height:auto;min-height:58px;flex-wrap:wrap;border-radius:22px;padding:0 0 10px}.search-box button{width:calc(100% - 20px);height:44px;margin:0 10px;border-radius:999px}.hero{padding:48px 0 24px}.section{padding-bottom:62px}}
-    @media(max-width:560px){.container{width:min(100% - 32px,1180px)}.nav-inner{height:68px}.grid{grid-template-columns:1fr}h1{font-size:40px}.hero-panel{width:100%}.btn{width:100%}.footer-grid{grid-template-columns:1fr}}
+    .skeleton{position:relative;overflow:hidden;background:var(--skeleton-base)}.skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--skeleton-highlight),transparent);animation:shimmer 1.35s infinite}@keyframes shimmer{100%{transform:translateX(100%)}}.skeleton-line{height:12px;border-radius:999px}.skeleton-count{width:90px;height:48px;border-radius:14px;margin-bottom:14px}.skeleton-chip{width:118px;height:38px;border-radius:999px;flex:0 0 auto}.skeleton-card{min-height:392px;border:1px solid var(--border);border-radius:18px;background:var(--card);overflow:hidden}.skeleton-image{width:100%;aspect-ratio:16/10}.skeleton-body{padding:20px;display:grid;gap:14px}.loading-copy{color:var(--muted);font-size:14px;font-weight:700}
+    @media(prefers-reduced-motion:reduce){.skeleton::after{animation:none}.btn,.category-card,.card-image img{transition:none}}@media(max-width:1040px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-grid{grid-template-columns:1fr}.hero-panel{max-width:420px}.desktop-nav,.nav-cta{display:none}.mobile-toggle{display:inline-grid;place-items:center}.footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.section-head{align-items:flex-start;flex-direction:column}.search-box{height:auto;min-height:58px;flex-wrap:wrap;border-radius:22px;padding:0 0 10px}.search-box button{width:calc(100% - 20px);height:44px;margin:0 10px;border-radius:999px}.hero{padding:48px 0 24px}.section{padding-bottom:62px}}@media(max-width:560px){.container{width:min(100% - 32px,1180px)}.nav-inner{height:68px}.grid{grid-template-columns:1fr}h1{font-size:40px}.hero-panel{width:100%}.btn{width:100%}.footer-grid{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
   <header class="site-header">
     <div class="container nav-inner">
       <a class="brand" href="/"><span class="brand-mark">BD</span><span>Bro Dewata</span></a>
-      <nav class="desktop-nav">
-        <a class="nav-link" href="/">Home</a>
-        <a class="nav-link active" href="/explore-experience">Explore</a>
-        <a class="nav-link" href="/transportation">Transportation</a>
-        <a class="nav-link" href="/packages">Packages</a>
-      </nav>
+      <nav class="desktop-nav"><a class="nav-link" href="/">Home</a><a class="nav-link active" href="/explore-experience">Explore</a><a class="nav-link" href="/transportation">Transportation</a><a class="nav-link" href="/packages">Packages</a></nav>
       <a class="btn btn-primary nav-cta" href="/#contact">Contact</a>
       <button id="mobile-toggle" class="mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
     </div>
-    <nav id="mobile-menu" class="container mobile-nav">
-      <a class="nav-link" href="/">Home</a>
-      <a class="nav-link active" href="/explore-experience">Explore</a>
-      <a class="nav-link" href="/transportation">Transportation</a>
-      <a class="nav-link" href="/packages">Packages</a>
-      <a class="btn btn-primary" href="/#contact">Contact via WhatsApp</a>
-    </nav>
+    <nav id="mobile-menu" class="container mobile-nav"><a class="nav-link" href="/">Home</a><a class="nav-link active" href="/explore-experience">Explore</a><a class="nav-link" href="/transportation">Transportation</a><a class="nav-link" href="/packages">Packages</a><a class="btn btn-primary" href="/#contact">Contact via WhatsApp</a></nav>
   </header>
 
   <main>
@@ -53,8 +41,8 @@
           <h1>Discover Bali by category.</h1>
           <p class="hero-copy">Browse Bro Dewata's highest-rated destinations and experiences, grouped by category so you can start with what you love.</p>
         </div>
-        <div class="hero-panel">
-          <div class="panel-count">{{ total_count }}</div>
+        <div class="hero-panel" aria-live="polite">
+          <div id="panel-count" class="panel-count"><span class="skeleton skeleton-count" style="display:block"></span></div>
           <p class="panel-label">destination categories selected from published properties with rating 4+ and minimum 50 reviews.</p>
         </div>
       </div>
@@ -67,14 +55,9 @@
           <input id="experience-search" name="q" value="{{ initial_query }}" aria-label="Search" placeholder="Search destinations, categories, or experiences" autocomplete="off">
           <button type="submit">Search</button>
         </form>
-        {% if category_cards %}
-        <div class="chips" aria-label="Category filters">
-          <button type="button" class="chip active" data-filter="all">All</button>
-          {% for card in category_cards %}
-          <button type="button" class="chip" data-filter="{{ card.category_slug }}">{{ card.category_name }}</button>
-          {% endfor %}
+        <div class="chips" id="category-chips" aria-label="Category filters" aria-busy="true">
+          {% for _ in range(7) %}<span class="skeleton skeleton-chip"></span>{% endfor %}
         </div>
-        {% endif %}
       </div>
     </div>
 
@@ -82,32 +65,24 @@
       <div class="container">
         <div class="section-head">
           <div><p class="eyebrow">Popular Categories</p><h2 class="section-title">Start with what you love.</h2></div>
-          <div class="result-count"><span id="result-count">{{ total_count }}</span> shown</div>
+          <div class="result-count"><span id="result-count"><span class="loading-copy">Loading</span></span> shown</div>
         </div>
 
-        {% if category_cards %}
-        <div class="grid" id="category-grid">
-          {% for card in category_cards %}
-          <a href="{{ card.href }}" class="category-card" data-category="{{ card.category_slug }}" data-search="{{ card.search_text }}">
-            <div class="card-image">
-              <div class="image-placeholder">{{ card.category_name }}</div>
-              {% if card.image %}<img src="{{ card.image }}" alt="{{ card.best_property_name }}" loading="lazy" onerror="this.remove();">{% endif %}
-              <span class="rating-pill">Rating {{ card.rating }}</span>
+        <div class="grid" id="category-grid" aria-busy="true">
+          {% for _ in range(8) %}
+          <div class="skeleton-card">
+            <div class="skeleton skeleton-image"></div>
+            <div class="skeleton-body">
+              <div class="skeleton skeleton-line" style="width:64%;height:20px"></div>
+              <div class="skeleton skeleton-line" style="width:94%"></div>
+              <div class="skeleton skeleton-line" style="width:74%"></div>
+              <div class="skeleton skeleton-line" style="width:82%;height:46px;border-radius:14px;margin-top:8px"></div>
+              <div class="skeleton skeleton-line" style="width:58%"></div>
             </div>
-            <div class="card-body">
-              <h3 class="card-title">{{ card.category_name }}</h3>
-              <p class="card-copy">Explore {{ card.category_name }} experiences in Bali.</p>
-              <div class="top-pick"><p class="top-label">Top pick</p><p class="top-name">{{ card.best_property_name }}</p></div>
-              <div class="meta"><span>{{ card.review_count }} reviews</span><span>{{ card.location }}</span></div>
-              <div class="card-footer"><span>View destinations</span><span>→</span></div>
-            </div>
-          </a>
+          </div>
           {% endfor %}
         </div>
         <div id="no-results" class="empty-state hidden">No matching experiences found.</div>
-        {% else %}
-        <div class="empty-state">No experiences available yet.</div>
-        {% endif %}
       </div>
     </section>
   </main>
@@ -116,10 +91,171 @@
 
   <script>
     document.getElementById("mobile-toggle")?.addEventListener("click",()=>{document.getElementById("mobile-menu")?.classList.toggle("open")});
-    const chips=Array.from(document.querySelectorAll(".chip"));const cards=Array.from(document.querySelectorAll(".category-card"));const searchInput=document.getElementById("experience-search");const resultCount=document.getElementById("result-count");const noResults=document.getElementById("no-results");let activeFilter="all";
-    function applyFilters(){const query=(searchInput?.value||"").trim().toLowerCase();let visible=0;cards.forEach((card)=>{const category=card.dataset.category||"";const haystack=card.dataset.search||"";const shouldShow=(activeFilter==="all"||category===activeFilter)&&(!query||haystack.includes(query));card.classList.toggle("hidden",!shouldShow);if(shouldShow)visible+=1});if(resultCount)resultCount.textContent=visible;if(noResults)noResults.classList.toggle("hidden",visible!==0)}
-    chips.forEach((chip)=>{chip.addEventListener("click",()=>{activeFilter=chip.dataset.filter||"all";chips.forEach((item)=>item.classList.toggle("active",item===chip));applyFilters()})});
-    document.getElementById("search-form")?.addEventListener("submit",(event)=>{event.preventDefault();applyFilters()});searchInput?.addEventListener("input",applyFilters);applyFilters();
+
+    const state={cards:[],activeFilter:"all"};
+    const searchInput=document.getElementById("experience-search");
+    const resultCount=document.getElementById("result-count");
+    const noResults=document.getElementById("no-results");
+    const grid=document.getElementById("category-grid");
+    const chips=document.getElementById("category-chips");
+    const panelCount=document.getElementById("panel-count");
+
+    function text(value){return value === null || value === undefined ? "" : String(value)}
+    function createCard(card){
+      const link=document.createElement("a");
+      link.href=card.href||"#";
+      link.className="category-card";
+      link.dataset.category=card.category_slug||"";
+      link.dataset.search=card.search_text||"";
+
+      const imageWrap=document.createElement("div");
+      imageWrap.className="card-image";
+      const placeholder=document.createElement("div");
+      placeholder.className="image-placeholder";
+      placeholder.textContent=text(card.category_name);
+      imageWrap.appendChild(placeholder);
+
+      if(card.image){
+        const image=document.createElement("img");
+        image.src=card.image;
+        image.alt=text(card.best_property_name || card.category_name);
+        image.loading="lazy";
+        image.onerror=()=>image.remove();
+        imageWrap.appendChild(image);
+      }
+
+      const rating=document.createElement("span");
+      rating.className="rating-pill";
+      rating.textContent="Rating " + text(card.rating);
+      imageWrap.appendChild(rating);
+      link.appendChild(imageWrap);
+
+      const body=document.createElement("div");
+      body.className="card-body";
+      const title=document.createElement("h3");
+      title.className="card-title";
+      title.textContent=text(card.category_name);
+      body.appendChild(title);
+
+      const copy=document.createElement("p");
+      copy.className="card-copy";
+      copy.textContent="Explore " + text(card.category_name) + " experiences in Bali.";
+      body.appendChild(copy);
+
+      const topPick=document.createElement("div");
+      topPick.className="top-pick";
+      const topLabel=document.createElement("p");
+      topLabel.className="top-label";
+      topLabel.textContent="Top pick";
+      const topName=document.createElement("p");
+      topName.className="top-name";
+      topName.textContent=text(card.best_property_name);
+      topPick.appendChild(topLabel);
+      topPick.appendChild(topName);
+      body.appendChild(topPick);
+
+      const meta=document.createElement("div");
+      meta.className="meta";
+      const reviews=document.createElement("span");
+      reviews.textContent=text(card.review_count) + " reviews";
+      const location=document.createElement("span");
+      location.textContent=text(card.location);
+      meta.appendChild(reviews);
+      meta.appendChild(location);
+      body.appendChild(meta);
+
+      const footer=document.createElement("div");
+      footer.className="card-footer";
+      const view=document.createElement("span");
+      view.textContent="View destinations";
+      const arrow=document.createElement("span");
+      arrow.textContent="→";
+      footer.appendChild(view);
+      footer.appendChild(arrow);
+      body.appendChild(footer);
+      link.appendChild(body);
+
+      return link;
+    }
+
+    function renderChips(cards){
+      chips.innerHTML="";
+      const all=document.createElement("button");
+      all.type="button";
+      all.className="chip active";
+      all.dataset.filter="all";
+      all.textContent="All";
+      chips.appendChild(all);
+
+      cards.forEach((card)=>{
+        const chip=document.createElement("button");
+        chip.type="button";
+        chip.className="chip";
+        chip.dataset.filter=card.category_slug||"";
+        chip.textContent=text(card.category_name);
+        chips.appendChild(chip);
+      });
+
+      chips.setAttribute("aria-busy","false");
+      Array.from(chips.querySelectorAll(".chip")).forEach((chip)=>{
+        chip.addEventListener("click",()=>{
+          state.activeFilter=chip.dataset.filter||"all";
+          Array.from(chips.querySelectorAll(".chip")).forEach((item)=>item.classList.toggle("active",item===chip));
+          applyFilters();
+        });
+      });
+    }
+
+    function renderCards(cards){
+      grid.innerHTML="";
+      cards.forEach((card)=>grid.appendChild(createCard(card)));
+      grid.setAttribute("aria-busy","false");
+      state.cards=Array.from(grid.querySelectorAll(".category-card"));
+      applyFilters();
+    }
+
+    function applyFilters(){
+      const query=(searchInput?.value||"").trim().toLowerCase();
+      let visible=0;
+      state.cards.forEach((card)=>{
+        const category=card.dataset.category||"";
+        const haystack=card.dataset.search||"";
+        const shouldShow=(state.activeFilter==="all"||category===state.activeFilter)&&(!query||haystack.includes(query));
+        card.classList.toggle("hidden",!shouldShow);
+        if(shouldShow)visible+=1;
+      });
+      if(resultCount)resultCount.textContent=visible;
+      if(noResults)noResults.classList.toggle("hidden",visible!==0||!state.cards.length);
+    }
+
+    function showError(){
+      grid.innerHTML='<div class="empty-state">Explore data is taking longer than expected. Please refresh this page.</div>';
+      grid.removeAttribute("aria-busy");
+      chips.innerHTML='<span class="loading-copy">Categories are not available right now.</span>';
+      chips.removeAttribute("aria-busy");
+      if(resultCount)resultCount.textContent="0";
+      if(panelCount)panelCount.textContent="0";
+    }
+
+    async function loadExploreData(){
+      try{
+        const response=await fetch("/explore-experience/data",{headers:{"Accept":"application/json","X-Requested-With":"fetch"}});
+        if(!response.ok)throw new Error("Explore data returned "+response.status);
+        const payload=await response.json();
+        const cards=Array.isArray(payload.category_cards)?payload.category_cards:[];
+        if(panelCount)panelCount.textContent=String(payload.total_count ?? cards.length);
+        renderChips(cards);
+        renderCards(cards);
+      }catch(error){
+        console.warn("Failed to load explore experience data",error);
+        showError();
+      }
+    }
+
+    document.getElementById("search-form")?.addEventListener("submit",(event)=>{event.preventDefault();applyFilters()});
+    searchInput?.addEventListener("input",applyFilters);
+
+    if("requestIdleCallback" in window){requestIdleCallback(loadExploreData,{timeout:700})}else{window.addEventListener("load",loadExploreData)}
   </script>
 </body>
 </html>
