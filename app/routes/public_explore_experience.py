@@ -16,6 +16,44 @@ router = admin_packages.router
 
 MIN_RATING = 4.0
 MIN_REVIEW_COUNT = 50
+EXCLUDED_CATEGORY_SLUGS = {
+    "association-or-organization",
+    "bed-and-breakfast",
+    "cemetery",
+    "chocolate-factory",
+    "clothing-store",
+    "cosmetics-store",
+    "dog-park",
+    "educational-institution",
+    "event-venue",
+    "farmstay",
+    "ferry-service",
+    "gift-shop",
+    "guest-house",
+    "health",
+    "library",
+    "lodging",
+    "lounge-bar",
+    "massage-spa",
+    "observation-deck",
+    "parking-lot",
+    "pet-care",
+    "pet-store",
+    "public-bath",
+    "service",
+    "shopping-mall",
+    "spa",
+    "sports-complex",
+    "sports-school",
+    "store",
+    "swimming-pool",
+    "tour-agency",
+    "tourist-information-center",
+    "transportation-service",
+    "travel-agency",
+    "visitor-center",
+    "wellness-center",
+}
 
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
@@ -180,6 +218,10 @@ async def _explore_experience_category_cards() -> list[dict]:
     for doc in docs:
         category = str(doc.get("tipe_produk") or "").strip()
         if not category:
+            continue
+
+        category_slug = _category_slug(category)
+        if category_slug in EXCLUDED_CATEGORY_SLUGS:
             continue
 
         rating = _property_rating(doc)
