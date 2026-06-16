@@ -27,6 +27,7 @@ HOME_DESCRIPTION = (
 
 _CACHE_TTL_SECONDS = 120
 _QUERY_TIMEOUT_SECONDS = 5.0
+_MIN_SECTION_RESPONSE_SECONDS = 0.85
 _section_cache: dict[str, tuple[float, Any]] = {}
 
 
@@ -136,6 +137,16 @@ async def _cached(cache_key: str, loader: Callable[[], Awaitable[Any]]) -> Any:
     data = await loader()
     _section_cache[cache_key] = (now, copy.deepcopy(data))
     return data
+
+
+async def _hold_for_visible_shimmer(started_at: float) -> None:
+    """Keep the skeleton visible briefly when DB/cache responses are very fast."""
+
+    elapsed = time.monotonic() - started_at
+    remaining = _MIN_SECTION_RESPONSE_SECONDS - elapsed
+
+    if remaining > 0:
+        await asyncio.sleep(remaining)
 
 
 async def _load_categories(limit: int = 8) -> list[dict[str, Any]]:
@@ -433,6 +444,7 @@ async def fast_home_page(request: Request):
 
 @router.get("/home/sections/{section_name}", response_class=HTMLResponse, tags=["Pages"])
 async def home_dynamic_section(section_name: str, request: Request):
+    started_at = time.monotonic()
     normalized_section = section_name.strip().lower()
     context: dict[str, Any] = {
         "request": request,
@@ -455,6 +467,9 @@ async def home_dynamic_section(section_name: str, request: Request):
             status_code=404,
         )
 
+    await _hold_for_visible_shimmer(started_at)
+
     response = templates.TemplateResponse("public/partials/home_section.html", context)
-    response.headers["Cache-Control"] = "public, max-age=60"
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
     return response
