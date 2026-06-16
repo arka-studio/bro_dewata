@@ -4,6 +4,7 @@ import asyncio
 import copy
 import logging
 import time
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from fastapi import Request
@@ -241,7 +242,7 @@ async def _load_transport_tiers(limit: int = 6) -> list[dict[str, Any]]:
 
 
 async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
-    categories = await _load_categories(limit=limit)
+    categories = await _load_categories(limit=max(limit * 4, 16))
 
     if not categories:
         return []
@@ -282,22 +283,58 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             logger.exception("Homepage destination candidate query failed: %s", label)
             return []
 
+    def local_image_exists(path: str) -> bool:
+        if not path:
+            return False
+
+        clean_path = str(path).split("?", 1)[0].strip()
+        if not clean_path:
+            return False
+
+        if clean_path.startswith(("http://", "https://")):
+            return True
+
+        candidates: list[Path] = []
+        if clean_path.startswith("/static/"):
+            candidates.append(Path(clean_path.lstrip("/")))
+        elif clean_path.startswith("static/"):
+            candidates.append(Path(clean_path))
+        elif clean_path.startswith("/uploads/"):
+            candidates.append(Path("static") / clean_path.lstrip("/"))
+        elif clean_path.startswith("uploads/"):
+            candidates.append(Path("static") / clean_path)
+        elif clean_path.startswith("/"):
+            candidates.append(Path(clean_path.lstrip("/")))
+        else:
+            candidates.append(Path(clean_path))
+            candidates.append(Path("static") / clean_path)
+
+        return any(candidate.exists() for candidate in candidates)
+
+    def destination_image(doc: dict[str, Any]) -> str | None:
+        image = _cover_image(doc)
+        if not image:
+            return None
+        if not local_image_exists(str(image)):
+            return None
+        return str(image)
+
     def stable_name(doc: dict[str, Any]) -> str:
         return str(doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "").lower()
 
-    def doc_score(doc: dict[str, Any]) -> tuple[float, int, int, str]:
+    def doc_score(doc: dict[str, Any]) -> tuple[float, int, str]:
         # Business rule: popular destinations are category cards represented by
-        # the highest-starred property, then the one with most reviews.
+        # the highest-starred property with a usable image, then most reviews.
         rating = _property_rating(doc)
         reviews = _property_review_count(doc)
-        image = 1 if _cover_image(doc) else 0
-        return (rating, reviews, image, stable_name(doc))
+        return (rating, reviews, stable_name(doc))
 
     def to_destination_card(doc: dict[str, Any], category_id: str, category_label: str) -> dict[str, Any]:
         category_slug = category_id.replace("_", "-")
         place_name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or category_label
         rating = _property_rating(doc)
         reviews = _property_review_count(doc)
+        image = destination_image(doc)
 
         if rating > 0 and reviews > 0:
             badge = f"★ {rating:.1f} · {reviews} reviews"
@@ -313,7 +350,7 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             "slug": None,
             "category": badge,
             "location": f"Top pick: {place_name}",
-            "image": _image_url(_cover_image(doc)),
+            "image": _image_url(image),
             "href": f"/destinations/{category_slug}",
             "price": None,
             "currency": "IDR",
@@ -328,89 +365,64 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
         if not category_id:
             return None
 
-        base_filter = {
+        image_filter = {
             "is_published": {"$ne": False},
             "tipe_produk": category_id,
+            "$or": [
+                {"cover_url": {"$nin": [None, ""]}},
+                {"images.0": {"$exists": True}},
+            ],
         }
 
-        candidates: list[dict[str, Any]] = []
-
         direct_rating_cursor = (
-            collection.find(base_filter, projection)
+            collection.find(image_filter, projection)
             .sort([("rating", -1), ("user_ratings_total", -1), ("user_rating_count", -1)])
-            .limit(12)
+            .limit(16)
         )
         source_rating_cursor = (
-            collection.find(base_filter, projection)
+            collection.find(image_filter, projection)
             .sort([
                 ("source.rating", -1),
                 ("source.user_ratings_total", -1),
                 ("source.user_rating_count", -1),
             ])
-            .limit(12)
+            .limit(16)
         )
 
         direct_docs, source_docs = await asyncio.gather(
-            safe_to_list(direct_rating_cursor, 12, f"{category_id}.rating"),
-            safe_to_list(source_rating_cursor, 12, f"{category_id}.source_rating"),
+            safe_to_list(direct_rating_cursor, 16, f"{category_id}.rating_image"),
+            safe_to_list(source_rating_cursor, 16, f"{category_id}.source_rating_image"),
         )
-        candidates.extend(direct_docs)
-        candidates.extend(source_docs)
+
+        candidates = [doc for doc in [*direct_docs, *source_docs] if destination_image(doc)]
 
         if not candidates:
-            image_filter = {
-                **base_filter,
-                "$or": [
-                    {"cover_url": {"$nin": [None, ""]}},
-                    {"images.0": {"$exists": True}},
-                ],
-            }
-            image_cursor = collection.find(image_filter, projection).limit(24)
-            candidates.extend(await safe_to_list(image_cursor, 24, f"{category_id}.image_fallback"))
-
-        if not candidates:
-            fallback_cursor = collection.find(base_filter, projection).limit(24)
-            candidates.extend(await safe_to_list(fallback_cursor, 24, f"{category_id}.fallback"))
-
-        if not candidates:
-            logger.warning("[Home Progressive Destinations] no candidate for category=%s", category_id)
-            return {
-                "name": category_label,
-                "slug": None,
-                "category": "Popular",
-                "location": "Bali",
-                "image": None,
-                "href": f"/destinations/{category_id.replace('_', '-')}",
-                "price": None,
-                "currency": "IDR",
-                "rating": 0,
-                "reviews": 0,
-            }
+            logger.info("[Home Progressive Destinations] skip category without usable image: %s", category_id)
+            return None
 
         best_doc = max(candidates, key=doc_score)
         return to_destination_card(best_doc, category_id, category_label)
 
-    cards = await asyncio.gather(*(best_card_for_category(category) for category in categories[:limit]))
-    destinations = [card for card in cards if card]
+    cards = await asyncio.gather(*(best_card_for_category(category) for category in categories))
+    destinations = [card for card in cards if card and card.get("image")]
     destinations.sort(
         key=lambda item: (
             _to_float(item.get("rating"), 0.0),
             _to_int(item.get("reviews"), 0),
-            1 if item.get("image") else 0,
             str(item.get("name") or "").lower(),
         ),
         reverse=True,
     )
 
     logger.info(
-        "[Home Progressive Destinations] selected_categories=%s",
+        "[Home Progressive Destinations] selected_categories_with_images=%s",
         [
             {
                 "category": item["name"],
                 "rating": item.get("rating"),
                 "reviews": item.get("reviews"),
                 "badge": item.get("category"),
-                "has_image": bool(item.get("image")),
+                "image": item.get("image"),
             }
             for item in destinations[:limit]
         ],
@@ -518,7 +530,7 @@ async def home_dynamic_section(section_name: str, request: Request):
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations_v5", _load_destinations)
+        context["destinations"] = await _cached("destinations_v6", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
