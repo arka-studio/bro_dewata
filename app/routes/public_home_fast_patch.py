@@ -32,6 +32,55 @@ def _label(value: str | None, fallback: str = "Experience") -> str:
     return str(value).replace("_", " ").replace("-", " ").title()
 
 
+def _to_float(value: Any, default: float = 0.0) -> float:
+    try:
+        if value in (None, ""):
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _to_int(value: Any, default: int = 0) -> int:
+    try:
+        if value in (None, ""):
+            return default
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _property_rating(doc: dict[str, Any]) -> float:
+    rating = _to_float(doc.get("rating"), 0.0)
+    if rating > 0:
+        return rating
+    source = doc.get("source") or {}
+    return _to_float(source.get("rating"), 0.0)
+
+
+def _property_review_count(doc: dict[str, Any]) -> int:
+    for key in ["user_ratings_total", "user_rating_count", "reviews", "review_count"]:
+        count = _to_int(doc.get(key), 0)
+        if count > 0:
+            return count
+    source = doc.get("source") or {}
+    for key in ["user_ratings_total", "user_rating_count", "reviews", "review_count"]:
+        count = _to_int(source.get(key), 0)
+        if count > 0:
+            return count
+    return 0
+
+
+def _cover_image(doc: dict[str, Any]) -> str | None:
+    cover = doc.get("cover_url")
+    if cover:
+        return cover
+    images = doc.get("images") or []
+    if isinstance(images, list) and images and images[0]:
+        return images[0]
+    return None
+
+
 def _price_from_tier(tier: dict[str, Any]) -> float | None:
     pricing = tier.get("pricing") or {}
     distance = pricing.get("distance") or {}
@@ -51,6 +100,113 @@ async def _safe_count(collection_name: str, query: dict) -> int:
     except Exception:
         logger.exception("Home fast patch count failed: %s", collection_name)
         return 0
+
+
+async def _popular_destinations_by_rating_and_reviews(limit: int = 6) -> list[dict]:
+    """Return one destination per category with rating >= 4.0.
+
+    Selection priority per category:
+    1. highest review count
+    2. highest rating
+    3. latest updated/created document as tie breaker
+    """
+    try:
+        docs = await get_collection("properties").find(
+            {
+                "is_published": {"$ne": False},
+                "slug": {"$nin": [None, ""]},
+                "tipe_produk": {"$nin": [None, ""]},
+            },
+            {
+                "slug": 1,
+                "nama_tempat": 1,
+                "name": 1,
+                "tipe_produk": 1,
+                "alamat": 1,
+                "cover_url": 1,
+                "images": 1,
+                "rating": 1,
+                "user_ratings_total": 1,
+                "user_rating_count": 1,
+                "reviews": 1,
+                "review_count": 1,
+                "source.rating": 1,
+                "source.user_ratings_total": 1,
+                "source.user_rating_count": 1,
+                "source.reviews": 1,
+                "source.review_count": 1,
+                "updated_at": 1,
+                "created_at": 1,
+            },
+        ).sort([
+            ("user_ratings_total", -1),
+            ("user_rating_count", -1),
+            ("source.user_ratings_total", -1),
+            ("source.user_rating_count", -1),
+            ("rating", -1),
+            ("source.rating", -1),
+        ]).limit(800).to_list(length=800)
+    except Exception:
+        logger.exception("Home fast patch popular destinations query failed")
+        return []
+
+    best_by_category: dict[str, dict] = {}
+    for doc in docs:
+        category = str(doc.get("tipe_produk") or "").strip()
+        if not category:
+            continue
+        rating = _property_rating(doc)
+        reviews = _property_review_count(doc)
+        if rating < 4.0:
+            continue
+
+        timestamp = doc.get("updated_at") or doc.get("created_at")
+        try:
+            timestamp_value = timestamp.timestamp()
+        except AttributeError:
+            timestamp_value = 0
+
+        candidate_score = (reviews, rating, timestamp_value)
+        current = best_by_category.get(category)
+        if not current or candidate_score > current["_score"]:
+            best_by_category[category] = {
+                "doc": doc,
+                "rating": rating,
+                "reviews": reviews,
+                "_score": candidate_score,
+            }
+
+    selected = sorted(
+        best_by_category.values(),
+        key=lambda item: (item["reviews"], item["rating"], item["_score"][2]),
+        reverse=True,
+    )[:limit]
+
+    destinations: list[dict] = []
+    for item in selected:
+        doc = item["doc"]
+        category = str(doc.get("tipe_produk") or "destination")
+        category_slug = category.replace("_", "-")
+        slug = doc.get("slug")
+        address = doc.get("alamat") or {}
+        destinations.append({
+            "name": doc.get("nama_tempat") or doc.get("name") or slug or "Bali Destination",
+            "slug": slug,
+            "category": _label(category, "Destination"),
+            "location": ", ".join(part for part in [address.get("kabupaten"), address.get("provinsi")] if part) or "Bali",
+            "image": _image_url(_cover_image(doc)),
+            "href": f"/destinations/{category_slug}/{slug}" if slug else f"/destinations/{category_slug}",
+            "price": None,
+            "currency": "IDR",
+            "rating": item["rating"],
+            "reviews": item["reviews"],
+        })
+
+    logger.info(
+        "[Home Fast Patch Popular Destinations] selected=%s",
+        [{"name": item["name"], "category": item["category"], "rating": item.get("rating"), "reviews": item.get("reviews")} for item in destinations],
+    )
+    return destinations
 
 
 @router.get("/", response_class=HTMLResponse, tags=["Pages"])
@@ -107,26 +263,7 @@ async def fast_home_page(request: Request):
         logger.exception("Home fast patch transport tiers failed")
 
     try:
-        destination_docs = await get_collection("properties").find(
-            {"is_published": {"$ne": False}, "slug": {"$nin": [None, ""]}},
-            {"slug": 1, "nama_tempat": 1, "name": 1, "tipe_produk": 1, "alamat": 1, "cover_url": 1, "images": 1},
-        ).sort("updated_at", -1).limit(6).to_list(length=6)
-        for doc in destination_docs:
-            category = str(doc.get("tipe_produk") or "destination")
-            category_slug = category.replace("_", "-")
-            slug = doc.get("slug")
-            address = doc.get("alamat") or {}
-            image = doc.get("cover_url") or ((doc.get("images") or [None])[0] if isinstance(doc.get("images"), list) else None)
-            destinations.append({
-                "name": doc.get("nama_tempat") or doc.get("name") or slug or "Bali Destination",
-                "slug": slug,
-                "category": _label(category, "Destination"),
-                "location": ", ".join(part for part in [address.get("kabupaten"), address.get("provinsi")] if part) or "Bali",
-                "image": _image_url(image),
-                "href": f"/destinations/{category_slug}/{slug}" if slug else f"/destinations/{category_slug}",
-                "price": None,
-                "currency": "IDR",
-            })
+        destinations = await _popular_destinations_by_rating_and_reviews(limit=6)
     except Exception:
         logger.exception("Home fast patch destinations failed")
 
