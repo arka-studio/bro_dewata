@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import settings
 from app.core.database import get_collection
 from app.routes import admin_packages
+from app.routes.home_category_filters import is_excluded_home_category
 
 logger = logging.getLogger(__name__)
 router = admin_packages.router
@@ -166,9 +167,9 @@ async def _load_categories(limit: int = 8) -> list[dict[str, Any]]:
                 {"tipe_produk": 1},
             )
             .sort("updated_at", -1)
-            .limit(120)
+            .limit(240)
         )
-        return await cursor.to_list(length=120)
+        return await cursor.to_list(length=240)
 
     docs = await _with_timeout(query(), "home.categories", [])
     categories: list[dict[str, Any]] = []
@@ -176,7 +177,7 @@ async def _load_categories(limit: int = 8) -> list[dict[str, Any]]:
 
     for doc in docs:
         category = str(doc.get("tipe_produk") or "").strip()
-        if not category or category in seen:
+        if not category or category in seen or is_excluded_home_category(category):
             continue
 
         seen.add(category)
@@ -362,7 +363,7 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
         category_id = str(category.get("id") or "").strip()
         category_label = str(category.get("label") or _label(category_id, "Destination"))
 
-        if not category_id:
+        if not category_id or is_excluded_home_category(category_id) or is_excluded_home_category(category_label):
             return None
 
         image_filter = {
@@ -526,11 +527,11 @@ async def home_dynamic_section(section_name: str, request: Request):
     if normalized_section == "stats":
         context["stats"] = await _cached("stats", _load_stats)
     elif normalized_section == "categories":
-        context["categories"] = await _cached("categories", _load_categories)
+        context["categories"] = await _cached("categories_v2", _load_categories)
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations_v6", _load_destinations)
+        context["destinations"] = await _cached("destinations_v7", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
