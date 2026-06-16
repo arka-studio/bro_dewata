@@ -5,7 +5,7 @@ import logging
 import time
 from typing import Any
 
-from fastapi import Request
+from fastapi import Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
@@ -19,6 +19,8 @@ router = admin_packages.router
 MIN_RATING = 4.0
 MIN_REVIEW_COUNT = 50
 EXPLORE_CACHE_TTL_SECONDS = 120
+DEFAULT_BATCH_LIMIT = 8
+MAX_BATCH_LIMIT = 16
 _explore_cache: tuple[float, list[dict[str, Any]]] | None = None
 
 EXCLUDED_CATEGORY_SLUGS = {
@@ -40,6 +42,7 @@ EXCLUDED_CATEGORY_SLUGS = {
     "lodging",
     "lounge-bar",
     "massage-spa",
+    "sports-center",
     "observation-deck",
     "parking-lot",
     "pet-care",
@@ -296,6 +299,25 @@ async def _cached_explore_experience_category_cards() -> list[dict[str, Any]]:
     return cards
 
 
+def _slice_cards(cards: list[dict[str, Any]], offset: int, limit: int) -> dict[str, Any]:
+    safe_offset = max(offset, 0)
+    safe_limit = min(max(limit, 1), MAX_BATCH_LIMIT)
+    total_count = len(cards)
+    end = min(safe_offset + safe_limit, total_count)
+    batch = cards[safe_offset:end]
+    has_more = end < total_count
+
+    return {
+        "category_cards": batch,
+        "total_count": total_count,
+        "offset": safe_offset,
+        "limit": safe_limit,
+        "returned_count": len(batch),
+        "has_more": has_more,
+        "next_offset": end if has_more else None,
+    }
+
+
 @router.get("/explore-experience", response_class=HTMLResponse, tags=["Pages"])
 async def explore_experience(request: Request):
     context = {
@@ -309,9 +331,12 @@ async def explore_experience(request: Request):
 
 
 @router.get("/explore-experience/data", response_class=JSONResponse, tags=["Pages"])
-async def explore_experience_data():
+async def explore_experience_data(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(DEFAULT_BATCH_LIMIT, ge=1, le=MAX_BATCH_LIMIT),
+):
     cards = await _cached_explore_experience_category_cards()
-    response = JSONResponse({"category_cards": cards, "total_count": len(cards)})
+    response = JSONResponse(_slice_cards(cards, offset, limit))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     response.headers["Pragma"] = "no-cache"
     return response
