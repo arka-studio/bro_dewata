@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import copy
 import logging
-import time
 from typing import Any
 
 from fastapi import Query, Request
@@ -18,10 +16,10 @@ router = admin_packages.router
 
 MIN_RATING = 4.0
 MIN_REVIEW_COUNT = 50
-EXPLORE_CACHE_TTL_SECONDS = 120
 DEFAULT_BATCH_LIMIT = 8
 MAX_BATCH_LIMIT = 16
-_explore_cache: tuple[float, list[dict[str, Any]]] | None = None
+BATCH_SCAN_WINDOW = 240
+MAX_SCAN_PER_REQUEST = 960
 
 EXCLUDED_CATEGORY_SLUGS = {
     "association-or-organization",
@@ -168,153 +166,163 @@ def _short_description(doc: dict[str, Any]) -> str:
     return " ".join(str(description).split())[:180]
 
 
-async def _explore_experience_category_cards() -> list[dict[str, Any]]:
-    """Return one best property card per category.
+def _explore_projection() -> dict[str, int]:
+    return {
+        "slug": 1,
+        "nama_tempat": 1,
+        "name": 1,
+        "title": 1,
+        "tipe_produk": 1,
+        "alamat": 1,
+        "cover_url": 1,
+        "images": 1,
+        "short_description": 1,
+        "description": 1,
+        "meta_data.description": 1,
+        "konten_halaman_website": 1,
+        "rating": 1,
+        "user_ratings_total": 1,
+        "user_rating_count": 1,
+        "reviews": 1,
+        "review_count": 1,
+        "source.rating": 1,
+        "source.user_ratings_total": 1,
+        "source.user_rating_count": 1,
+        "source.reviews": 1,
+        "source.review_count": 1,
+        "updated_at": 1,
+        "created_at": 1,
+    }
 
-    Selection priority per category:
-    1. highest rating
-    2. highest review count
-    3. latest updated/created document as tie breaker
-    """
-    try:
-        docs = await get_collection("properties").find(
-            {
-                "is_published": {"$ne": False},
-                "hidden": {"$ne": True},
-                "tipe_produk": {"$nin": [None, ""]},
-            },
-            {
-                "slug": 1,
-                "nama_tempat": 1,
-                "name": 1,
-                "title": 1,
-                "tipe_produk": 1,
-                "alamat": 1,
-                "cover_url": 1,
-                "images": 1,
-                "short_description": 1,
-                "description": 1,
-                "meta_data.description": 1,
-                "konten_halaman_website": 1,
-                "rating": 1,
-                "user_ratings_total": 1,
-                "user_rating_count": 1,
-                "reviews": 1,
-                "review_count": 1,
-                "source.rating": 1,
-                "source.user_ratings_total": 1,
-                "source.user_rating_count": 1,
-                "source.reviews": 1,
-                "source.review_count": 1,
-                "updated_at": 1,
-                "created_at": 1,
-            },
-        ).sort([
-            ("rating", -1),
-            ("source.rating", -1),
-            ("user_ratings_total", -1),
-            ("user_rating_count", -1),
-            ("source.user_ratings_total", -1),
-            ("source.user_rating_count", -1),
-            ("updated_at", -1),
-        ]).limit(10000).to_list(length=10000)
-    except Exception:
-        logger.exception("Explore experience categories query failed")
-        return []
 
+def _base_explore_query() -> dict[str, Any]:
+    return {
+        "is_published": {"$ne": False},
+        "hidden": {"$ne": True},
+        "tipe_produk": {"$nin": [None, ""]},
+        "$or": [
+            {"cover_url": {"$nin": [None, ""]}},
+            {"images.0": {"$exists": True}},
+        ],
+    }
+
+
+def _card_from_doc(doc: dict[str, Any], rating: float, reviews: int) -> dict[str, Any]:
+    category = str(doc.get("tipe_produk") or "destination").strip()
+    category_name = _label(category, "Destination")
+    category_slug = _category_slug(category)
+    property_name = _property_name(doc)
+    description = _short_description(doc)
+    location = _property_location(doc)
+    image = _image_url(_cover_image(doc))
+    return {
+        "category_id": category,
+        "category_name": category_name,
+        "category_slug": category_slug,
+        "href": f"/destinations/{category_slug}",
+        "best_property_name": property_name,
+        "rating": f"{rating:.1f}",
+        "review_count": reviews,
+        "location": location,
+        "description": description,
+        "image": image,
+        "search_text": " ".join([category, category_name, property_name, description, location]).lower(),
+    }
+
+
+def _parse_seen_slugs(value: str | None) -> set[str]:
+    if not value:
+        return set()
+    return {item.strip() for item in value.split(",") if item.strip()}
+
+
+async def _explore_experience_category_cards_batch(
+    *,
+    offset: int,
+    limit: int,
+    seen_slugs: set[str],
+) -> dict[str, Any]:
+    safe_offset = max(offset, 0)
+    safe_limit = min(max(limit, 1), MAX_BATCH_LIMIT)
+    current_offset = safe_offset
+    scanned = 0
+    reached_end = False
     best_by_category: dict[str, dict[str, Any]] = {}
-    for doc in docs:
-        category = str(doc.get("tipe_produk") or "").strip()
-        if not category:
-            continue
 
-        category_slug = _category_slug(category)
-        if category_slug in EXCLUDED_CATEGORY_SLUGS:
-            continue
+    collection = get_collection("properties")
 
-        rating = _property_rating(doc)
-        reviews = _property_review_count(doc)
-        if rating < MIN_RATING or reviews < MIN_REVIEW_COUNT:
-            continue
+    while len(best_by_category) < safe_limit and scanned < MAX_SCAN_PER_REQUEST:
+        window_size = min(BATCH_SCAN_WINDOW, MAX_SCAN_PER_REQUEST - scanned)
+        try:
+            cursor = collection.find(_base_explore_query(), _explore_projection()).skip(current_offset).limit(window_size)
+            try:
+                cursor = cursor.max_time_ms(2500)
+            except AttributeError:
+                pass
+            docs = await cursor.to_list(length=window_size)
+        except Exception:
+            logger.exception("Explore experience batch query failed at offset=%s", current_offset)
+            break
 
-        score = (rating, reviews, _timestamp_value(doc))
-        current = best_by_category.get(category)
-        if not current or score > current["_score"]:
-            best_by_category[category] = {"doc": doc, "rating": rating, "reviews": reviews, "_score": score}
+        if not docs:
+            reached_end = True
+            break
+
+        current_offset += len(docs)
+        scanned += len(docs)
+
+        for doc in docs:
+            category = str(doc.get("tipe_produk") or "").strip()
+            category_slug = _category_slug(category)
+            if not category or category_slug in seen_slugs or category_slug in EXCLUDED_CATEGORY_SLUGS:
+                continue
+
+            rating = _property_rating(doc)
+            reviews = _property_review_count(doc)
+            if rating < MIN_RATING or reviews < MIN_REVIEW_COUNT:
+                continue
+
+            score = (rating, reviews, _timestamp_value(doc))
+            current = best_by_category.get(category_slug)
+            if not current or score > current["score"]:
+                best_by_category[category_slug] = {
+                    "doc": doc,
+                    "rating": rating,
+                    "reviews": reviews,
+                    "score": score,
+                }
+
+        if len(docs) < window_size:
+            reached_end = True
+            break
 
     selected = sorted(
         best_by_category.values(),
-        key=lambda item: (item["rating"], item["reviews"], item["_score"][2]),
+        key=lambda item: (item["rating"], item["reviews"], item["score"][2]),
         reverse=True,
-    )
-
-    cards: list[dict[str, Any]] = []
-    for item in selected:
-        doc = item["doc"]
-        category = str(doc.get("tipe_produk") or "destination").strip()
-        category_name = _label(category, "Destination")
-        category_slug = _category_slug(category)
-        property_name = _property_name(doc)
-        description = _short_description(doc)
-        location = _property_location(doc)
-        image = _image_url(_cover_image(doc))
-        cards.append({
-            "category_id": category,
-            "category_name": category_name,
-            "category_slug": category_slug,
-            "href": f"/destinations/{category_slug}",
-            "best_property_name": property_name,
-            "rating": f"{item['rating']:.1f}",
-            "review_count": item["reviews"],
-            "location": location,
-            "description": description,
-            "image": image,
-            "search_text": " ".join([category, category_name, property_name, description, location]).lower(),
-        })
+    )[:safe_limit]
+    cards = [_card_from_doc(item["doc"], item["rating"], item["reviews"]) for item in selected]
+    has_more = not reached_end
 
     logger.info(
-        "[Explore Experience] selected category cards=%s",
-        [
-            {
-                "category": card["category_name"],
-                "top_pick": card["best_property_name"],
-                "rating": card["rating"],
-                "reviews": card["review_count"],
-            }
-            for card in cards
-        ],
+        "[Explore Experience] batch offset=%s next_offset=%s scanned=%s returned=%s has_more=%s",
+        safe_offset,
+        current_offset,
+        scanned,
+        len(cards),
+        has_more,
     )
-    return cards
-
-
-async def _cached_explore_experience_category_cards() -> list[dict[str, Any]]:
-    global _explore_cache
-
-    now = time.monotonic()
-    if _explore_cache and now - _explore_cache[0] <= EXPLORE_CACHE_TTL_SECONDS:
-        return copy.deepcopy(_explore_cache[1])
-
-    cards = await _explore_experience_category_cards()
-    _explore_cache = (now, copy.deepcopy(cards))
-    return cards
-
-
-def _slice_cards(cards: list[dict[str, Any]], offset: int, limit: int) -> dict[str, Any]:
-    safe_offset = max(offset, 0)
-    safe_limit = min(max(limit, 1), MAX_BATCH_LIMIT)
-    total_count = len(cards)
-    end = min(safe_offset + safe_limit, total_count)
-    batch = cards[safe_offset:end]
-    has_more = end < total_count
 
     return {
-        "category_cards": batch,
-        "total_count": total_count,
+        "category_cards": cards,
+        "total_count": None,
+        "loaded_count": len(seen_slugs) + len(cards),
         "offset": safe_offset,
         "limit": safe_limit,
-        "returned_count": len(batch),
+        "returned_count": len(cards),
+        "scanned_count": scanned,
         "has_more": has_more,
-        "next_offset": end if has_more else None,
+        "next_offset": current_offset if has_more else None,
     }
 
 
@@ -334,9 +342,14 @@ async def explore_experience(request: Request):
 async def explore_experience_data(
     offset: int = Query(0, ge=0),
     limit: int = Query(DEFAULT_BATCH_LIMIT, ge=1, le=MAX_BATCH_LIMIT),
+    seen: str = Query(""),
 ):
-    cards = await _cached_explore_experience_category_cards()
-    response = JSONResponse(_slice_cards(cards, offset, limit))
+    payload = await _explore_experience_category_cards_batch(
+        offset=offset,
+        limit=limit,
+        seen_slugs=_parse_seen_slugs(seen),
+    )
+    response = JSONResponse(payload)
     response.headers["Cache-Control"] = "no-store, max-age=0"
     response.headers["Pragma"] = "no-cache"
     return response
