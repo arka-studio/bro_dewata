@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import copy
 import logging
+import time
 from typing import Any
 
 from fastapi import Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.config import settings
@@ -16,6 +18,9 @@ router = admin_packages.router
 
 MIN_RATING = 4.0
 MIN_REVIEW_COUNT = 50
+EXPLORE_CACHE_TTL_SECONDS = 120
+_explore_cache: tuple[float, list[dict[str, Any]]] | None = None
+
 EXCLUDED_CATEGORY_SLUGS = {
     "association-or-organization",
     "bed-and-breakfast",
@@ -160,7 +165,7 @@ def _short_description(doc: dict[str, Any]) -> str:
     return " ".join(str(description).split())[:180]
 
 
-async def _explore_experience_category_cards() -> list[dict]:
+async def _explore_experience_category_cards() -> list[dict[str, Any]]:
     """Return one best property card per category.
 
     Selection priority per category:
@@ -214,7 +219,7 @@ async def _explore_experience_category_cards() -> list[dict]:
         logger.exception("Explore experience categories query failed")
         return []
 
-    best_by_category: dict[str, dict] = {}
+    best_by_category: dict[str, dict[str, Any]] = {}
     for doc in docs:
         category = str(doc.get("tipe_produk") or "").strip()
         if not category:
@@ -240,7 +245,7 @@ async def _explore_experience_category_cards() -> list[dict]:
         reverse=True,
     )
 
-    cards: list[dict] = []
+    cards: list[dict[str, Any]] = []
     for item in selected:
         doc = item["doc"]
         category = str(doc.get("tipe_produk") or "destination").strip()
@@ -266,23 +271,50 @@ async def _explore_experience_category_cards() -> list[dict]:
 
     logger.info(
         "[Explore Experience] selected category cards=%s",
-        [{"category": card["category_name"], "top_pick": card["best_property_name"], "rating": card["rating"], "reviews": card["review_count"]} for card in cards],
+        [
+            {
+                "category": card["category_name"],
+                "top_pick": card["best_property_name"],
+                "rating": card["rating"],
+                "reviews": card["review_count"],
+            }
+            for card in cards
+        ],
     )
+    return cards
+
+
+async def _cached_explore_experience_category_cards() -> list[dict[str, Any]]:
+    global _explore_cache
+
+    now = time.monotonic()
+    if _explore_cache and now - _explore_cache[0] <= EXPLORE_CACHE_TTL_SECONDS:
+        return copy.deepcopy(_explore_cache[1])
+
+    cards = await _explore_experience_category_cards()
+    _explore_cache = (now, copy.deepcopy(cards))
     return cards
 
 
 @router.get("/explore-experience", response_class=HTMLResponse, tags=["Pages"])
 async def explore_experience(request: Request):
-    category_cards = await _explore_experience_category_cards()
     context = {
         "request": request,
         "title": "Explore Experiences - Bro Dewata",
         "description": "Browse Bro Dewata destination categories powered by published properties with rating 4+ and minimum 50 reviews.",
-        "category_cards": category_cards,
-        "total_count": len(category_cards),
         "initial_query": (request.query_params.get("q") or "").strip(),
+        "progressive_explore": True,
     }
     return templates.TemplateResponse("public/explore_experience.html", context)
+
+
+@router.get("/explore-experience/data", response_class=JSONResponse, tags=["Pages"])
+async def explore_experience_data():
+    cards = await _cached_explore_experience_category_cards()
+    response = JSONResponse({"category_cards": cards, "total_count": len(cards)})
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @router.get("/", response_class=HTMLResponse, tags=["Pages"])
