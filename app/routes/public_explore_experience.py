@@ -14,6 +14,9 @@ from app.routes import admin_packages, public_home_fast_patch
 logger = logging.getLogger(__name__)
 router = admin_packages.router
 
+MIN_RATING = 4.0
+MIN_REVIEW_COUNT = 50
+
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
@@ -181,7 +184,7 @@ async def _explore_experience_category_cards() -> list[dict]:
 
         rating = _property_rating(doc)
         reviews = _property_review_count(doc)
-        if rating < 4.0 or reviews <= 0:
+        if rating < MIN_RATING or reviews < MIN_REVIEW_COUNT:
             continue
 
         score = (rating, reviews, _timestamp_value(doc))
@@ -232,7 +235,7 @@ async def explore_experience(request: Request):
     context = {
         "request": request,
         "title": "Explore Experiences - Bro Dewata",
-        "description": "Browse Bro Dewata destination categories powered by published properties with rating 4+ and real reviews.",
+        "description": "Browse Bro Dewata destination categories powered by published properties with rating 4+ and minimum 50 reviews.",
         "category_cards": category_cards,
         "total_count": len(category_cards),
         "initial_query": (request.query_params.get("q") or "").strip(),
