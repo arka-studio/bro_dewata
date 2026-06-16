@@ -18,6 +18,14 @@ templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 
+def _image_url(path: str | None) -> str | None:
+    if not path:
+        return None
+    if path.startswith(("http://", "https://", "/")):
+        return path
+    return f"/{path}"
+
+
 def _label(value: str | None, fallback: str = "Experience") -> str:
     if not value:
         return fallback
@@ -69,6 +77,16 @@ def _property_review_count(doc: dict[str, Any]) -> int:
         if count > 0:
             return count
     return 0
+
+
+def _cover_image(doc: dict[str, Any]) -> str | None:
+    cover = doc.get("cover_url")
+    if cover:
+        return cover
+    images = doc.get("images") or []
+    if isinstance(images, list) and images and images[0]:
+        return images[0]
+    return None
 
 
 def _property_name(doc: dict[str, Any]) -> str:
@@ -123,6 +141,8 @@ async def _explore_experience_category_cards() -> list[dict]:
                 "title": 1,
                 "tipe_produk": 1,
                 "alamat": 1,
+                "cover_url": 1,
+                "images": 1,
                 "short_description": 1,
                 "description": 1,
                 "meta_data.description": 1,
@@ -184,6 +204,7 @@ async def _explore_experience_category_cards() -> list[dict]:
         property_name = _property_name(doc)
         description = _short_description(doc)
         location = _property_location(doc)
+        image = _image_url(_cover_image(doc))
         cards.append({
             "category_id": category,
             "category_name": category_name,
@@ -194,6 +215,7 @@ async def _explore_experience_category_cards() -> list[dict]:
             "review_count": item["reviews"],
             "location": location,
             "description": description,
+            "image": image,
             "search_text": " ".join([category, category_name, property_name, description, location]).lower(),
         })
 
