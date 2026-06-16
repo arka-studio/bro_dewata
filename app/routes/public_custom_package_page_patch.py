@@ -7,7 +7,9 @@ from app.core.config import settings
 from app.core.database import get_collection
 from app.routes import admin_packages
 from app.routes.public_custom_package_routes import (
-    _property_card,
+    CUSTOM_DESTINATION_PAGE_SIZE,
+    _destination_categories,
+    _destination_page,
     _tier_card,
     _tier_sort_key,
     _whatsapp_number,
@@ -30,26 +32,12 @@ _remove_existing("/packages/custom", "GET")
 
 @router.get("/packages/custom", response_class=HTMLResponse, tags=["Public Custom Package"])
 async def custom_package_builder_page_realtime_patch(request: Request):
-    properties = await get_collection("properties").find({"is_published": {"$ne": False}}).sort("updated_at", -1).to_list(length=200)
-    destination_cards = []
-    for doc in properties:
-        card = await _property_card(doc)
-        if card.get("slug") and card.get("coordinates"):
-            destination_cards.append(card)
+    first_destination_page = await _destination_page(page=1, per_page=CUSTOM_DESTINATION_PAGE_SIZE)
 
     tiers = await get_collection("master_tiers").find({"is_active": {"$ne": False}}).to_list(length=80)
     tiers.sort(key=_tier_sort_key)
     tier_cards = [_tier_card(tier) for tier in tiers]
-
-    categories = []
-    seen = set()
-    for card in destination_cards:
-        key = card.get("category_key") or "destination"
-        if key not in seen:
-            categories.append({"key": key, "label": card.get("category")})
-            seen.add(key)
-        if len(categories) >= 8:
-            break
+    categories = await _destination_categories()
 
     template_response = templates.TemplateResponse(
         "public/custom_package_builder.html",
@@ -57,7 +45,8 @@ async def custom_package_builder_page_realtime_patch(request: Request):
             "request": request,
             "title": "Custom Bali Package Builder | Bro Dewata",
             "description": "Build a custom Bali itinerary with your own destinations, private transport, and route estimate.",
-            "destinations": destination_cards[:120],
+            "destinations": first_destination_page["destinations"],
+            "destination_pagination": first_destination_page["pagination"],
             "categories": categories,
             "tiers": tier_cards,
             "mapbox_access_token": settings.MAPBOX_ACCESS_TOKEN,
