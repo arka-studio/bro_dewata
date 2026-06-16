@@ -28,17 +28,6 @@
 {%- endmacro %}
 
 {% if section == "stats" %}
-<style>
-  .hero-placeholder { overflow: hidden; }
-  .hero-placeholder::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .82), transparent);
-    animation: shimmer 1.35s infinite;
-  }
-</style>
 <div class="stats" data-home-section="stats">
   <div><div class="stat-value">{{ stats.experiences }}</div><div class="stat-label">Experiences</div></div>
   <div><div class="stat-value">{{ stats.destinations }}</div><div class="stat-label">Destinations</div></div>
