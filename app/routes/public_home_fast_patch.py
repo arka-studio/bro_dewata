@@ -123,13 +123,6 @@ def _price_from_tier(tier: dict[str, Any]) -> float | None:
 
 
 def _random_cached_destination_image() -> str | None:
-    """Pick a random hero image from the same cached 6 Popular Destinations cards.
-
-    The first request after an app restart may not have destination cache yet.
-    After /home/sections/destinations has been loaded once, every full page
-    refresh can choose a different image from those same visible cards.
-    """
-
     cached = _section_cache.get("destinations_v7")
     if not cached:
         return None
@@ -171,8 +164,6 @@ async def _cached(cache_key: str, loader: Callable[[], Awaitable[Any]]) -> Any:
 
 
 async def _hold_for_visible_shimmer(started_at: float) -> None:
-    """Keep the skeleton visible briefly when DB/cache responses are very fast."""
-
     elapsed = time.monotonic() - started_at
     remaining = _MIN_SECTION_RESPONSE_SECONDS - elapsed
 
@@ -503,10 +494,15 @@ async def _count_documents(collection_name: str, query_filter: dict[str, Any]) -
     return await _with_timeout(query(), f"home.stats.{collection_name}", 0)
 
 
+async def _count_popular_destinations() -> int:
+    destinations = await _cached("destinations_v7", lambda: _load_destinations(limit=6))
+    return len(destinations)
+
+
 async def _load_stats() -> dict[str, int]:
     experiences, destinations, packages = await asyncio.gather(
         _count_documents("products", {"is_published": {"$ne": False}}),
-        _count_documents("properties", {"is_published": {"$ne": False}}),
+        _count_popular_destinations(),
         _count_documents("packages", {"is_published": {"$ne": False}, "is_route_valid": True}),
     )
 
@@ -539,7 +535,7 @@ async def home_dynamic_section(section_name: str, request: Request):
     }
 
     if normalized_section == "stats":
-        context["stats"] = await _cached("stats", _load_stats)
+        context["stats"] = await _cached("stats_v2", _load_stats)
     elif normalized_section == "categories":
         context["categories"] = await _cached("categories_v2", _load_categories)
     elif normalized_section == "transport":
