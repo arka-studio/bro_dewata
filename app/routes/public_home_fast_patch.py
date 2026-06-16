@@ -15,7 +15,7 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import settings
 from app.core.database import get_collection
 from app.routes import admin_packages
-from app.routes.home_category_filters import is_excluded_home_category
+from app.routes.home_category_filters import excluded_home_category_values, is_excluded_home_category
 
 logger = logging.getLogger(__name__)
 router = admin_packages.router
@@ -123,7 +123,7 @@ def _price_from_tier(tier: dict[str, Any]) -> float | None:
 
 
 def _random_cached_destination_image() -> str | None:
-    cached = _section_cache.get("destinations_v7")
+    cached = _section_cache.get("destinations_v8") or _section_cache.get("destinations_v7")
     if not cached:
         return None
 
@@ -406,10 +406,14 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             safe_to_list(source_rating_cursor, 16, f"{category_id}.source_rating_image"),
         )
 
-        candidates = [doc for doc in [*direct_docs, *source_docs] if destination_image(doc)]
+        candidates = [
+            doc
+            for doc in [*direct_docs, *source_docs]
+            if destination_image(doc) and _property_rating(doc) >= 4.0 and _property_review_count(doc) >= 30
+        ]
 
         if not candidates:
-            logger.info("[Home Progressive Destinations] skip category without usable image: %s", category_id)
+            logger.info("[Home Progressive Destinations] skip category without qualifying image: %s", category_id)
             return None
 
         best_doc = max(candidates, key=doc_score)
@@ -489,42 +493,38 @@ async def _load_packages(limit: int = 4) -> list[dict[str, Any]]:
 
 async def _count_documents(collection_name: str, query_filter: dict[str, Any]) -> int:
     async def query() -> int:
-        return await get_collection(collection_name).count_documents(query_filter)
+        return await get_collection(collection_name).count_documents(query_filter, maxTimeMS=3500)
 
     return await _with_timeout(query(), f"home.stats.{collection_name}", 0)
 
 
 async def _count_filtered_destination_properties() -> int:
-    async def query() -> list[dict[str, Any]]:
-        cursor = get_collection("properties").find(
-            {"is_published": {"$ne": False}, "tipe_produk": {"$nin": [None, ""]}},
+    query_filter = {
+        "is_published": {"$ne": False},
+        "tipe_produk": {"$nin": [None, "", *excluded_home_category_values()]},
+        "$and": [
             {
-                "tipe_produk": 1,
-                "rating": 1,
-                "user_ratings_total": 1,
-                "user_rating_count": 1,
-                "reviews": 1,
-                "review_count": 1,
-                "source.rating": 1,
-                "source.user_ratings_total": 1,
-                "source.user_rating_count": 1,
-                "source.reviews": 1,
-                "source.review_count": 1,
+                "$or": [
+                    {"rating": {"$gte": 4.0}},
+                    {"source.rating": {"$gte": 4.0}},
+                ]
             },
-        )
-        return await cursor.to_list(length=30000)
+            {
+                "$or": [
+                    {"user_ratings_total": {"$gte": 30}},
+                    {"user_rating_count": {"$gte": 30}},
+                    {"reviews": {"$gte": 30}},
+                    {"review_count": {"$gte": 30}},
+                    {"source.user_ratings_total": {"$gte": 30}},
+                    {"source.user_rating_count": {"$gte": 30}},
+                    {"source.reviews": {"$gte": 30}},
+                    {"source.review_count": {"$gte": 30}},
+                ]
+            },
+        ],
+    }
 
-    docs = await _with_timeout(query(), "home.stats.filtered_destinations", [])
-    total = 0
-
-    for doc in docs:
-        category = str(doc.get("tipe_produk") or "").strip()
-        if not category or is_excluded_home_category(category):
-            continue
-
-        if _property_rating(doc) >= 4.0 and _property_review_count(doc) >= 30:
-            total += 1
-
+    total = await _count_documents("properties", query_filter)
     logger.info("[Home Stats] filtered_destinations=%d", total)
     return total
 
@@ -565,13 +565,13 @@ async def home_dynamic_section(section_name: str, request: Request):
     }
 
     if normalized_section == "stats":
-        context["stats"] = await _cached("stats_v3", _load_stats)
+        context["stats"] = await _cached("stats_v4", _load_stats)
     elif normalized_section == "categories":
         context["categories"] = await _cached("categories_v2", _load_categories)
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations_v7", _load_destinations)
+        context["destinations"] = await _cached("destinations_v8", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
