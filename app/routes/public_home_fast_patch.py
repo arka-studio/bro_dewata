@@ -240,7 +240,7 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             .find(
                 {
                     "is_published": {"$ne": False},
-                    "slug": {"$nin": [None, ""]},
+                    "hidden": {"$ne": True},
                     "tipe_produk": {"$nin": [None, ""]},
                 },
                 {
@@ -265,86 +265,83 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
                     "created_at": 1,
                 },
             )
-            .sort(
-                [
-                    ("user_ratings_total", -1),
-                    ("user_rating_count", -1),
-                    ("source.user_ratings_total", -1),
-                    ("source.user_rating_count", -1),
-                    ("rating", -1),
-                    ("source.rating", -1),
-                ]
-            )
+            .sort([("updated_at", -1), ("created_at", -1)])
             .limit(800)
         )
         return await cursor.to_list(length=800)
 
     docs = await _with_timeout(query(), "home.destinations", [])
-    best_by_category: dict[str, dict[str, Any]] = {}
 
+    def timestamp_score(doc: dict[str, Any]) -> float:
+        timestamp = doc.get("updated_at") or doc.get("created_at")
+        try:
+            return float(timestamp.timestamp())
+        except AttributeError:
+            return 0.0
+
+    def doc_key(doc: dict[str, Any]) -> str:
+        return str(doc.get("slug") or doc.get("_id") or doc.get("nama_tempat") or doc.get("name") or id(doc))
+
+    def doc_score(doc: dict[str, Any]) -> tuple[int, int, float, float]:
+        image = 1 if _cover_image(doc) else 0
+        reviews = _property_review_count(doc)
+        rating = _property_rating(doc)
+        return (image, reviews, rating, timestamp_score(doc))
+
+    def to_destination_card(doc: dict[str, Any]) -> dict[str, Any]:
+        category = str(doc.get("tipe_produk") or "destination").strip() or "destination"
+        category_slug = category.replace("_", "-")
+        slug = doc.get("slug")
+        address = doc.get("alamat") or {}
+
+        return {
+            "name": doc.get("nama_tempat") or doc.get("name") or slug or "Bali Destination",
+            "slug": slug,
+            "category": _label(category, "Destination"),
+            "location": ", ".join(
+                part for part in [address.get("kabupaten"), address.get("provinsi")] if part
+            )
+            or "Bali",
+            "image": _image_url(_cover_image(doc)),
+            "href": f"/destinations/{category_slug}/{slug}" if slug else f"/destinations/{category_slug}",
+            "price": None,
+            "currency": "IDR",
+            "rating": _property_rating(doc),
+            "reviews": _property_review_count(doc),
+        }
+
+    # First pass: keep category diversity by choosing the strongest item per property type.
+    best_by_category: dict[str, dict[str, Any]] = {}
     for doc in docs:
         category = str(doc.get("tipe_produk") or "").strip()
         if not category:
             continue
 
-        rating = _property_rating(doc)
-        reviews = _property_review_count(doc)
-
-        if rating < 4.0:
-            continue
-
-        timestamp = doc.get("updated_at") or doc.get("created_at")
-        try:
-            timestamp_value = timestamp.timestamp()
-        except AttributeError:
-            timestamp_value = 0
-
-        candidate_score = (reviews, rating, timestamp_value)
         current = best_by_category.get(category)
+        if not current or doc_score(doc) > doc_score(current):
+            best_by_category[category] = doc
 
-        if not current or candidate_score > current["_score"]:
-            best_by_category[category] = {
-                "doc": doc,
-                "rating": rating,
-                "reviews": reviews,
-                "_score": candidate_score,
-            }
+    selected_docs = sorted(best_by_category.values(), key=doc_score, reverse=True)[:limit]
+    selected_keys = {doc_key(doc) for doc in selected_docs}
 
-    selected = sorted(
-        best_by_category.values(),
-        key=lambda item: (item["reviews"], item["rating"], item["_score"][2]),
-        reverse=True,
-    )[:limit]
+    # Second pass: if there are fewer categories than slots, fill with the next best published properties.
+    if len(selected_docs) < limit:
+        for doc in sorted(docs, key=doc_score, reverse=True):
+            key = doc_key(doc)
+            if key in selected_keys:
+                continue
 
-    destinations: list[dict[str, Any]] = []
+            selected_docs.append(doc)
+            selected_keys.add(key)
 
-    for item in selected:
-        doc = item["doc"]
-        category = str(doc.get("tipe_produk") or "destination")
-        category_slug = category.replace("_", "-")
-        slug = doc.get("slug")
-        address = doc.get("alamat") or {}
+            if len(selected_docs) >= limit:
+                break
 
-        destinations.append(
-            {
-                "name": doc.get("nama_tempat") or doc.get("name") or slug or "Bali Destination",
-                "slug": slug,
-                "category": _label(category, "Destination"),
-                "location": ", ".join(
-                    part for part in [address.get("kabupaten"), address.get("provinsi")] if part
-                )
-                or "Bali",
-                "image": _image_url(_cover_image(doc)),
-                "href": f"/destinations/{category_slug}/{slug}" if slug else f"/destinations/{category_slug}",
-                "price": None,
-                "currency": "IDR",
-                "rating": item["rating"],
-                "reviews": item["reviews"],
-            }
-        )
+    destinations = [to_destination_card(doc) for doc in selected_docs[:limit]]
 
     logger.info(
-        "[Home Progressive Destinations] selected=%s",
+        "[Home Progressive Destinations] docs=%d selected=%s",
+        len(docs),
         [
             {
                 "name": item["name"],
@@ -458,7 +455,7 @@ async def home_dynamic_section(section_name: str, request: Request):
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations", _load_destinations)
+        context["destinations"] = await _cached("destinations_v2", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
