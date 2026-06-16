@@ -242,8 +242,8 @@ async def _load_transport_tiers(limit: int = 6) -> list[dict[str, Any]]:
 
 async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
     async def query() -> list[dict[str, Any]]:
-        # Keep this query intentionally light. Sorting a large properties
-        # collection in MongoDB can exceed the homepage section timeout.
+        # Keep this query intentionally light. MongoDB sort is avoided here;
+        # quality ranking is done in Python so the section does not time out.
         cursor = (
             get_collection("properties")
             .find(
@@ -270,48 +270,54 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
                     "created_at": 1,
                 },
             )
-            .limit(240)
+            .limit(2000)
         )
-        return await cursor.to_list(length=240)
+        return await cursor.to_list(length=2000)
 
     docs = await _with_timeout(query(), "home.destinations", [])
 
-    def timestamp_score(doc: dict[str, Any]) -> float:
-        timestamp = doc.get("updated_at") or doc.get("created_at")
-        try:
-            return float(timestamp.timestamp())
-        except AttributeError:
-            return 0.0
+    def stable_name(doc: dict[str, Any]) -> str:
+        return str(doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "").lower()
 
     def doc_key(doc: dict[str, Any]) -> str:
         return str(doc.get("slug") or doc.get("_id") or doc.get("nama_tempat") or doc.get("name") or id(doc))
 
-    def doc_score(doc: dict[str, Any]) -> tuple[int, int, float, float]:
-        image = 1 if _cover_image(doc) else 0
-        reviews = _property_review_count(doc)
+    def doc_score(doc: dict[str, Any]) -> tuple[float, int, int, str]:
+        # Business rule: popular destinations are category cards represented by
+        # the highest-starred property, then the one with most reviews.
         rating = _property_rating(doc)
-        return (image, reviews, rating, timestamp_score(doc))
+        reviews = _property_review_count(doc)
+        image = 1 if _cover_image(doc) else 0
+        return (rating, reviews, image, stable_name(doc))
 
     def to_destination_card(doc: dict[str, Any]) -> dict[str, Any]:
         category = str(doc.get("tipe_produk") or "destination").strip() or "destination"
         category_slug = category.replace("_", "-")
-        slug = doc.get("slug")
-        address = doc.get("alamat") or {}
+        category_label = _label(category, "Destination")
+        place_name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or category_label
+        rating = _property_rating(doc)
+        reviews = _property_review_count(doc)
+
+        if rating > 0 and reviews > 0:
+            badge = f"★ {rating:.1f} · {reviews} reviews"
+        elif rating > 0:
+            badge = f"★ {rating:.1f}"
+        elif reviews > 0:
+            badge = f"{reviews} reviews"
+        else:
+            badge = "Popular"
 
         return {
-            "name": doc.get("nama_tempat") or doc.get("name") or slug or "Bali Destination",
-            "slug": slug,
-            "category": _label(category, "Destination"),
-            "location": ", ".join(
-                part for part in [address.get("kabupaten"), address.get("provinsi")] if part
-            )
-            or "Bali",
+            "name": category_label,
+            "slug": None,
+            "category": badge,
+            "location": f"Top pick: {place_name}",
             "image": _image_url(_cover_image(doc)),
-            "href": f"/destinations/{category_slug}/{slug}" if slug else f"/destinations/{category_slug}",
+            "href": f"/destinations/{category_slug}",
             "price": None,
             "currency": "IDR",
-            "rating": _property_rating(doc),
-            "reviews": _property_review_count(doc),
+            "rating": rating,
+            "reviews": reviews,
         }
 
     if not docs:
@@ -320,7 +326,7 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             {
                 "name": category["label"],
                 "slug": None,
-                "category": category["label"],
+                "category": "Popular",
                 "location": "Bali",
                 "image": None,
                 "href": f"/destinations/{str(category['id']).replace('_', '-')}",
@@ -337,7 +343,8 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
         )
         return fallback_cards
 
-    # First pass: keep category diversity by choosing the strongest item per property type.
+    # One card per category: choose the best representative by rating first,
+    # then review count. Recency intentionally does not affect the ranking.
     best_by_category: dict[str, dict[str, Any]] = {}
     for doc in docs:
         category = str(doc.get("tipe_produk") or "").strip()
@@ -351,7 +358,6 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
     selected_docs = sorted(best_by_category.values(), key=doc_score, reverse=True)[:limit]
     selected_keys = {doc_key(doc) for doc in selected_docs}
 
-    # Second pass: if there are fewer categories than slots, fill with the next best published properties.
     if len(selected_docs) < limit:
         for doc in sorted(docs, key=doc_score, reverse=True):
             key = doc_key(doc)
@@ -367,14 +373,14 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
     destinations = [to_destination_card(doc) for doc in selected_docs[:limit]]
 
     logger.info(
-        "[Home Progressive Destinations] docs=%d selected=%s",
+        "[Home Progressive Destinations] docs=%d selected_categories=%s",
         len(docs),
         [
             {
-                "name": item["name"],
-                "category": item["category"],
+                "category": item["name"],
                 "rating": item.get("rating"),
                 "reviews": item.get("reviews"),
+                "badge": item.get("category"),
             }
             for item in destinations
         ],
@@ -482,7 +488,7 @@ async def home_dynamic_section(section_name: str, request: Request):
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations_v3", _load_destinations)
+        context["destinations"] = await _cached("destinations_v4", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
