@@ -494,15 +494,45 @@ async def _count_documents(collection_name: str, query_filter: dict[str, Any]) -
     return await _with_timeout(query(), f"home.stats.{collection_name}", 0)
 
 
-async def _count_popular_destinations() -> int:
-    destinations = await _cached("destinations_v7", lambda: _load_destinations(limit=6))
-    return len(destinations)
+async def _count_filtered_destination_properties() -> int:
+    async def query() -> list[dict[str, Any]]:
+        cursor = get_collection("properties").find(
+            {"is_published": {"$ne": False}, "tipe_produk": {"$nin": [None, ""]}},
+            {
+                "tipe_produk": 1,
+                "rating": 1,
+                "user_ratings_total": 1,
+                "user_rating_count": 1,
+                "reviews": 1,
+                "review_count": 1,
+                "source.rating": 1,
+                "source.user_ratings_total": 1,
+                "source.user_rating_count": 1,
+                "source.reviews": 1,
+                "source.review_count": 1,
+            },
+        )
+        return await cursor.to_list(length=30000)
+
+    docs = await _with_timeout(query(), "home.stats.filtered_destinations", [])
+    total = 0
+
+    for doc in docs:
+        category = str(doc.get("tipe_produk") or "").strip()
+        if not category or is_excluded_home_category(category):
+            continue
+
+        if _property_rating(doc) >= 4.0 and _property_review_count(doc) >= 30:
+            total += 1
+
+    logger.info("[Home Stats] filtered_destinations=%d", total)
+    return total
 
 
 async def _load_stats() -> dict[str, int]:
     experiences, destinations, packages = await asyncio.gather(
         _count_documents("products", {"is_published": {"$ne": False}}),
-        _count_popular_destinations(),
+        _count_filtered_destination_properties(),
         _count_documents("packages", {"is_published": {"$ne": False}, "is_route_valid": True}),
     )
 
@@ -535,7 +565,7 @@ async def home_dynamic_section(section_name: str, request: Request):
     }
 
     if normalized_section == "stats":
-        context["stats"] = await _cached("stats_v2", _load_stats)
+        context["stats"] = await _cached("stats_v3", _load_stats)
     elif normalized_section == "categories":
         context["categories"] = await _cached("categories_v2", _load_categories)
     elif normalized_section == "transport":
