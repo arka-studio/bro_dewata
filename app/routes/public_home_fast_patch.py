@@ -122,6 +122,13 @@ def _price_from_tier(tier: dict[str, Any]) -> float | None:
 async def _with_timeout(awaitable: Awaitable[Any], label: str, default: Any) -> Any:
     try:
         return await asyncio.wait_for(awaitable, timeout=_QUERY_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError:
+        logger.warning(
+            "Homepage dynamic section query timed out after %.1fs: %s",
+            _QUERY_TIMEOUT_SECONDS,
+            label,
+        )
+        return default
     except Exception:
         logger.exception("Homepage dynamic section query failed: %s", label)
         return default
@@ -235,14 +242,12 @@ async def _load_transport_tiers(limit: int = 6) -> list[dict[str, Any]]:
 
 async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
     async def query() -> list[dict[str, Any]]:
+        # Keep this query intentionally light. Sorting a large properties
+        # collection in MongoDB can exceed the homepage section timeout.
         cursor = (
             get_collection("properties")
             .find(
-                {
-                    "is_published": {"$ne": False},
-                    "hidden": {"$ne": True},
-                    "tipe_produk": {"$nin": [None, ""]},
-                },
+                {"is_published": {"$ne": False}, "tipe_produk": {"$nin": [None, ""]}},
                 {
                     "slug": 1,
                     "nama_tempat": 1,
@@ -265,10 +270,9 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
                     "created_at": 1,
                 },
             )
-            .sort([("updated_at", -1), ("created_at", -1)])
-            .limit(800)
+            .limit(240)
         )
-        return await cursor.to_list(length=800)
+        return await cursor.to_list(length=240)
 
     docs = await _with_timeout(query(), "home.destinations", [])
 
@@ -309,6 +313,29 @@ async def _load_destinations(limit: int = 6) -> list[dict[str, Any]]:
             "rating": _property_rating(doc),
             "reviews": _property_review_count(doc),
         }
+
+    if not docs:
+        categories = await _load_categories(limit=limit)
+        fallback_cards = [
+            {
+                "name": category["label"],
+                "slug": None,
+                "category": category["label"],
+                "location": "Bali",
+                "image": None,
+                "href": f"/destinations/{str(category['id']).replace('_', '-')}",
+                "price": None,
+                "currency": "IDR",
+                "rating": 0,
+                "reviews": 0,
+            }
+            for category in categories[:limit]
+        ]
+        logger.warning(
+            "[Home Progressive Destinations] primary query returned no docs; fallback_categories=%d",
+            len(fallback_cards),
+        )
+        return fallback_cards
 
     # First pass: keep category diversity by choosing the strongest item per property type.
     best_by_category: dict[str, dict[str, Any]] = {}
@@ -455,7 +482,7 @@ async def home_dynamic_section(section_name: str, request: Request):
     elif normalized_section == "transport":
         context["experiences"] = await _cached("transport", _load_transport_tiers)
     elif normalized_section == "destinations":
-        context["destinations"] = await _cached("destinations_v2", _load_destinations)
+        context["destinations"] = await _cached("destinations_v3", _load_destinations)
     elif normalized_section == "packages":
         context["packages"] = await _cached("packages", _load_packages)
     else:
