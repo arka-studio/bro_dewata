@@ -262,6 +262,7 @@ async def _explore_experience_category_cards_batch(
             docs = await cursor.to_list(length=window_size)
         except Exception:
             logger.exception("Explore experience batch query failed at offset=%s", current_offset)
+            reached_end = True
             break
 
         if not docs:
@@ -302,7 +303,7 @@ async def _explore_experience_category_cards_batch(
         reverse=True,
     )[:safe_limit]
     cards = [_card_from_doc(item["doc"], item["rating"], item["reviews"]) for item in selected]
-    has_more = not reached_end
+    has_more = bool(scanned) and not reached_end
 
     logger.info(
         "[Explore Experience] batch offset=%s next_offset=%s scanned=%s returned=%s has_more=%s",
