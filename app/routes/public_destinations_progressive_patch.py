@@ -3,16 +3,17 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Query, Request
+from fastapi import Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.config import settings
 from app.core.database import get_collection
+from app.routes import public_destinations
 from app.routes.product_factory import _humanize_label, _image_url
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+router = public_destinations.router
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
@@ -20,39 +21,18 @@ PAGE_SIZE = 9
 MAX_PAGE_SIZE = 18
 
 HERO_CONTENT = {
-    "temple": {
-        "title": "Temple Destinations in Bali",
-        "subtitle": "Discover peaceful temples, sacred sites, and cultural landmarks across Bali.",
-    },
-    "water-sport": {
-        "title": "Water Sport Experiences in Bali",
-        "subtitle": "Explore exciting water activities and ocean adventures around Bali.",
-    },
-    "hiking-trail": {
-        "title": "Hiking Trails in Bali",
-        "subtitle": "Find scenic routes, nature walks, and outdoor adventures across Bali.",
-    },
-    "tourist-attraction": {
-        "title": "Tourist Attractions in Bali",
-        "subtitle": "Explore curated places and must-visit attractions across Bali.",
-    },
-    "point-of-interest": {
-        "title": "Points of Interest in Bali",
-        "subtitle": "Discover unique landmarks, hidden gems, and notable places around Bali.",
-    },
-    "default": {
-        "title": "Explore Bali Destinations",
-        "subtitle": "Discover curated destinations and experiences across Bali.",
-    },
+    "temple": {"title": "Temple Destinations in Bali", "subtitle": "Discover peaceful temples, sacred sites, and cultural landmarks across Bali."},
+    "water-sport": {"title": "Water Sport Experiences in Bali", "subtitle": "Explore exciting water activities and ocean adventures around Bali."},
+    "hiking-trail": {"title": "Hiking Trails in Bali", "subtitle": "Find scenic routes, nature walks, and outdoor adventures across Bali."},
+    "tourist-attraction": {"title": "Tourist Attractions in Bali", "subtitle": "Explore curated places and must-visit attractions across Bali."},
+    "point-of-interest": {"title": "Points of Interest in Bali", "subtitle": "Discover unique landmarks, hidden gems, and notable places around Bali."},
+    "default": {"title": "Explore Bali Destinations", "subtitle": "Discover curated destinations and experiences across Bali."},
 }
 
 
 def _category_query(category_slug: str) -> tuple[dict[str, Any], str, str]:
     if category_slug == "all":
-        return {
-            "is_published": {"$ne": False},
-            "hidden": {"$ne": True},
-        }, "all", "All"
+        return {"is_published": {"$ne": False}, "hidden": {"$ne": True}}, "all", "All"
 
     tipe_produk = category_slug.replace("-", "_")
     return {
@@ -83,13 +63,14 @@ def _card_from_property(prop: dict[str, Any], fallback_type: str) -> dict[str, A
     prop_tipe = prop.get("tipe_produk") or fallback_type
     prop_cat_slug = str(prop_tipe).replace("_", "-")
     card_href = f"/destinations/{prop_cat_slug}/{prop_slug}" if prop_slug else f"/destinations/{prop_cat_slug}"
+    description = _description_from_property(prop)
 
     return {
         "name": prop.get("nama_tempat") or prop.get("name") or prop_slug or "Untitled Destination",
         "slug": prop_slug,
         "category": _humanize_label(prop.get("tipe_produk")),
         "location": location,
-        "description": _description_from_property(prop),
+        "description": description,
         "image": _image_url(images[0] if images else prop.get("cover_url")),
         "href": card_href,
         "rating": "4.8",
@@ -97,14 +78,14 @@ def _card_from_property(prop: dict[str, Any], fallback_type: str) -> dict[str, A
             str(prop.get("nama_tempat") or prop.get("name") or prop_slug or ""),
             str(prop.get("tipe_produk") or ""),
             location,
-            _description_from_property(prop),
+            description,
         ]).lower(),
     }
 
 
 @router.get("/{category_slug}", response_class=HTMLResponse)
 async def progressive_category_landing(request: Request, category_slug: str):
-    _, tipe_produk, category_label = _category_query(category_slug)
+    _, _tipe_produk, category_label = _category_query(category_slug)
 
     if category_slug == "all":
         hero = {"title": "All Destinations in Bali", "subtitle": "Browse all curated destinations and places across Bali."}
@@ -184,3 +165,11 @@ async def progressive_category_data(
     response.headers["Cache-Control"] = "no-store, max-age=0"
     response.headers["Pragma"] = "no-cache"
     return response
+
+
+# Move these two progressive routes before the legacy category/detail routes.
+if len(router.routes) >= 2:
+    data_route = router.routes.pop()
+    category_route = router.routes.pop()
+    router.routes.insert(0, category_route)
+    router.routes.insert(1, data_route)
