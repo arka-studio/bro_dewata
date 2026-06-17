@@ -78,12 +78,15 @@ _AUTO_ADD_SCRIPT = """
 })();
 </script>
 """
+_SESSION_SCRIPT = '<script src="/static/js/custom_package_route_session.js" defer></script>'
 
 
 def _inject_auto_add_script(html: str) -> str:
-    if "custom-package-auto-add-destination" in html:
-        return html
-    return html.replace("</body>", f"{_AUTO_ADD_SCRIPT}\n</body>")
+    if "custom-package-auto-add-destination" not in html:
+        html = html.replace("</body>", f"{_AUTO_ADD_SCRIPT}\n</body>")
+    if "custom_package_route_session.js" not in html:
+        html = html.replace("</body>", f"{_SESSION_SCRIPT}\n</body>")
+    return html
 
 
 @router.get("/packages/custom", response_class=HTMLResponse, tags=["Public Custom Package"])
