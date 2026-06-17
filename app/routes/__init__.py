@@ -13,6 +13,7 @@ from app.routes import public_destinations_progressive_patch  # noqa: F401
 from app.routes import public_destination_detail_gallery_patch  # noqa: F401
 from app.routes import public_custom_package_routes  # noqa: F401
 from app.routes import public_custom_package_destination_shimmer_patch  # noqa: F401
+from app.routes import public_custom_package_auto_add_patch  # noqa: F401
 from app.routes import public_custom_package_mapbox_fix  # noqa: F401
 from app.routes import public_custom_package_no_ferry_fix  # noqa: F401
 # Disabled: public_custom_package_page_patch overrides /packages/custom and can break app startup/render context.
