@@ -6,16 +6,13 @@
 
   function byId(id){ return document.getElementById(id); }
   function getState(){ try { return typeof state !== 'undefined' ? state : null; } catch(e) { return null; } }
+  function html(value){ return String(value || '').replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
+  function money(value){ var number = Number(value || 0); return number > 0 ? 'IDR ' + Math.round(number).toLocaleString('en-US') : 'On request'; }
   function setHidden(prefix, lng, lat){
     var lngEl = byId(prefix + '-lng');
     var latEl = byId(prefix + '-lat');
     if(lngEl) lngEl.value = String(lng);
     if(latEl) latEl.value = String(lat);
-  }
-  function repaint(){
-    if(typeof renderRoute === 'function') renderRoute();
-    if(typeof renderSummary === 'function') renderSummary();
-    if(typeof previewRoute === 'function') previewRoute();
   }
   function setPickup(name, lng, lat){
     var input = byId('pickup-name');
@@ -101,6 +98,61 @@
       });
     }
   }
+  function patchRenderRoute(){
+    if(window.__bdCleanLocationRenderPatched) return;
+    window.__bdCleanLocationRenderPatched = true;
+    window.renderRoute = function(){
+      var s = getState();
+      var list = byId('route-list');
+      if(!s || !list) return;
+      list.innerHTML = '';
+      var start = document.createElement('div');
+      start.className = 'route-item';
+      start.innerHTML = '<div class="node">S</div><div class="route-content"><div class="route-title">Pickup: ' + html((s.pickup && s.pickup.name) || PICKUP_NAME) + '</div><div class="route-sub">Start ' + html(s.start_time || '09:00') + '</div></div>';
+      list.appendChild(start);
+      (s.selected || []).forEach(function(d, i){
+        var ticket = d.ticket_required ? ' • Ticket ' + money(d.adult_ticket_price) + '/adult' : '';
+        var item = document.createElement('div');
+        item.className = 'route-item';
+        item.innerHTML = '<div class="node">' + (i + 1) + '</div><div class="route-content"><div class="route-title">' + html(d.name) + '</div><div class="route-sub">' + html(d.region) + ' • Est. ' + (Math.round(Number(d.estimated_stop_minutes || 90) / 60 * 10) / 10) + 'h visit' + ticket + '</div></div><button class="remove-btn" data-slug="' + html(d.slug) + '"><span class="material-symbols-outlined">close</span></button>';
+        list.appendChild(item);
+      });
+      var customDropoff = s.same_as_pickup === false;
+      var endName = customDropoff ? ((s.dropoff && s.dropoff.name) || 'Drop-off location') : 'Same as pickup';
+      var endSub = customDropoff ? 'Private route ends at selected drop-off' : 'Private route ends at pickup area';
+      var end = document.createElement('div');
+      end.className = 'route-item';
+      end.innerHTML = '<div class="node">E</div><div class="route-content"><div class="route-title">Drop-off: ' + html(endName) + '</div><div class="route-sub">' + endSub + '</div></div>';
+      list.appendChild(end);
+      if(byId('selected-count')) byId('selected-count').textContent = (s.selected || []).length + ' stops selected';
+      if(byId('summary-stops')) byId('summary-stops').textContent = (s.selected || []).length + ' stops';
+    };
+  }
+  function patchRoutePreviewPayload(){
+    if(window.__bdCleanLocationFetchPatched) return;
+    window.__bdCleanLocationFetchPatched = true;
+    var originalFetch = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      if(url.indexOf('/api/packages/custom/route-preview') !== -1 && init && init.body){
+        try{
+          var s = getState();
+          var body = JSON.parse(init.body);
+          var same = !s || s.same_as_pickup !== false;
+          body.pickup_location = (s && s.pickup) || { name: PICKUP_NAME, coordinates: FALLBACK_COORDS };
+          body.same_as_pickup = same;
+          body.dropoff_location = same ? null : ((s && s.dropoff) || null);
+          init = Object.assign({}, init, { body: JSON.stringify(body) });
+        }catch(e){}
+      }
+      return originalFetch(input, init);
+    };
+  }
+  function repaint(){
+    if(typeof renderRoute === 'function') renderRoute();
+    if(typeof renderSummary === 'function') renderSummary();
+    if(typeof previewRoute === 'function') previewRoute();
+  }
   function attachAutocomplete(input, setter){
     if(!input || !window.google || !google.maps || !google.maps.places) return;
     if(input.dataset.bdPlacesBound === '1') return;
@@ -141,6 +193,8 @@
     ensureStyle();
     ensureDropoffHidden();
     ensureDropoffCheckbox();
+    patchRenderRoute();
+    patchRoutePreviewPayload();
     attachAutocomplete(byId('pickup-name'), setPickup);
     attachAutocomplete(byId('dropoff-name'), setDropoff);
     if(!initialized){
@@ -154,8 +208,11 @@
     ensureStyle();
     ensureDropoffHidden();
     ensureDropoffCheckbox();
+    patchRenderRoute();
+    patchRoutePreviewPayload();
     setPickup(PICKUP_NAME, FALLBACK_COORDS[0], FALLBACK_COORDS[1]);
     setDropoffSameAsPickup();
+    repaint();
     initAutocomplete();
     var attempts = 0;
     var timer = window.setInterval(function(){
