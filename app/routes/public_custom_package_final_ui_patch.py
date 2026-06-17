@@ -7,10 +7,27 @@ from app.routes import admin_packages
 from app.routes.public_custom_package_auto_add_patch import custom_package_builder_static_shell_with_auto_add
 
 router = admin_packages.router
-_UI_FIX_SCRIPT = '<script src="/static/js/custom_package_location_ui_fix.js?v=20260617c" defer></script>'
+_UI_FIX_SCRIPT = '<script src="/static/js/custom_package_location_ui_fix.js?v=20260617d" defer></script>'
+
+
+def _normalize_custom_package_location_state(html: str) -> str:
+    html = html.replace(
+        "pickup:{name:'Seminyak Area',coordinates:[115.1686,-8.6913]}",
+        "pickup:{name:'Away Bali Legian Camakila',coordinates:[115.1677,-8.7012]},same_as_pickup:true,dropoff:{name:'Same as pickup',coordinates:[115.1677,-8.7012]}",
+    )
+    html = html.replace(
+        '<input id="pickup-name" class="field" value="Seminyak Area" placeholder="Hotel name or area"><input id="pickup-lng" type="hidden" value="115.1686"><input id="pickup-lat" type="hidden" value="-8.6913">',
+        '<input id="pickup-name" class="field" value="Away Bali Legian Camakila" placeholder="Hotel name or area"><input id="pickup-lng" type="hidden" value="115.1677"><input id="pickup-lat" type="hidden" value="-8.7012">',
+    )
+    html = html.replace(
+        '<label><span class="label">Drop-off Location</span><input id="dropoff-name" class="field" value="Same as pickup" disabled></label>',
+        '<label><div class="bd-dropoff-label-row"><span class="label">Drop-off Location</span><label class="same-as-pickup-option"><input id="same-as-pickup" type="checkbox" checked><span>Same as pickup</span></label></div><input id="dropoff-name" class="field" value="Same as pickup" disabled><input id="dropoff-lng" type="hidden" value="115.1677"><input id="dropoff-lat" type="hidden" value="-8.7012"></label>',
+    )
+    return html
 
 
 def _inject_final_ui_fix(html: str) -> str:
+    html = _normalize_custom_package_location_state(html)
     if "custom_package_location_ui_fix.js" in html:
         return html
     return html.replace("</body>", f"{_UI_FIX_SCRIPT}\n</body>")
