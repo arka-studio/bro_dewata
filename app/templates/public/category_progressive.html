@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "background": "#f8f9fa", "surface-container-lowest": "#ffffff", "on-surface": "#191c1d",
+          "outline-variant": "#bccbb9", "primary-container": "#00b14f", "on-primary-container": "#003a15",
+          "surface-container": "#edeeef", "surface-container-high": "#e7e8e9", "surface-container-low": "#f3f4f5",
+          "on-background": "#191c1d", "secondary": "#575e70", "primary": "#006e2e", "on-primary": "#ffffff",
+          "tertiary": "#585f6c", "surface": "#f8f9fa", "outline": "#6d7b6c"
+        },
+        borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+        spacing: { "margin-mobile": "20px", "margin-desktop": "64px", gutter: "24px", "container-max": "1280px", unit: "8px" },
+        fontFamily: { "caption": ["Inter"], "body-lg": ["Inter"], "display-lg": ["Inter"], "label-md": ["Inter"], "headline-lg-mobile": ["Inter"], "headline-lg": ["Inter"], "body-md": ["Inter"], "headline-md": ["Inter"] },
+        fontSize: {
+          caption: ["12px", { lineHeight: "16px", fontWeight: "500" }],
+          "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+          "display-lg": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700" }],
+          "label-md": ["14px", { lineHeight: "20px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "headline-lg-mobile": ["28px", { lineHeight: "36px", fontWeight: "700" }],
+          "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "700" }],
+          "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }]
+        }
+      }
+    }
+  }
+</script>
+<style>
+  .glass-card { background: rgba(255,255,255,.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.5); }
+  .soft-shadow { box-shadow: 0 10px 15px -3px rgba(0,0,0,.05); }
+  .hide-scrollbar::-webkit-scrollbar { display:none; }
+  .hide-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+  :root { --border:#e5e7eb; --green-dark:#006e2e; --muted:#6b7280; --skeleton-base:#edf1f3; --skeleton-highlight:#f8fafb; }
+  .hf-container { width:min(1180px,calc(100% - 40px)); margin:0 auto; }
+  .hf-footer { background:#fff; border-top:1px solid var(--border); padding:56px 0; font-family:Inter,system-ui,sans-serif; }
+  .hf-footer-grid { display:grid; grid-template-columns:1.5fr 1fr 1fr 1.2fr; gap:28px; }
+  .hf-footer p,.hf-footer a { color:var(--muted); font-size:14px; line-height:1.75; text-decoration:none; }
+  .hf-footer h3 { margin:0 0 12px; color:var(--green-dark); font-size:24px; }
+  .hf-footer h4 { margin:0 0 12px; font-size:14px; color:#111827; }
+  .hf-footer a { display:block; margin-bottom:8px; }
+  .hf-footer a:hover { color:var(--green-dark); }
+  .skeleton { position:relative; overflow:hidden; background:var(--skeleton-base); }
+  .skeleton::after { content:""; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg,transparent,var(--skeleton-highlight),transparent); animation:shimmer 1.35s infinite; }
+  @keyframes shimmer { 100% { transform:translateX(100%); } }
+  .skeleton-card { min-height:395px; }
+  .line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  @media (max-width:980px){ .hf-footer-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:640px){ .hf-footer-grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container">
+<nav class="bg-surface/90 dark:bg-on-surface/90 backdrop-blur-xl sticky top-0 w-full z-50 border-b border-outline-variant/30 dark:border-outline/20 shadow-sm dark:shadow-none">
+  <div class="flex items-center justify-between px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
+    <a class="flex items-center gap-3 font-extrabold text-primary tracking-tight" href="/">
+      <span class="w-[38px] h-[38px] flex items-center justify-center rounded-full bg-[#e6f7ed] text-primary text-[12px] font-extrabold">BD</span>
+      <span>Bro Dewata</span>
+    </a>
+    <div class="hidden md:flex items-center space-x-8">
+      <a class="text-secondary hover:text-primary transition-colors font-label-md text-label-md" href="/">Home</a>
+      <a class="text-secondary hover:text-primary transition-colors font-label-md text-label-md" href="/transportation">Transportation</a>
+      <a class="text-secondary hover:text-primary transition-colors font-label-md text-label-md" href="/packages">Packages</a>
+    </div>
+    <a href="https://wa.me/" class="hidden md:block bg-primary text-on-primary px-6 py-2 rounded-full font-label-md text-label-md hover:bg-primary-container active:scale-95 duration-200 transition-all">Contact</a>
+  </div>
+</nav>
+
+<main class="w-full">
+  <section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-16 pb-8 md:pt-24 md:pb-12">
+    <div class="max-w-3xl">
+      <span class="block font-label-md text-label-md text-primary mb-4 tracking-widest uppercase">Explore Bali</span>
+      <h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-display-lg md:text-display-lg text-on-surface mb-6">{{ hero_title }}</h1>
+      <div class="w-20 h-1 bg-primary rounded-full mb-6"></div>
+      <p class="font-body-lg text-body-lg text-secondary">{{ hero_subtitle }}</p>
+    </div>
+  </section>
+
+  <section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 sticky top-[73px] bg-background/95 backdrop-blur-md z-40 border-b border-surface-container-high mb-12">
+    <div class="flex flex-col md:flex-row md:items-center gap-6">
+      <div class="relative w-full md:w-96">
+        <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary">search</span>
+        <input class="w-full bg-surface-container-lowest border border-outline-variant rounded-full py-3 pl-12 pr-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm placeholder:text-tertiary" placeholder="Search places in this category" type="text" id="searchInput"/>
+      </div>
+      <div class="flex items-center gap-3 overflow-x-auto hide-scrollbar pb-2 md:pb-0">
+        <button class="whitespace-nowrap px-6 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md transition-colors border border-transparent">All</button>
+        <button class="whitespace-nowrap px-6 py-2 rounded-full bg-surface-container-lowest text-secondary border border-outline-variant hover:bg-surface-container transition-colors font-label-md text-label-md">Popular</button>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 mt-6">
+      <span class="font-body-md text-body-md text-on-surface font-medium" id="resultCount"><span class="skeleton inline-block h-5 w-52 rounded-full align-middle"></span></span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#E6F7ED] text-primary font-caption text-caption">
+        <span class="material-symbols-outlined text-[16px] mr-1">place</span> {{ category_label }}
+      </span>
+    </div>
+  </section>
+
+  <section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-24">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter" id="destinationsGrid" aria-busy="true">
+      {% for _ in range(9) %}
+      <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden soft-shadow flex flex-col skeleton-card initial-skeleton">
+        <div class="relative aspect-[4/3] overflow-hidden skeleton"></div>
+        <div class="p-6 flex flex-col flex-grow gap-4">
+          <div class="skeleton h-7 w-2/3 rounded-full"></div>
+          <div class="skeleton h-4 w-1/2 rounded-full"></div>
+          <div class="skeleton h-4 w-full rounded-full"></div>
+          <div class="skeleton h-4 w-4/5 rounded-full"></div>
+          <div class="skeleton h-10 w-1/3 rounded-full mt-auto"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div id="noResults" class="text-center py-16 hidden">
+      <span class="material-symbols-outlined text-6xl text-primary/40 mb-4">search_off</span>
+      <h3 class="font-headline-md text-headline-md text-on-surface mb-2">No destinations found</h3>
+      <p class="font-body-md text-body-md text-secondary">No destinations found in this category yet. Please check back later.</p>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-low py-16 md:py-24">
+    <div class="max-w-3xl mx-auto px-margin-mobile md:px-margin-desktop text-center">
+      <h2 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface mb-6">About {{ category_label }} in Bali</h2>
+      <p class="font-body-lg text-body-lg text-secondary mb-6 text-left md:text-center">Bali offers a diverse range of {{ category_label.lower() }} experiences, providing insight into the unique culture, natural beauty, and vibrant lifestyle of the island.</p>
+      <p class="font-body-md text-body-md text-secondary text-left md:text-center">When exploring, remember to embrace the tranquility and respect the local traditions that have been preserved for centuries. We have carefully curated these places to help you discover the true essence of Bali's {{ category_label.lower() }}.</p>
+    </div>
+  </section>
+
+  <section class="max-w-3xl mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-24">
+    <h2 class="font-headline-md text-headline-md text-on-surface mb-8 text-center">Frequently Asked Questions</h2>
+    <div class="space-y-4">
+      <div class="border-b border-surface-container-high pb-4 group"><button class="w-full flex justify-between items-center py-2 text-left focus:outline-none" onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.icon').classList.toggle('rotate-180')"><span class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">What can I find in this category?</span><span class="material-symbols-outlined text-secondary transition-transform duration-300 icon">expand_more</span></button><div class="hidden pt-2 pb-4"><p class="font-body-md text-body-md text-secondary">This category includes carefully selected destinations, spots, and experiences matching the {{ category_label }} theme, allowing you to easily find places that match your interests.</p></div></div>
+      <div class="border-b border-surface-container-high pb-4 group"><button class="w-full flex justify-between items-center py-2 text-left focus:outline-none" onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.icon').classList.toggle('rotate-180')"><span class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">Are these places suitable for a day trip?</span><span class="material-symbols-outlined text-secondary transition-transform duration-300 icon">expand_more</span></button><div class="hidden pt-2 pb-4"><p class="font-body-md text-body-md text-secondary">Yes, most of these destinations can be seamlessly integrated into a half-day or full-day itinerary. We recommend allocating a few hours for each to fully enjoy the experience.</p></div></div>
+      <div class="border-b border-surface-container-high pb-4 group"><button class="w-full flex justify-between items-center py-2 text-left focus:outline-none" onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.icon').classList.toggle('rotate-180')"><span class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">Can I combine these destinations with a private tour?</span><span class="material-symbols-outlined text-secondary transition-transform duration-300 icon">expand_more</span></button><div class="hidden pt-2 pb-4"><p class="font-body-md text-body-md text-secondary">Absolutely. You can explore our packages or contact us via WhatsApp, and our local experts will help you organize transport and build an optimized route including these spots.</p></div></div>
+    </div>
+  </section>
+
+  <section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-24">
+    <div class="bg-primary rounded-2xl p-8 md:p-16 text-center text-on-primary relative overflow-hidden shadow-lg">
+      <div class="relative z-10 max-w-2xl mx-auto">
+        <h2 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg mb-4">Need help planning your Bali day?</h2>
+        <p class="font-body-lg text-body-lg text-on-primary/90 mb-10">Let our local experts craft the perfect itinerary, combining these destinations with cultural experiences, dining, and seamless transport.</p>
+        <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+          <a href="/packages" class="w-full sm:w-auto bg-surface-container-lowest text-primary px-8 py-3 rounded-full font-label-md text-label-md hover:bg-surface-container transition-colors shadow-sm">Explore Packages</a>
+          <a href="https://wa.me/" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-transparent border border-surface-container-lowest text-on-primary px-8 py-3 rounded-full font-label-md text-label-md hover:bg-white/10 transition-colors"><span class="material-symbols-outlined text-[20px]">chat</span>Contact via WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="hf-footer">
+  <div class="hf-container hf-footer-grid">
+    <div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div>
+    <div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div>
+    <div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div>
+    <div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div>
+  </div>
+</footer>
+
+<script>
+  const CATEGORY_SLUG = {{ category_slug | tojson }};
+  const CATEGORY_LABEL = {{ category_label | tojson }};
+  const BATCH_LIMIT = 9;
+  const state = { cards: [], nextOffset: 0, hasMore: true, isLoading: false };
+  const grid = document.getElementById('destinationsGrid');
+  const resultCount = document.getElementById('resultCount');
+  const searchInput = document.getElementById('searchInput');
+  const noResults = document.getElementById('noResults');
+
+  function text(value){ return value === null || value === undefined ? '' : String(value); }
+
+  function skeletonCard(){
+    const el = document.createElement('div');
+    el.className = 'bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden soft-shadow flex flex-col skeleton-card batch-skeleton';
+    el.innerHTML = '<div class="relative aspect-[4/3] overflow-hidden skeleton"></div><div class="p-6 flex flex-col flex-grow gap-4"><div class="skeleton h-7 w-2/3 rounded-full"></div><div class="skeleton h-4 w-1/2 rounded-full"></div><div class="skeleton h-4 w-full rounded-full"></div><div class="skeleton h-4 w-4/5 rounded-full"></div><div class="skeleton h-10 w-1/3 rounded-full mt-auto"></div></div>';
+    return el;
+  }
+
+  function removeSkeletons(){ grid.querySelectorAll('.initial-skeleton,.batch-skeleton').forEach((item)=>item.remove()); }
+
+  function showBatchSkeletons(){
+    grid.querySelectorAll('.batch-skeleton').forEach((item)=>item.remove());
+    if(!state.hasMore) return;
+    const count = state.cards.length ? 3 : BATCH_LIMIT;
+    for(let i=0;i<count;i+=1){ grid.appendChild(skeletonCard()); }
+  }
+
+  function createCard(dest){
+    const wrap = document.createElement('div');
+    wrap.className = 'bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden soft-shadow group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer destination-card';
+    wrap.dataset.name = text(dest.search_text || dest.name).toLowerCase();
+    const img = dest.image ? '<img alt="'+text(dest.name).replaceAll('"','&quot;')+'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="'+text(dest.image)+'"/>' : '<div class="w-full h-full flex items-center justify-center group-hover:scale-105 transition-transform duration-500 bg-surface-container"><span class="material-symbols-outlined text-4xl text-primary/30">image</span></div>';
+    wrap.innerHTML = '<a href="'+text(dest.href)+'" class="flex flex-col flex-grow"><div class="relative aspect-[4/3] overflow-hidden bg-surface-container">'+img+'<div class="absolute top-4 left-4"><span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-primary font-caption text-caption shadow-sm">'+text(dest.category)+'</span></div></div><div class="p-6 flex flex-col flex-grow"><div class="flex items-start justify-between mb-2"><h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">'+text(dest.name)+'</h3><div class="flex items-center text-on-surface"><span class="material-symbols-outlined text-[18px] text-[#F59E0B] mr-1" style="font-variation-settings: \'FILL\' 1;">star</span><span class="font-label-md text-label-md">'+text(dest.rating)+'</span></div></div><div class="flex items-center text-secondary mb-4 font-caption text-caption"><span class="material-symbols-outlined text-[16px] mr-1">location_on</span>'+text(dest.location)+'</div><p class="font-body-md text-body-md text-secondary line-clamp-2 mb-6 flex-grow">'+text(dest.description)+'</p><div class="flex items-center justify-between mt-auto pt-4 border-t border-surface-container"><div></div><span class="font-label-md text-label-md text-primary flex items-center group-hover:translate-x-1 transition-transform">Explore <span class="material-symbols-outlined ml-1 text-[18px]">arrow_forward</span></span></div></div></a>';
+    return wrap;
+  }
+
+  function applyFilters(){
+    const query = (searchInput.value || '').trim().toLowerCase();
+    let visibleCount = 0;
+    state.cards.forEach((card)=>{
+      const show = !query || (card.dataset.name || '').includes(query);
+      card.style.display = show ? 'flex' : 'none';
+      if(show) visibleCount += 1;
+    });
+    resultCount.innerText = `${visibleCount} ${CATEGORY_LABEL} destinations found`;
+    noResults.classList.toggle('hidden', visibleCount !== 0 || state.isLoading || !state.cards.length);
+  }
+
+  function appendCards(destinations){
+    removeSkeletons();
+    destinations.forEach((dest)=>{
+      const card = createCard(dest);
+      state.cards.push(card);
+      grid.appendChild(card);
+    });
+    applyFilters();
+    showBatchSkeletons();
+  }
+
+  async function loadNextBatch(){
+    if(state.isLoading || !state.hasMore) return;
+    state.isLoading = true;
+    showBatchSkeletons();
+    try {
+      const params = new URLSearchParams({ offset: String(state.nextOffset), limit: String(BATCH_LIMIT) });
+      const response = await fetch(`/destinations/${CATEGORY_SLUG}/data?${params.toString()}`, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch' } });
+      if(!response.ok) throw new Error(`Destination batch returned ${response.status}`);
+      const payload = await response.json();
+      const destinations = Array.isArray(payload.destinations) ? payload.destinations : [];
+      state.nextOffset = Number(payload.next_offset ?? state.nextOffset);
+      state.hasMore = Boolean(payload.has_more);
+      appendCards(destinations);
+    } catch(error) {
+      console.warn('Failed to load destination batch', error);
+      state.hasMore = false;
+      removeSkeletons();
+    } finally {
+      state.isLoading = false;
+      if(state.hasMore){ window.setTimeout(loadNextBatch, 220); }
+      else { removeSkeletons(); grid.setAttribute('aria-busy','false'); applyFilters(); }
+    }
+  }
+
+  searchInput.addEventListener('input', applyFilters);
+  if('requestIdleCallback' in window){ requestIdleCallback(loadNextBatch, { timeout: 700 }); } else { window.addEventListener('load', loadNextBatch); }
+</script>
+</body></html>
