@@ -9,8 +9,8 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
 # Install system dependencies required by Pillow and crypto libs.
-# Keep the main web image slim; Playwright browser runtime should be installed
-# only on the machine/container that runs the long image-worker job.
+# Keep the production web image slim; browser automation is not part of the
+# runtime image.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     gcc \
