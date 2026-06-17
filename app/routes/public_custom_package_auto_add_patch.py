@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
+
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from app.core.config import settings
 from app.core.database import get_collection
 from app.routes import admin_packages
 from app.routes.public_custom_package_destination_shimmer_patch import custom_package_builder_static_shell
@@ -78,12 +81,18 @@ _AUTO_ADD_SCRIPT = """
 })();
 </script>
 """
+_LOCATION_SCRIPT = (
+    f"<script>window.BD_GOOGLE_MAPS_API_KEY = {json.dumps(settings.GOOGLE_MAPS_API_KEY or '')};</script>"
+    '<script src="/static/js/custom_package_location_autocomplete.js" defer></script>'
+)
 _SESSION_SCRIPT = '<script src="/static/js/custom_package_route_session.js" defer></script>'
 
 
 def _inject_auto_add_script(html: str) -> str:
     if "custom-package-auto-add-destination" not in html:
         html = html.replace("</body>", f"{_AUTO_ADD_SCRIPT}\n</body>")
+    if "custom_package_location_autocomplete.js" not in html:
+        html = html.replace("</body>", f"{_LOCATION_SCRIPT}\n</body>")
     if "custom_package_route_session.js" not in html:
         html = html.replace("</body>", f"{_SESSION_SCRIPT}\n</body>")
     return html
