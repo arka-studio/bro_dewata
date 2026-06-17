@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-import json
-
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from app.core.config import settings
 from app.core.database import get_collection
 from app.routes import admin_packages
 from app.routes.public_custom_package_destination_shimmer_patch import custom_package_builder_static_shell
@@ -81,36 +78,12 @@ _AUTO_ADD_SCRIPT = """
 })();
 </script>
 """
-_LOCATION_SCRIPT = (
-    f"<script>window.BD_GOOGLE_MAPS_API_KEY = {json.dumps(settings.GOOGLE_MAPS_API_KEY or '')};</script>"
-    '<script src="/static/js/custom_package_location_autocomplete.js" defer></script>'
-    '<script src="/static/js/custom_package_location_ui_fix.js" defer></script>'
-)
-_SESSION_SCRIPT = '<script src="/static/js/custom_package_route_session.js" defer></script>'
-
-
-def _normalize_location_fields(html: str) -> str:
-    html = html.replace(
-        '<input id="pickup-name" class="field" value="Seminyak Area" placeholder="Hotel name or area"><input id="pickup-lng" type="hidden" value="115.1686"><input id="pickup-lat" type="hidden" value="-8.6913">',
-        '<input id="pickup-name" class="field" value="Away Bali Legian Camakila" placeholder="Hotel name or area"><input id="pickup-lng" type="hidden" value="115.1677"><input id="pickup-lat" type="hidden" value="-8.7012">',
-    )
-    html = html.replace(
-        '<label><span class="label">Drop-off Location</span><input id="dropoff-name" class="field" value="Same as pickup" disabled></label>',
-        '<label><div class="bd-dropoff-label-row"><span class="label">Drop-off Location</span><label class="same-as-pickup-option"><input id="same-as-pickup" type="checkbox" checked><span>Same as pickup</span></label></div><input id="dropoff-name" class="field" value="Same as pickup" disabled><input id="dropoff-lng" type="hidden" value="115.1677"><input id="dropoff-lat" type="hidden" value="-8.7012"></label>',
-    )
-    html = html.replace(
-        '<span class="label">Drop-off Location</span><input id="dropoff-name" class="field" value="Same as pickup" disabled>',
-        '<div class="bd-dropoff-label-row"><span class="label">Drop-off Location</span><label class="same-as-pickup-option"><input id="same-as-pickup" type="checkbox" checked><span>Same as pickup</span></label></div><input id="dropoff-name" class="field" value="Same as pickup" disabled><input id="dropoff-lng" type="hidden" value="115.1677"><input id="dropoff-lat" type="hidden" value="-8.7012">',
-    )
-    return html
+_SESSION_SCRIPT = '<script src="/static/js/custom_package_route_session.js?v=20260617-clean" defer></script>'
 
 
 def _inject_auto_add_script(html: str) -> str:
-    html = _normalize_location_fields(html)
     if "custom-package-auto-add-destination" not in html:
         html = html.replace("</body>", f"{_AUTO_ADD_SCRIPT}\n</body>")
-    if "custom_package_location_autocomplete.js" not in html:
-        html = html.replace("</body>", f"{_LOCATION_SCRIPT}\n</body>")
     if "custom_package_route_session.js" not in html:
         html = html.replace("</body>", f"{_SESSION_SCRIPT}\n</body>")
     return html
