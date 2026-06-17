@@ -102,6 +102,7 @@
     const panelCount=document.getElementById("panel-count");
 
     function text(value){return value === null || value === undefined ? "" : String(value)}
+    function updatePanelCount(){if(panelCount)panelCount.textContent=String(state.totalCount ?? state.rawCards.length)}
 
     function skeletonCard(className="batch-skeleton"){
       const card=document.createElement("div");
@@ -240,6 +241,7 @@
       state.cards=Array.from(grid.querySelectorAll(".category-card"));
       renderChips();
       applyFilters();
+      updatePanelCount();
       showBatchSkeletons();
     }
 
@@ -262,6 +264,7 @@
       if(state.cards.length){
         grid.removeAttribute("aria-busy");
         applyFilters();
+        updatePanelCount();
         return;
       }
       grid.innerHTML='<div class="empty-state">Explore data is taking longer than expected. Please refresh this page.</div>';
@@ -277,15 +280,16 @@
       state.isLoading=true;
       showBatchSkeletons();
       try{
-        const params=new URLSearchParams({offset:String(state.nextOffset),limit:String(BATCH_LIMIT)});
+        const seen=Array.from(state.rawBySlug.keys()).join(",");
+        const params=new URLSearchParams({offset:String(state.nextOffset),limit:String(BATCH_LIMIT),seen});
         const response=await fetch("/explore-experience/data?"+params.toString(),{headers:{"Accept":"application/json","X-Requested-With":"fetch"}});
         if(!response.ok)throw new Error("Explore data returned "+response.status);
         const payload=await response.json();
         const cards=Array.isArray(payload.category_cards)?payload.category_cards:[];
-        state.totalCount=Number(payload.total_count ?? state.totalCount ?? cards.length);
-        state.nextOffset=Number(payload.next_offset ?? 0);
+        const reportedTotal=Number(payload.total_count);
+        state.totalCount=Number.isFinite(reportedTotal)&&reportedTotal>0?reportedTotal:null;
+        state.nextOffset=Number(payload.next_offset ?? state.nextOffset);
         state.hasMore=Boolean(payload.has_more);
-        if(panelCount)panelCount.textContent=String(state.totalCount);
         appendCards(cards);
       }catch(error){
         console.warn("Failed to load explore experience data",error);
@@ -294,7 +298,7 @@
       }finally{
         state.isLoading=false;
         if(state.hasMore){window.setTimeout(loadNextBatch,220)}
-        else{removeSkeletons();grid.setAttribute("aria-busy","false");applyFilters()}
+        else{removeSkeletons();grid.setAttribute("aria-busy","false");applyFilters();updatePanelCount()}
       }
     }
 
