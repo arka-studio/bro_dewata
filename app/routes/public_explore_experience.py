@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from fastapi import Query, Request
@@ -19,7 +20,13 @@ MIN_REVIEW_COUNT = 50
 DEFAULT_BATCH_LIMIT = 8
 MAX_BATCH_LIMIT = 16
 BATCH_SCAN_WINDOW = 240
-MAX_SCAN_PER_REQUEST = 960
+CATEGORY_CACHE_TTL_SECONDS = 300
+
+_category_cards_cache: dict[str, Any] = {
+    "expires_at": 0.0,
+    "cards": [],
+    "scanned_count": 0,
+}
 
 EXCLUDED_CATEGORY_SLUGS = {
     "association-or-organization",
@@ -236,46 +243,39 @@ def _parse_seen_slugs(value: str | None) -> set[str]:
     return {item.strip() for item in value.split(",") if item.strip()}
 
 
-async def _explore_experience_category_cards_batch(
-    *,
-    offset: int,
-    limit: int,
-    seen_slugs: set[str],
-) -> dict[str, Any]:
-    safe_offset = max(offset, 0)
-    safe_limit = min(max(limit, 1), MAX_BATCH_LIMIT)
-    current_offset = safe_offset
-    scanned = 0
-    reached_end = False
-    best_by_category: dict[str, dict[str, Any]] = {}
+def _cache_is_fresh() -> bool:
+    return float(_category_cards_cache.get("expires_at") or 0.0) > time.time()
+
+
+async def _explore_experience_all_category_cards() -> tuple[list[dict[str, Any]], int, bool]:
+    """Build and cache category cards before slicing.
+
+    The page displays unique categories, not raw property documents. Therefore
+    pagination must happen after filtering, grouping, and sorting categories.
+    """
+    if _cache_is_fresh():
+        return (
+            list(_category_cards_cache.get("cards") or []),
+            int(_category_cards_cache.get("scanned_count") or 0),
+            True,
+        )
 
     collection = get_collection("properties")
+    best_by_category: dict[str, dict[str, Any]] = {}
+    scanned_count = 0
 
-    while len(best_by_category) < safe_limit and scanned < MAX_SCAN_PER_REQUEST:
-        window_size = min(BATCH_SCAN_WINDOW, MAX_SCAN_PER_REQUEST - scanned)
+    try:
+        cursor = collection.find(_base_explore_query(), _explore_projection()).batch_size(BATCH_SCAN_WINDOW)
         try:
-            cursor = collection.find(_base_explore_query(), _explore_projection()).skip(current_offset).limit(window_size)
-            try:
-                cursor = cursor.max_time_ms(2500)
-            except AttributeError:
-                pass
-            docs = await cursor.to_list(length=window_size)
-        except Exception:
-            logger.exception("Explore experience batch query failed at offset=%s", current_offset)
-            reached_end = True
-            break
+            cursor = cursor.max_time_ms(7500)
+        except AttributeError:
+            pass
 
-        if not docs:
-            reached_end = True
-            break
-
-        current_offset += len(docs)
-        scanned += len(docs)
-
-        for doc in docs:
+        async for doc in cursor:
+            scanned_count += 1
             category = str(doc.get("tipe_produk") or "").strip()
             category_slug = _category_slug(category)
-            if not category or category_slug in seen_slugs or category_slug in EXCLUDED_CATEGORY_SLUGS:
+            if not category or category_slug in EXCLUDED_CATEGORY_SLUGS:
                 continue
 
             rating = _property_rating(doc)
@@ -293,37 +293,70 @@ async def _explore_experience_category_cards_batch(
                     "score": score,
                 }
 
-        if len(docs) < window_size:
-            reached_end = True
-            break
+    except Exception:
+        logger.exception("Explore experience category cache build failed")
+        cached_cards = list(_category_cards_cache.get("cards") or [])
+        cached_scanned = int(_category_cards_cache.get("scanned_count") or 0)
+        if cached_cards:
+            return cached_cards, cached_scanned, True
+        return [], scanned_count, False
 
     selected = sorted(
         best_by_category.values(),
         key=lambda item: (item["rating"], item["reviews"], item["score"][2]),
         reverse=True,
-    )[:safe_limit]
+    )
     cards = [_card_from_doc(item["doc"], item["rating"], item["reviews"]) for item in selected]
-    has_more = bool(scanned) and not reached_end
+
+    _category_cards_cache.update(
+        {
+            "expires_at": time.time() + CATEGORY_CACHE_TTL_SECONDS,
+            "cards": cards,
+            "scanned_count": scanned_count,
+        }
+    )
+
+    return cards, scanned_count, False
+
+
+async def _explore_experience_category_cards_batch(
+    *,
+    offset: int,
+    limit: int,
+    seen_slugs: set[str],
+) -> dict[str, Any]:
+    safe_offset = max(offset, 0)
+    safe_limit = min(max(limit, 1), MAX_BATCH_LIMIT)
+
+    all_cards, scanned_count, cache_hit = await _explore_experience_all_category_cards()
+
+    next_offset = safe_offset + safe_limit
+    cards = all_cards[safe_offset:next_offset]
+    total_count = len(all_cards)
+    has_more = next_offset < total_count
 
     logger.info(
-        "[Explore Experience] batch offset=%s next_offset=%s scanned=%s returned=%s has_more=%s",
+        "[Explore Experience] category batch offset=%s next_offset=%s total=%s scanned=%s returned=%s has_more=%s cache_hit=%s",
         safe_offset,
-        current_offset,
-        scanned,
+        next_offset if has_more else None,
+        total_count,
+        scanned_count,
         len(cards),
         has_more,
+        cache_hit,
     )
 
     return {
         "category_cards": cards,
-        "total_count": None,
-        "loaded_count": len(seen_slugs) + len(cards),
+        "total_count": total_count,
+        "loaded_count": min(total_count, len(seen_slugs) + len(cards)),
         "offset": safe_offset,
         "limit": safe_limit,
         "returned_count": len(cards),
-        "scanned_count": scanned,
+        "scanned_count": scanned_count,
         "has_more": has_more,
-        "next_offset": current_offset if has_more else None,
+        "next_offset": next_offset if has_more else None,
+        "cache_hit": cache_hit,
     }
 
 
