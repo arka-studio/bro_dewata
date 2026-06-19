@@ -19,6 +19,8 @@ templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 PAGE_SIZE = 9
 MAX_PAGE_SIZE = 18
+DESTINATION_MIN_RATING = 4.0
+DESTINATION_MIN_REVIEWS = 30
 
 HERO_CONTENT = {
     "temple": {"title": "Temple Destinations in Bali", "subtitle": "Discover peaceful temples, sacred sites, and cultural landmarks across Bali."},
@@ -42,6 +44,66 @@ def _category_query(category_slug: str) -> tuple[dict[str, Any], str, str]:
     }, tipe_produk, _humanize_label(tipe_produk)
 
 
+def _to_float(value: Any, default: float = 0.0) -> float:
+    try:
+        if value in (None, ""):
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _to_int(value: Any, default: int = 0) -> int:
+    try:
+        if value in (None, ""):
+            return default
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _property_rating(prop: dict[str, Any]) -> float:
+    rating = _to_float(prop.get("rating"), 0.0)
+    if rating > 0:
+        return rating
+
+    source = prop.get("source") or {}
+    return _to_float(source.get("rating"), 0.0)
+
+
+def _property_review_count(prop: dict[str, Any]) -> int:
+    for key in ["user_ratings_total", "user_rating_count", "reviews", "review_count"]:
+        count = _to_int(prop.get(key), 0)
+        if count > 0:
+            return count
+
+    source = prop.get("source") or {}
+    for key in ["user_ratings_total", "user_rating_count", "reviews", "review_count"]:
+        count = _to_int(source.get(key), 0)
+        if count > 0:
+            return count
+
+    return 0
+
+
+def _first_valid_image(prop: dict[str, Any]) -> str | None:
+    images = prop.get("images")
+    if not isinstance(images, list):
+        return None
+
+    for item in images:
+        if isinstance(item, str) and item.strip():
+            return item.strip()
+
+        if isinstance(item, dict):
+            for key in ["url", "src", "image_url", "path"]:
+                value = item.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+
+    return None
+
+
 def _description_from_property(prop: dict[str, Any]) -> str:
     description = (prop.get("meta_data") or {}).get("description")
     if description:
@@ -57,24 +119,86 @@ def _description_from_property(prop: dict[str, Any]) -> str:
 
 def _rating_from_property(prop: dict[str, Any]) -> str | None:
     """Return rating from property data, falling back to Google source rating."""
-    value = prop.get("rating")
-    if value in (None, ""):
-        value = (prop.get("source") or {}).get("rating")
-
-    try:
-        rating = float(value)
-    except (TypeError, ValueError):
-        return None
-
+    rating = _property_rating(prop)
     if rating <= 0:
         return None
-
     return f"{rating:.1f}"
+
+
+def _mongo_number_expr(field_path: str) -> dict[str, Any]:
+    return {
+        "$convert": {
+            "input": field_path,
+            "to": "double",
+            "onError": 0,
+            "onNull": 0,
+        }
+    }
+
+
+def _quality_pipeline(
+    query: dict[str, Any],
+    projection: dict[str, int],
+    safe_offset: int,
+    safe_limit: int,
+) -> list[dict[str, Any]]:
+    direct_rating = _mongo_number_expr("$rating")
+    source_rating = _mongo_number_expr("$source.rating")
+
+    review_candidates = [
+        _mongo_number_expr("$user_ratings_total"),
+        _mongo_number_expr("$user_rating_count"),
+        _mongo_number_expr("$reviews"),
+        _mongo_number_expr("$review_count"),
+        _mongo_number_expr("$source.user_ratings_total"),
+        _mongo_number_expr("$source.user_rating_count"),
+        _mongo_number_expr("$source.reviews"),
+        _mongo_number_expr("$source.review_count"),
+    ]
+
+    return [
+        {
+            "$match": {
+                **query,
+                "images.0": {"$exists": True, "$nin": [None, ""]},
+            }
+        },
+        {
+            "$addFields": {
+                "_resolved_rating": {
+                    "$cond": [
+                        {"$gt": [direct_rating, 0]},
+                        direct_rating,
+                        source_rating,
+                    ]
+                },
+                "_resolved_reviews": {"$max": review_candidates},
+            }
+        },
+        {
+            "$match": {
+                "_resolved_rating": {"$gte": DESTINATION_MIN_RATING},
+                "_resolved_reviews": {"$gte": DESTINATION_MIN_REVIEWS},
+            }
+        },
+        {
+            "$sort": {
+                "_resolved_rating": -1,
+                "_resolved_reviews": -1,
+                "updated_at": -1,
+                "created_at": -1,
+                "nama_tempat": 1,
+            }
+        },
+        {"$skip": safe_offset},
+        {"$limit": safe_limit + 1},
+        {"$project": projection},
+    ]
 
 
 def _card_from_property(prop: dict[str, Any], fallback_type: str) -> dict[str, Any]:
     address = prop.get("alamat") or {}
-    images = prop.get("images") or []
+    image = _first_valid_image(prop)
     location = ", ".join(part for part in [address.get("kabupaten"), address.get("provinsi")] if part) or "Bali"
     prop_slug = prop.get("slug") or ""
     prop_tipe = prop.get("tipe_produk") or fallback_type
@@ -88,9 +212,10 @@ def _card_from_property(prop: dict[str, Any], fallback_type: str) -> dict[str, A
         "category": _humanize_label(prop.get("tipe_produk")),
         "location": location,
         "description": description,
-        "image": _image_url(images[0] if images else prop.get("cover_url")),
+        "image": _image_url(image),
         "href": card_href,
         "rating": _rating_from_property(prop),
+        "reviews": _property_review_count(prop),
         "search_text": " ".join([
             str(prop.get("nama_tempat") or prop.get("name") or prop_slug or ""),
             str(prop.get("tipe_produk") or ""),
@@ -141,7 +266,15 @@ async def progressive_category_data(
         "images": 1,
         "cover_url": 1,
         "rating": 1,
+        "user_ratings_total": 1,
+        "user_rating_count": 1,
+        "reviews": 1,
+        "review_count": 1,
         "source.rating": 1,
+        "source.user_ratings_total": 1,
+        "source.user_rating_count": 1,
+        "source.reviews": 1,
+        "source.review_count": 1,
         "meta_data.description": 1,
         "konten_halaman_website": 1,
         "description": 1,
@@ -149,26 +282,27 @@ async def progressive_category_data(
     }
 
     try:
-        cursor = get_collection("properties").find(query, projection).skip(safe_offset).limit(safe_limit)
-        try:
-            cursor = cursor.max_time_ms(2500)
-        except AttributeError:
-            pass
-        docs = await cursor.to_list(length=safe_limit)
+        pipeline = _quality_pipeline(query, projection, safe_offset, safe_limit)
+        cursor = get_collection("properties").aggregate(pipeline, maxTimeMS=2500)
+        raw_docs = await cursor.to_list(length=safe_limit + 1)
+        docs = raw_docs[:safe_limit]
     except Exception:
         logger.exception("Destination category batch query failed category=%s offset=%s", category_slug, safe_offset)
+        raw_docs = []
         docs = []
 
     cards = [_card_from_property(prop, tipe_produk) for prop in docs]
     next_offset = safe_offset + len(docs)
-    has_more = len(docs) == safe_limit
+    has_more = len(raw_docs) > safe_limit
 
     logger.info(
-        "[Destination Category] batch category=%s offset=%s returned=%s has_more=%s",
+        "[Destination Category] batch category=%s offset=%s returned=%s has_more=%s min_rating=%.1f min_reviews=%s",
         category_slug,
         safe_offset,
         len(cards),
         has_more,
+        DESTINATION_MIN_RATING,
+        DESTINATION_MIN_REVIEWS,
     )
 
     response = JSONResponse({
