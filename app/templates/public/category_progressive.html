@@ -144,9 +144,9 @@
   </section>
 
   <section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-24">
-    <div class="bg-primary rounded-2xl p-8 md:p-16 text-center text-on-primary relative overflow-hidden shadow-lg">
-      <div class="relative z-10 max-w-2xl mx-auto">
-        <h2 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg mb-4">Need help planning your Bali day?</h2>
+    <div class="bg-primary rounded-2xl p-8 md:p-16 text-center text-on-primary soft-shadow relative overflow-hidden">
+      <div class="relative z-10">
+        <h2 class="font-headline-lg-mobile text-headline-lg-mobile md:font-display-lg md:text-display-lg mb-6">Ready to Explore?</h2>
         <p class="font-body-lg text-body-lg text-on-primary/90 mb-10">Let our local experts craft the perfect itinerary, combining these destinations with cultural experiences, dining, and seamless transport.</p>
         <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
           <a href="/packages" class="w-full sm:w-auto bg-surface-container-lowest text-primary px-8 py-3 rounded-full font-label-md text-label-md hover:bg-surface-container transition-colors shadow-sm">Explore Packages</a>
@@ -177,6 +177,8 @@
   const noResults = document.getElementById('noResults');
 
   function text(value){ return value === null || value === undefined ? '' : String(value); }
+  function escapeAttr(value){ return text(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function escapeHtml(value){ return text(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
 
   function skeletonCard(){
     const el = document.createElement('div');
@@ -198,8 +200,10 @@
     const wrap = document.createElement('div');
     wrap.className = 'bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden soft-shadow group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer destination-card';
     wrap.dataset.name = text(dest.search_text || dest.name).toLowerCase();
-    const img = dest.image ? '<img alt="'+text(dest.name).replaceAll('"','&quot;')+'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="'+text(dest.image)+'"/>' : '<div class="w-full h-full flex items-center justify-center group-hover:scale-105 transition-transform duration-500 bg-surface-container"><span class="material-symbols-outlined text-4xl text-primary/30">image</span></div>';
-    wrap.innerHTML = '<a href="'+text(dest.href)+'" class="flex flex-col flex-grow"><div class="relative aspect-[4/3] overflow-hidden bg-surface-container">'+img+'<div class="absolute top-4 left-4"><span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-primary font-caption text-caption shadow-sm">'+text(dest.category)+'</span></div></div><div class="p-6 flex flex-col flex-grow"><div class="flex items-start justify-between mb-2"><h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">'+text(dest.name)+'</h3><div class="flex items-center text-on-surface"><span class="material-symbols-outlined text-[18px] text-[#F59E0B] mr-1" style="font-variation-settings: \'FILL\' 1;">star</span><span class="font-label-md text-label-md">'+text(dest.rating)+'</span></div></div><div class="flex items-center text-secondary mb-4 font-caption text-caption"><span class="material-symbols-outlined text-[16px] mr-1">location_on</span>'+text(dest.location)+'</div><p class="font-body-md text-body-md text-secondary line-clamp-2 mb-6 flex-grow">'+text(dest.description)+'</p><div class="flex items-center justify-between mt-auto pt-4 border-t border-surface-container"><div></div><span class="font-label-md text-label-md text-primary flex items-center group-hover:translate-x-1 transition-transform">Explore <span class="material-symbols-outlined ml-1 text-[18px]">arrow_forward</span></span></div></div></a>';
+    const img = dest.image ? '<img alt="'+escapeAttr(dest.name)+'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="'+escapeAttr(dest.image)+'"/>' : '<div class="w-full h-full flex items-center justify-center group-hover:scale-105 transition-transform duration-500 bg-surface-container"><span class="material-symbols-outlined text-4xl text-primary/30">image</span></div>';
+    const rating = text(dest.rating).trim();
+    const ratingMarkup = rating ? '<div class="flex items-center text-on-surface"><span class="material-symbols-outlined text-[18px] text-[#F59E0B] mr-1" style="font-variation-settings: \'FILL\' 1;">star</span><span class="font-label-md text-label-md">'+escapeHtml(rating)+'</span></div>' : '';
+    wrap.innerHTML = '<a href="'+escapeAttr(dest.href)+'" class="flex flex-col flex-grow"><div class="relative aspect-[4/3] overflow-hidden bg-surface-container">'+img+'<div class="absolute top-4 left-4"><span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-primary font-caption text-caption shadow-sm">'+escapeHtml(dest.category)+'</span></div></div><div class="p-6 flex flex-col flex-grow"><div class="flex items-start justify-between gap-3 mb-2"><h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">'+escapeHtml(dest.name)+'</h3>'+ratingMarkup+'</div><div class="flex items-center text-secondary mb-4 font-caption text-caption"><span class="material-symbols-outlined text-[16px] mr-1">location_on</span>'+escapeHtml(dest.location)+'</div><p class="font-body-md text-body-md text-secondary line-clamp-2 mb-6 flex-grow">'+escapeHtml(dest.description)+'</p><div class="flex items-center justify-between mt-auto pt-4 border-t border-surface-container"><div></div><span class="font-label-md text-label-md text-primary flex items-center group-hover:translate-x-1 transition-transform">Explore <span class="material-symbols-outlined ml-1 text-[18px]">arrow_forward</span></span></div></div></a>';
     return wrap;
   }
 
