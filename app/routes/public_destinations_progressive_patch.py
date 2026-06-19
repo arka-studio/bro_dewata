@@ -55,6 +55,23 @@ def _description_from_property(prop: dict[str, Any]) -> str:
     return text_content[:150] + "..." if len(text_content) > 150 else text_content
 
 
+def _rating_from_property(prop: dict[str, Any]) -> str | None:
+    """Return rating from property data, falling back to Google source rating."""
+    value = prop.get("rating")
+    if value in (None, ""):
+        value = (prop.get("source") or {}).get("rating")
+
+    try:
+        rating = float(value)
+    except (TypeError, ValueError):
+        return None
+
+    if rating <= 0:
+        return None
+
+    return f"{rating:.1f}"
+
+
 def _card_from_property(prop: dict[str, Any], fallback_type: str) -> dict[str, Any]:
     address = prop.get("alamat") or {}
     images = prop.get("images") or []
@@ -73,7 +90,7 @@ def _card_from_property(prop: dict[str, Any], fallback_type: str) -> dict[str, A
         "description": description,
         "image": _image_url(images[0] if images else prop.get("cover_url")),
         "href": card_href,
-        "rating": "4.8",
+        "rating": _rating_from_property(prop),
         "search_text": " ".join([
             str(prop.get("nama_tempat") or prop.get("name") or prop_slug or ""),
             str(prop.get("tipe_produk") or ""),
@@ -123,6 +140,8 @@ async def progressive_category_data(
         "alamat": 1,
         "images": 1,
         "cover_url": 1,
+        "rating": 1,
+        "source.rating": 1,
         "meta_data.description": 1,
         "konten_halaman_website": 1,
         "description": 1,
