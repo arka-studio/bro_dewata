@@ -57,6 +57,23 @@ def _home_sort_key(doc: dict) -> tuple:
         timestamp_value,
     )
 
+
+def _rating_from_property(prop: dict) -> str | None:
+    """Return rating from property data, falling back to Google source rating."""
+    value = prop.get("rating")
+    if value in (None, ""):
+        value = (prop.get("source") or {}).get("rating")
+
+    try:
+        rating = float(value)
+    except (TypeError, ValueError):
+        return None
+
+    if rating <= 0:
+        return None
+
+    return f"{rating:.1f}"
+
 PAGE_SIZE = 9
 
 @router.get("/{category_slug}", response_class=HTMLResponse)
@@ -110,7 +127,7 @@ async def category_landing(request: Request, category_slug: str, page: int = Que
             "description": description,
             "image": _image_url(images[0] if images else None),
             "href": card_href,
-            "rating": "4.8",
+            "rating": _rating_from_property(prop),
         })
 
     # Pagination
@@ -258,59 +275,43 @@ async def enrich_destination_api(request: Request, property_slug: str):
     Short Description: {short_desc}
     
     Your Tasks:
-    1. Create "faqs" (Frequently Asked Questions): at least 3 relevant Q&A pairs that visitors often ask about this place (e.g., best time to visit, dress code, tickets, etc.).
-    2. Create "jalur_wisata": Describe an interesting travel route/experience to this place, or an exploration route within the area. Write 1-2 engaging and descriptive paragraphs.
-    3. Create "konten_halaman_website": Write a complete, engaging, and informative description about this place (around 3-4 paragraphs) using HTML formatting (use <p>, <strong>, <ul>, <li>, etc.). This will be displayed in the 'About this place' section. The content must be SEO-friendly.
+    1. Create a website content section in Indonesian language describing this place (2-3 paragraphs, professional and appealing).
+    2. Create 3-5 frequently asked questions and answers about this place.
+    3. Create a suggested itinerary/route (jalur wisata) for visiting this place.
     
-    All output MUST be in English.
-    
-    The output MUST be valid JSON exactly matching this structure:
+    Return ONLY valid JSON with this structure:
     {{
-      "faqs": [
-        {{"question": "Question 1?", "answer": "Answer 1."}}
-      ],
-      "jalur_wisata": "Travel route description...",
-      "konten_halaman_website": "<p>Complete description...</p>"
+      "konten_halaman_website": "<p>...</p>",
+      "faqs": [{{"question":"...", "answer":"..."}}],
+      "jalur_wisata": "..."
     }}
     """
     
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent"
     try:
-        async with httpx.AsyncClient(timeout=90) as client:
+        async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
-                url,
-                params={"key": api_key},
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}",
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"response_mime_type": "application/json"},
-                },
+                    "generationConfig": {"response_mime_type": "application/json"}
+                }
             )
-    except httpx.RequestError as e:
-        logger.error(f"Gemini API Request Error: {e}")
-        raise HTTPException(status_code=504, detail="Timeout or network error while reaching AI service.")
+            response.raise_for_status()
+            result = response.json()
+            text = result["candidates"][0]["content"]["parts"][0]["text"]
+            data = json.loads(text)
+            
+        update_data = {
+            "konten_halaman_website": data.get("konten_halaman_website"),
+            "faqs": data.get("faqs"),
+            "jalur_wisata": data.get("jalur_wisata"),
+            "updated_at": datetime.now(timezone.utc)
+        }
         
-    if response.status_code >= 400:
-        logger.error(f"Gemini API Error: {response.text}")
-        raise HTTPException(status_code=400, detail="Failed to enrich destination data.")
+        await properties_col.update_one({"_id": doc["_id"]}, {"$set": update_data})
         
-    data = response.json()
-    text = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text") or "{}"
-    text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-    
-    try:
-        enriched_data = json.loads(text)
-    except json.JSONDecodeError:
-        logger.error(f"Gemini returned invalid JSON: {text}")
-        raise HTTPException(status_code=500, detail="Invalid generation format.")
+        return {"status": "success", **update_data}
         
-    update_payload = {
-        "faqs": enriched_data.get("faqs", []),
-        "jalur_wisata": enriched_data.get("jalur_wisata", ""),
-        "konten_halaman_website": enriched_data.get("konten_halaman_website", ""),
-        "updated_at": datetime.now(timezone.utc)
-    }
-    
-    # Update DB
-    await properties_col.update_one({"slug": property_slug}, {"$set": update_payload})
-    
-    return {"status": "success", **update_payload}
+    except Exception as e:
+        logger.exception("Failed to enrich destination %s", property_slug)
+        raise HTTPException(status_code=500, detail=f"Failed to enrich destination: {str(e)}")
