@@ -21,6 +21,8 @@ templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 CUSTOM_DESTINATION_PAGE_SIZE = 10
 CUSTOM_DESTINATION_MAX_PAGE_SIZE = 30
+CUSTOM_DESTINATION_MIN_RATING = 4.0
+CUSTOM_DESTINATION_MIN_REVIEWS = 30
 
 
 class CustomLocationPayload(BaseModel):
@@ -82,6 +84,15 @@ def _number(value: Any, default: float = 0.0) -> float:
         return default
 
 
+def _int_number(value: Any, default: int = 0) -> int:
+    try:
+        if value in (None, ""):
+            return default
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
+
+
 def _money(value: Any, currency: str = "IDR") -> str:
     amount = _number(value, 0)
     if amount <= 0:
@@ -134,6 +145,104 @@ def _estimated_stop_minutes(doc: dict) -> int:
     if any(key in tipe for key in ["restaurant", "cafe", "coffee"]):
         return 75
     return 90
+
+
+def _first_valid_image(doc: dict) -> str | None:
+    images = doc.get("images")
+    if not isinstance(images, list):
+        return None
+
+    for item in images:
+        if isinstance(item, str) and item.strip():
+            return item.strip()
+        if isinstance(item, dict):
+            for key in ["url", "src", "image_url", "path"]:
+                value = item.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+    return None
+
+
+def _property_rating(doc: dict) -> float:
+    direct = _number(doc.get("rating"), 0.0)
+    source = doc.get("source") or {}
+    source_rating = _number(source.get("rating"), 0.0) if isinstance(source, dict) else 0.0
+    return max(direct, source_rating)
+
+
+def _property_review_count(doc: dict) -> int:
+    candidates = [
+        doc.get("user_ratings_total"),
+        doc.get("user_rating_count"),
+        doc.get("reviews"),
+        doc.get("review_count"),
+    ]
+    source = doc.get("source") or {}
+    if isinstance(source, dict):
+        candidates.extend([
+            source.get("user_ratings_total"),
+            source.get("user_rating_count"),
+            source.get("reviews"),
+            source.get("review_count"),
+        ])
+    return max(_int_number(value, 0) for value in candidates)
+
+
+def _passes_custom_destination_quality(doc: dict) -> bool:
+    return (
+        _property_rating(doc) >= CUSTOM_DESTINATION_MIN_RATING
+        and _property_review_count(doc) >= CUSTOM_DESTINATION_MIN_REVIEWS
+        and bool(_first_valid_image(doc))
+    )
+
+
+def _mongo_number_expr(field_path: str) -> dict[str, Any]:
+    return {
+        "$convert": {
+            "input": field_path,
+            "to": "double",
+            "onError": 0,
+            "onNull": 0,
+        }
+    }
+
+
+def _destination_quality_pipeline_stages() -> list[dict[str, Any]]:
+    review_candidates = [
+        _mongo_number_expr("$user_ratings_total"),
+        _mongo_number_expr("$user_rating_count"),
+        _mongo_number_expr("$reviews"),
+        _mongo_number_expr("$review_count"),
+        _mongo_number_expr("$source.user_ratings_total"),
+        _mongo_number_expr("$source.user_rating_count"),
+        _mongo_number_expr("$source.reviews"),
+        _mongo_number_expr("$source.review_count"),
+    ]
+
+    return [
+        {
+            "$match": {
+                "images.0": {"$exists": True, "$nin": [None, ""]},
+            }
+        },
+        {
+            "$addFields": {
+                "_resolved_rating": {
+                    "$max": [
+                        _mongo_number_expr("$rating"),
+                        _mongo_number_expr("$source.rating"),
+                    ]
+                },
+                "_resolved_reviews": {"$max": review_candidates},
+            }
+        },
+        {
+            "$match": {
+                "_resolved_rating": {"$gte": CUSTOM_DESTINATION_MIN_RATING},
+                "_resolved_reviews": {"$gte": CUSTOM_DESTINATION_MIN_REVIEWS},
+            }
+        },
+    ]
 
 
 def _pricing_amount(doc: dict) -> float:
@@ -191,8 +300,7 @@ async def _ticket_pricing_for_property(doc: dict) -> dict:
 
 async def _property_card(doc: dict) -> dict:
     address = doc.get("alamat") or {}
-    images = doc.get("images") or []
-    cover = doc.get("cover_url") or (images[0] if images else None)
+    cover = _first_valid_image(doc)
     name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "Destination"
     category = doc.get("tipe_produk") or doc.get("category_id") or "destination"
     region = ", ".join(part for part in [address.get("kecamatan"), address.get("kabupaten")] if part) or _label(category)
@@ -203,10 +311,11 @@ async def _property_card(doc: dict) -> dict:
         "category": _label(category),
         "category_key": _category_key(category),
         "region": region,
-        "image": _image_url(cover),
+        "image": _image_url(cover) if cover else "",
         "coordinates": _extract_coordinates(doc),
         "estimated_stop_minutes": _estimated_stop_minutes(doc),
-        "rating": _number(doc.get("rating"), 4.8),
+        "rating": _property_rating(doc),
+        "reviews": _property_review_count(doc),
         "adult_ticket_price": ticket["adult"],
         "child_ticket_price": ticket["child"],
         "ticket_currency": ticket["currency"],
@@ -257,22 +366,34 @@ def _destination_query(search: str = "", category: str = "all") -> dict:
 
 
 async def _destination_categories() -> list[dict]:
-    docs = await get_collection("properties").find(
-        {"is_published": {"$ne": False}},
-        {"tipe_produk": 1, "category_id": 1},
-    ).sort("updated_at", -1).to_list(length=300)
+    pipeline = [
+        {"$match": _destination_query()},
+        *_destination_quality_pipeline_stages(),
+        {
+            "$project": {
+                "category": {"$ifNull": ["$tipe_produk", "$category_id"]},
+            }
+        },
+        {
+            "$group": {
+                "_id": "$category",
+                "count": {"$sum": 1},
+            }
+        },
+        {"$sort": {"count": -1, "_id": 1}},
+        {"$limit": 8},
+    ]
+    docs = await get_collection("properties").aggregate(pipeline).to_list(length=8)
 
     categories = []
     seen = set()
     for doc in docs:
-        category = doc.get("tipe_produk") or doc.get("category_id") or "destination"
+        category = doc.get("_id") or "destination"
         key = _category_key(category)
         if key in seen:
             continue
         categories.append({"key": key, "label": _label(category)})
         seen.add(key)
-        if len(categories) >= 8:
-            break
     return categories
 
 
@@ -284,20 +405,47 @@ async def _destination_page(
 ) -> dict:
     page = max(int(page or 1), 1)
     per_page = min(max(int(per_page or CUSTOM_DESTINATION_PAGE_SIZE), 1), CUSTOM_DESTINATION_MAX_PAGE_SIZE)
-    query = _destination_query(search=search, category=category)
     offset = (page - 1) * per_page
     collection = get_collection("properties")
 
-    total = await collection.count_documents(query)
-    docs = await collection.find(query).sort("updated_at", -1).skip(offset).limit(per_page * 2).to_list(length=per_page * 2)
+    pipeline = [
+        {"$match": _destination_query(search=search, category=category)},
+        *_destination_quality_pipeline_stages(),
+        {
+            "$sort": {
+                "_resolved_rating": -1,
+                "_resolved_reviews": -1,
+                "updated_at": -1,
+                "created_at": -1,
+                "nama_tempat": 1,
+            }
+        },
+        {
+            "$facet": {
+                "items": [
+                    {"$skip": offset},
+                    {"$limit": per_page},
+                ],
+                "meta": [
+                    {"$count": "total"},
+                ],
+            }
+        },
+    ]
+
+    results = await collection.aggregate(pipeline).to_list(length=1)
+    payload = results[0] if results else {}
+    docs = payload.get("items") or []
+    meta = payload.get("meta") or []
+    total = int(meta[0].get("total", 0)) if meta else 0
 
     destination_cards = []
     for doc in docs:
+        if not _passes_custom_destination_quality(doc):
+            continue
         card = await _property_card(doc)
-        if card.get("slug") and card.get("coordinates"):
+        if card.get("slug") and card.get("coordinates") and card.get("image"):
             destination_cards.append(card)
-        if len(destination_cards) >= per_page:
-            break
 
     total_pages = max(1, math.ceil(total / per_page)) if total else 1
     return {
