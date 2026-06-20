@@ -22,7 +22,7 @@ templates.env.globals["BASE_URL"] = settings.BASE_URL
 CUSTOM_DESTINATION_PAGE_SIZE = 10
 CUSTOM_DESTINATION_MAX_PAGE_SIZE = 30
 CUSTOM_DESTINATION_MIN_RATING = 4.0
-CUSTOM_DESTINATION_MIN_REVIEWS = 30
+CUSTOM_DESTINATION_MIN_REVIEWS = 50
 
 
 class CustomLocationPayload(BaseModel):
@@ -585,6 +585,7 @@ async def custom_package_builder_page(request: Request):
             "categories": categories,
             "tiers": tier_cards,
             "mapbox_access_token": settings.MAPBOX_ACCESS_TOKEN,
+            "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
             "whatsapp_number": _whatsapp_number(),
         },
     )
