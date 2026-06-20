@@ -5,6 +5,7 @@ import logging
 import httpx
 import json
 from datetime import datetime, timezone
+from urllib.parse import quote
 from app.core.database import get_collection
 from app.routes.product_factory import _humanize_label, _image_url
 
@@ -75,6 +76,20 @@ def _rating_from_property(prop: dict) -> str | None:
     return f"{rating:.1f}"
 
 PAGE_SIZE = 9
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+
+
+def _gemini_model_name() -> str:
+    """Return configured Gemini model name without the optional models/ prefix."""
+    model = (getattr(settings, "GEMINI_MODEL", "") or DEFAULT_GEMINI_MODEL).strip()
+    if model.startswith("models/"):
+        model = model.removeprefix("models/").strip()
+    return model or DEFAULT_GEMINI_MODEL
+
+
+def _gemini_generate_content_url(model: str) -> str:
+    return f"https://generativelanguage.googleapis.com/v1beta/models/{quote(model, safe='')}:generateContent"
+
 
 @router.get("/{category_slug}", response_class=HTMLResponse)
 async def category_landing(request: Request, category_slug: str, page: int = Query(1, ge=1)):
@@ -265,6 +280,7 @@ async def enrich_destination_api(request: Request, property_slug: str):
     location = doc.get("alamat", {}).get("alamat_lengkap") or "Bali, Indonesia"
     place_type = _humanize_label(doc.get("tipe_produk") or "Destination")
     short_desc = doc.get("short_description") or doc.get("description") or ""
+    model = _gemini_model_name()
     
     prompt = f"""
     You are a professional tourism assistant for Bro Dewata in Bali.
@@ -290,15 +306,38 @@ async def enrich_destination_api(request: Request, property_slug: str):
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}",
+                _gemini_generate_content_url(model),
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": api_key,
+                },
                 json={
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"response_mime_type": "application/json"}
+                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json"}
                 }
             )
-            response.raise_for_status()
+            if response.status_code >= 400:
+                logger.warning(
+                    "Gemini enrich failed destination=%s status=%s model=%s body=%s",
+                    property_slug,
+                    response.status_code,
+                    model,
+                    response.text[:500],
+                )
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Gemini enrichment failed with status {response.status_code}.",
+                )
+
             result = response.json()
-            text = result["candidates"][0]["content"]["parts"][0]["text"]
+            parts = (
+                result.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [])
+            )
+            text = "".join(part.get("text", "") for part in parts).strip()
+            if not text:
+                raise ValueError("Gemini returned an empty response.")
             data = json.loads(text)
             
         update_data = {
@@ -312,6 +351,12 @@ async def enrich_destination_api(request: Request, property_slug: str):
         
         return {"status": "success", **update_data}
         
-    except Exception as e:
-        logger.exception("Failed to enrich destination %s", property_slug)
-        raise HTTPException(status_code=500, detail=f"Failed to enrich destination: {str(e)}")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception(
+            "Failed to enrich destination %s using Gemini model %s",
+            property_slug,
+            model,
+        )
+        raise HTTPException(status_code=500, detail="Failed to enrich destination.")
