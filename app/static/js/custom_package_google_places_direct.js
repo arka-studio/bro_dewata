@@ -57,7 +57,7 @@
     if(byId('custom-package-google-places-style')) return;
     var style = document.createElement('style');
     style.id = 'custom-package-google-places-style';
-    style.textContent = '.bd-dropoff-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.bd-dropoff-label-row .label{margin-bottom:0}.same-as-pickup-option{display:inline-flex;align-items:center;gap:6px;margin:0;color:#3d4a3d;font-size:12px;font-weight:800;white-space:nowrap}.same-as-pickup-option input{width:15px;height:15px;accent-color:#006e2e}.pac-container{z-index:999999!important}';
+    style.textContent = '.bd-dropoff-field{min-width:0}.bd-dropoff-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-width:0;white-space:nowrap}.bd-dropoff-label-row .label{display:inline-flex;align-items:center;margin-bottom:0;min-width:0}.same-as-pickup-option{display:inline-flex;align-items:center;gap:6px;margin:0;color:#3d4a3d;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;flex:0 0 auto}.same-as-pickup-option input{width:15px;height:15px;margin:0;accent-color:#006e2e;flex:0 0 auto}.pac-container{z-index:999999!important}@media(max-width:640px){.bd-dropoff-label-row{gap:6px}.same-as-pickup-option{font-size:11px}.bd-dropoff-label-row .label{font-size:10px;letter-spacing:.07em}}@media(max-width:380px){.same-as-pickup-option{font-size:10px;gap:4px}.same-as-pickup-option input{width:13px;height:13px}.bd-dropoff-label-row .label{font-size:9px;letter-spacing:.05em}}';
     document.head.appendChild(style);
   }
   function ensureDropoffHidden(){
@@ -69,25 +69,50 @@
   function ensureDropoffCheckbox(){
     var dropInput = byId('dropoff-name');
     if(!dropInput) return;
-    var parent = dropInput.closest ? dropInput.closest('label') : dropInput.parentElement;
+
+    var parent = null;
+    if(dropInput.closest){
+      parent = dropInput.closest('.bd-dropoff-field') || dropInput.closest('label');
+    }
+    if(!parent) parent = dropInput.parentElement;
     if(!parent) return;
+
+    var row = parent.querySelector('.bd-dropoff-label-row');
     var checkbox = byId('same-as-pickup');
-    if(!checkbox){
-      var oldLabel = parent.querySelector('.label');
-      var row = document.createElement('div');
+
+    if(!row){
+      var oldLabel = null;
+      for(var i = 0; i < parent.children.length; i += 1){
+        if(parent.children[i].classList && parent.children[i].classList.contains('label')){
+          oldLabel = parent.children[i];
+          break;
+        }
+      }
+      if(!oldLabel) oldLabel = parent.querySelector('.label');
+
+      row = document.createElement('div');
       row.className = 'bd-dropoff-label-row';
       var title = document.createElement('span');
       title.className = 'label';
       title.textContent = 'Drop-off Location';
+      if(oldLabel && oldLabel.parentNode) oldLabel.parentNode.removeChild(oldLabel);
+      row.appendChild(title);
+      parent.insertBefore(row, dropInput);
+    }
+
+    if(!checkbox){
       var option = document.createElement('label');
       option.className = 'same-as-pickup-option';
+      option.setAttribute('for', 'same-as-pickup');
       option.innerHTML = '<input id="same-as-pickup" type="checkbox" checked><span>Same as pickup</span>';
-      if(oldLabel) oldLabel.parentNode.removeChild(oldLabel);
-      row.appendChild(title);
       row.appendChild(option);
-      parent.insertBefore(row, dropInput);
       checkbox = byId('same-as-pickup');
+    }else{
+      var existingOption = checkbox.closest ? checkbox.closest('.same-as-pickup-option') : null;
+      if(existingOption && existingOption.parentElement !== row) row.appendChild(existingOption);
     }
+
+    if(!checkbox) return;
     checkbox.checked = checkbox.checked !== false;
     if(!checkbox.dataset.bdBound){
       checkbox.dataset.bdBound = '1';
