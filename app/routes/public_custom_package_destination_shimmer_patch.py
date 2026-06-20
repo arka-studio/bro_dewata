@@ -130,6 +130,7 @@ async def custom_package_builder_static_shell(request: Request):
         "categories": [],
         "tiers": [],
         "mapbox_access_token": settings.MAPBOX_ACCESS_TOKEN,
+        "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
         "whatsapp_number": _whatsapp_number(),
     }
     html = templates.env.get_template("public/custom_package_builder.html").render(context)
