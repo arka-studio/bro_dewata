@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 import logging
 import httpx
 import json
+import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 from app.core.database import get_collection
@@ -89,6 +90,18 @@ def _gemini_model_name() -> str:
 
 def _gemini_generate_content_url(model: str) -> str:
     return f"https://generativelanguage.googleapis.com/v1beta/models/{quote(model, safe='')}:generateContent"
+
+
+def _normalize_ai_html(value: str | None) -> str:
+    """Convert common AI Markdown artifacts to simple HTML fragments."""
+    if not value:
+        return ""
+
+    html = str(value).strip()
+    html = re.sub(r"^```(?:html|json)?", "", html, flags=re.IGNORECASE).strip()
+    html = re.sub(r"```$", "", html).strip()
+    html = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html)
+    return html
 
 
 @router.get("/{category_slug}", response_class=HTMLResponse)
@@ -288,7 +301,14 @@ async def enrich_destination_api(request: Request, property_slug: str):
 
     Language requirements:
     - Write all generated content in English only.
-    - Do not use Indonesian except for proper nouns, place names, addresses, and local terms such as jalur wisata if they are part of a field name.
+    - Do not use Indonesian except for proper nouns, place names, addresses, and local terms if needed.
+
+    HTML formatting requirements:
+    - Do not use Markdown syntax such as **bold**, # headings, Markdown bullets, or code fences.
+    - Use HTML tags for emphasis, especially <strong>...</strong> instead of **...**.
+    - konten_halaman_website must be valid HTML using only <p>, <strong>, and <br> tags.
+    - jalur_wisata must be an HTML fragment using only <strong> and <br> tags. Do not use <p>, <ol>, <ul>, or <li> for jalur_wisata because the page wrapper already handles that section.
+    - faqs question and answer values must be plain English text without HTML or Markdown.
 
     Place Name: {place_name}
     Type: {place_type}
@@ -302,9 +322,9 @@ async def enrich_destination_api(request: Request, property_slug: str):
     
     Return ONLY valid JSON with this structure:
     {{
-      "konten_halaman_website": "<p>...</p>",
+      "konten_halaman_website": "<p>...</p><p>...</p>",
       "faqs": [{{"question":"...", "answer":"..."}}],
-      "jalur_wisata": "..."
+      "jalur_wisata": "<strong>Arrival:</strong> ...<br><br><strong>Main Experience:</strong> ..."
     }}
     """
     
@@ -346,9 +366,9 @@ async def enrich_destination_api(request: Request, property_slug: str):
             data = json.loads(text)
             
         update_data = {
-            "konten_halaman_website": data.get("konten_halaman_website"),
+            "konten_halaman_website": _normalize_ai_html(data.get("konten_halaman_website")),
             "faqs": data.get("faqs"),
-            "jalur_wisata": data.get("jalur_wisata"),
+            "jalur_wisata": _normalize_ai_html(data.get("jalur_wisata")),
             "content_language": "en",
             "updated_at": datetime.now(timezone.utc)
         }
