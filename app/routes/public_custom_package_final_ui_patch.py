@@ -10,7 +10,7 @@ from app.routes import admin_packages
 from app.routes.public_custom_package_auto_add_patch import custom_package_builder_static_shell_with_auto_add
 
 router = admin_packages.router
-_DIRECT_PLACES_SCRIPT = '<script src="/static/js/custom_package_google_places_direct.js?v=20260620-dropoff-inline" defer></script>'
+_DIRECT_PLACES_SCRIPT = '<script src="/static/js/custom_package_google_places_direct.js?v=20260620-places-autocomplete" defer></script>'
 _GOOGLE_PLACES_SCRIPT = (
     '<script src="https://maps.googleapis.com/maps/api/js?key='
     + (settings.GOOGLE_MAPS_API_KEY or '')
@@ -37,11 +37,11 @@ def _normalize_custom_package_location_state(html: str) -> str:
     )
     html = html.replace(
         '<input id="pickup-name" class="field" value="Seminyak Area" placeholder="Hotel name or area"><input id="pickup-lng" type="hidden" value="115.1686"><input id="pickup-lat" type="hidden" value="-8.6913">',
-        '<input id="pickup-name" class="field" value="Away Bali Legian Camakila" placeholder="Hotel name or area"><input id="pickup-lng" type="hidden" value="115.1677"><input id="pickup-lat" type="hidden" value="-8.7012">',
+        '<input id="pickup-name" class="field" value="Away Bali Legian Camakila" placeholder="Hotel name or area"><input id="pickup-lng" type="hidden" value="115.1677"><input id="pickup-lat" type="hidden" value="-8.7012"><input id="pickup-place-id" type="hidden" value="ChIJYXU3hd1G0i0RVsl1kZnCGqgJl">',
     )
     html = html.replace(
         '<label><span class="label">Drop-off Location</span><input id="dropoff-name" class="field" value="Same as pickup" disabled></label>',
-        '<div class="bd-dropoff-field"><div class="bd-dropoff-label-row"><span class="label">Drop-off Location</span><label class="same-as-pickup-option" for="same-as-pickup"><input id="same-as-pickup" type="checkbox" checked><span>Same as pickup</span></label></div><input id="dropoff-name" class="field" value="Same as pickup" disabled><input id="dropoff-lng" type="hidden" value="115.1677"><input id="dropoff-lat" type="hidden" value="-8.7012"></div>',
+        '<div class="bd-dropoff-field"><div class="bd-dropoff-label-row"><span class="label">Drop-off Location</span><label class="same-as-pickup-option" for="same-as-pickup"><input id="same-as-pickup" type="checkbox" checked><span>Same as pickup</span></label></div><input id="dropoff-name" class="field" value="Same as pickup" disabled><input id="dropoff-lng" type="hidden" value="115.1677"><input id="dropoff-lat" type="hidden" value="-8.7012"><input id="dropoff-place-id" type="hidden" value="ChIJYXU3hd1G0i0RVsl1kZnCGqgJl"></div>',
     )
     return html
 
