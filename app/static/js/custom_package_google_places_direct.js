@@ -23,6 +23,33 @@
     var missing = selected.filter(function(destination){ return orderedSlugs.indexOf(destination.slug) === -1; });
     return ordered.concat(missing);
   }
+  function markerElement(label, kind){
+    var el = document.createElement('div');
+    el.textContent = label;
+    el.style.width = kind === 'endpoint' ? '30px' : '28px';
+    el.style.height = kind === 'endpoint' ? '30px' : '28px';
+    el.style.borderRadius = '999px';
+    el.style.display = 'grid';
+    el.style.placeItems = 'center';
+    el.style.background = kind === 'dropoff' ? '#f59e0b' : (kind === 'endpoint' ? '#006e2e' : '#00b14f');
+    el.style.color = '#fff';
+    el.style.fontWeight = '800';
+    el.style.fontSize = '12px';
+    el.style.border = '2px solid #fff';
+    el.style.boxShadow = '0 8px 20px rgba(0,0,0,.25)';
+    el.style.zIndex = kind === 'dropoff' ? '7' : '6';
+    return el;
+  }
+  function markerOffsetFor(item, seen){
+    var point = item && item.point;
+    if(!validCoords(point)) return [0, 0];
+    var key = Number(point[0]).toFixed(3) + ',' + Number(point[1]).toFixed(3);
+    var count = seen.get(key) || 0;
+    seen.set(key, count + 1);
+    if(count === 0) return [0, 0];
+    var offsets = [[18, 0], [-18, 0], [0, 18], [0, -18], [14, 14], [-14, -14], [14, -14], [-14, 14]];
+    return offsets[(count - 1) % offsets.length];
+  }
   function ensureHiddenAfter(anchor, id){
     if(byId(id)) return byId(id);
     if(!anchor) return null;
@@ -240,17 +267,24 @@
       return originalFetch(input, init);
     };
   }
-  function routePoints(s){
+  function routeItems(s){
     var pickup = normalizedCoords(s && s.pickup && s.pickup.coordinates, FALLBACK_COORDS);
-    var points = [[Number(pickup[0]), Number(pickup[1])]];
-    orderedSelected(s).forEach(function(d){
-      if(validCoords(d.coordinates)) points.push([Number(d.coordinates[0]), Number(d.coordinates[1])]);
+    var items = [{ label: 'S', kind: 'endpoint', point: [Number(pickup[0]), Number(pickup[1])], name: (s && s.pickup && s.pickup.name) || PICKUP_NAME }];
+    orderedSelected(s).forEach(function(d, index){
+      if(validCoords(d.coordinates)) items.push({ label: String(index + 1), kind: 'destination', point: [Number(d.coordinates[0]), Number(d.coordinates[1])], name: d.name || ('Stop ' + (index + 1)) });
     });
     var endpoint = null;
-    if(s && s.same_as_pickup === false && s.dropoff && validCoords(s.dropoff.coordinates)) endpoint = s.dropoff.coordinates;
-    else endpoint = pickup;
-    if(validCoords(endpoint)) points.push([Number(endpoint[0]), Number(endpoint[1])]);
-    return points;
+    var endpointName = 'Drop-off';
+    var customDropoff = s && s.same_as_pickup === false;
+    if(customDropoff && s.dropoff && validCoords(s.dropoff.coordinates)){
+      endpoint = s.dropoff.coordinates;
+      endpointName = s.dropoff.name || 'Drop-off';
+    }else{
+      endpoint = pickup;
+      endpointName = 'Drop-off: Same as pickup';
+    }
+    if(validCoords(endpoint)) items.push({ label: 'E', kind: customDropoff ? 'dropoff' : 'endpoint', point: [Number(endpoint[0]), Number(endpoint[1])], name: endpointName });
+    return items;
   }
   function patchDrawMap(){
     if(window.__bdCleanLocationMapPatched) return;
@@ -268,7 +302,8 @@
         return;
       }
       if(!window.mapboxgl) return;
-      var points = routePoints(s);
+      var items = routeItems(s);
+      var points = items.map(function(item){ return item.point; }).filter(validCoords);
       if(!bdMap){
         el.classList.remove('empty');
         el.textContent = '';
@@ -278,10 +313,15 @@
       }
       bdMarkers.forEach(function(marker){ marker.remove(); });
       bdMarkers = [];
-      points.forEach(function(point, index){
-        if(!validCoords(point)) return;
-        var markerColor = index === 0 ? '#006e2e' : (index === points.length - 1 && !sameCoords(point, points[0]) ? '#f59e0b' : '#00b14f');
-        bdMarkers.push(new mapboxgl.Marker({color:markerColor}).setLngLat(point).addTo(bdMap));
+      var seen = new Map();
+      items.forEach(function(item){
+        if(!validCoords(item.point)) return;
+        var offset = markerOffsetFor(item, seen);
+        var marker = new mapboxgl.Marker({ element: markerElement(item.label, item.kind), offset: offset })
+          .setLngLat(item.point)
+          .setPopup(new mapboxgl.Popup({ offset: 24 }).setText(item.name || item.label))
+          .addTo(bdMap);
+        bdMarkers.push(marker);
       });
       function update(){
         if(bdMap.getLayer('route-line')) bdMap.removeLayer('route-line');
@@ -294,7 +334,7 @@
           var bounds = new mapboxgl.LngLatBounds();
           points.forEach(function(point){ if(validCoords(point)) bounds.extend(point); });
           if(points.length === 1 || points.every(function(point){ return sameCoords(point, points[0]); })) bdMap.setCenter(points[0]);
-          else bdMap.fitBounds(bounds, {padding:60, maxZoom:12});
+          else bdMap.fitBounds(bounds, {padding:70, maxZoom:12});
         }
       }
       if(bdMap.loaded()) update();
