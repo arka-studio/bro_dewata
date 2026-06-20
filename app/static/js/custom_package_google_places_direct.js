@@ -10,15 +10,18 @@
   function getWhatsappNumber(){ try { return typeof WHATSAPP_NUMBER !== 'undefined' ? WHATSAPP_NUMBER : ''; } catch(e) { return ''; } }
   function html(value){ return String(value || '').replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
   function money(value){ var number = Number(value || 0); return number > 0 ? 'IDR ' + Math.round(number).toLocaleString('en-US') : 'On request'; }
-  function toNumber(value, fallback){
-    var number = Number(value);
-    return Number.isFinite(number) ? number : fallback;
-  }
-  function validCoords(coords){
-    return Array.isArray(coords) && coords.length >= 2 && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]));
-  }
-  function sameCoords(a, b){
-    return validCoords(a) && validCoords(b) && Math.abs(Number(a[0]) - Number(b[0])) < 0.000001 && Math.abs(Number(a[1]) - Number(b[1])) < 0.000001;
+  function toNumber(value, fallback){ var number = Number(value); return Number.isFinite(number) ? number : fallback; }
+  function validCoords(coords){ return Array.isArray(coords) && coords.length >= 2 && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1])); }
+  function sameCoords(a, b){ return validCoords(a) && validCoords(b) && Math.abs(Number(a[0]) - Number(b[0])) < 0.000001 && Math.abs(Number(a[1]) - Number(b[1])) < 0.000001; }
+  function normalizedCoords(coords, fallback){ return validCoords(coords) ? [Number(coords[0]), Number(coords[1])] : (fallback || FALLBACK_COORDS); }
+  function orderedSelected(s){
+    var selected = Array.isArray(s && s.selected) ? s.selected.slice() : [];
+    var orderedSlugs = s && s.preview && Array.isArray(s.preview.ordered_slugs) ? s.preview.ordered_slugs : [];
+    if(!orderedSlugs.length) return selected;
+    var bySlug = new Map(selected.map(function(destination){ return [destination.slug, destination]; }));
+    var ordered = orderedSlugs.map(function(slug){ return bySlug.get(slug); }).filter(Boolean);
+    var missing = selected.filter(function(destination){ return orderedSlugs.indexOf(destination.slug) === -1; });
+    return ordered.concat(missing);
   }
   function ensureHiddenAfter(anchor, id){
     if(byId(id)) return byId(id);
@@ -61,7 +64,7 @@
     if(input) input.value = safeName;
     setHidden('pickup', safeLng, safeLat, placeId);
     var s = getState();
-    if(s) s.pickup = { name: safeName, coordinates: [safeLng, safeLat], place_id: placeId || byId('pickup-place-id')?.value || '' };
+    if(s) s.pickup = { name: safeName, coordinates: [safeLng, safeLat], place_id: placeId || (byId('pickup-place-id') && byId('pickup-place-id').value) || '' };
     if(isSameAsPickup()) setDropoffSameAsPickup();
   }
   function setDropoff(name, lng, lat, placeId){
@@ -75,23 +78,23 @@
     var s = getState();
     if(s){
       s.same_as_pickup = false;
-      s.dropoff = { name: safeName, coordinates: [safeLng, safeLat], place_id: placeId || byId('dropoff-place-id')?.value || '' };
+      s.dropoff = { name: safeName, coordinates: [safeLng, safeLat], place_id: placeId || (byId('dropoff-place-id') && byId('dropoff-place-id').value) || '' };
     }
   }
   function setDropoffSameAsPickup(){
     var s = getState();
     var pickup = s && s.pickup ? s.pickup : { name: PICKUP_NAME, coordinates: FALLBACK_COORDS, place_id: PICKUP_PLACE_ID };
-    var pickupCoords = validCoords(pickup.coordinates) ? pickup.coordinates : FALLBACK_COORDS;
+    var pickupCoords = normalizedCoords(pickup.coordinates, FALLBACK_COORDS);
     var input = byId('dropoff-name');
     if(input){
       input.value = 'Same as pickup';
       input.disabled = true;
       input.setAttribute('aria-disabled', 'true');
     }
-    setHidden('dropoff', pickupCoords[0], pickupCoords[1], pickup.place_id || byId('pickup-place-id')?.value || '');
+    setHidden('dropoff', pickupCoords[0], pickupCoords[1], pickup.place_id || (byId('pickup-place-id') && byId('pickup-place-id').value) || '');
     if(s){
       s.same_as_pickup = true;
-      s.dropoff = { name: 'Same as pickup', coordinates: [Number(pickupCoords[0]), Number(pickupCoords[1])], place_id: pickup.place_id || byId('pickup-place-id')?.value || '' };
+      s.dropoff = { name: 'Same as pickup', coordinates: [Number(pickupCoords[0]), Number(pickupCoords[1])], place_id: pickup.place_id || (byId('pickup-place-id') && byId('pickup-place-id').value) || '' };
     }
   }
   function makeEditableDropoff(){
@@ -114,7 +117,7 @@
     if(byId('custom-package-google-places-style')) return;
     var style = document.createElement('style');
     style.id = 'custom-package-google-places-style';
-    style.textContent = '.bd-dropoff-field{min-width:0}.bd-dropoff-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-width:0;white-space:nowrap}.bd-dropoff-label-row .label{display:inline-flex;align-items:center;margin-bottom:0;min-width:0}.same-as-pickup-option{display:inline-flex;align-items:center;gap:6px;margin:0;color:#3d4a3d;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;flex:0 0 auto}.same-as-pickup-option input{width:15px;height:15px;margin:0;accent-color:#006e2e;flex:0 0 auto}.pac-container{z-index:999999!important}@media(max-width:640px){.bd-dropoff-label-row{gap:6px}.same-as-pickup-option{font-size:11px}.bd-dropoff-label-row .label{font-size:10px;letter-spacing:.07em}}@media(max-width:380px){.same-as-pickup-option{font-size:10px;gap:4px}.same-as-pickup-option input{width:13px;height:13px}.bd-dropoff-label-row .label{font-size:9px;letter-spacing:.05em}}';
+    style.textContent = '.pac-container{z-index:999999!important}';
     document.head.appendChild(style);
   }
   function ensureLocationHiddenInputs(){
@@ -132,27 +135,13 @@
   function ensureDropoffCheckbox(){
     var dropInput = byId('dropoff-name');
     if(!dropInput) return;
-
-    var parent = null;
-    if(dropInput.closest){
-      parent = dropInput.closest('.bd-dropoff-field') || dropInput.closest('label');
-    }
+    var parent = dropInput.closest ? (dropInput.closest('.bd-dropoff-field') || dropInput.closest('label')) : dropInput.parentElement;
     if(!parent) parent = dropInput.parentElement;
     if(!parent) return;
-
     var row = parent.querySelector('.bd-dropoff-label-row');
     var checkbox = byId('same-as-pickup');
-
     if(!row){
-      var oldLabel = null;
-      for(var i = 0; i < parent.children.length; i += 1){
-        if(parent.children[i].classList && parent.children[i].classList.contains('label')){
-          oldLabel = parent.children[i];
-          break;
-        }
-      }
-      if(!oldLabel) oldLabel = parent.querySelector('.label');
-
+      var oldLabel = parent.querySelector('.label');
       row = document.createElement('div');
       row.className = 'bd-dropoff-label-row';
       var title = document.createElement('span');
@@ -162,7 +151,6 @@
       row.appendChild(title);
       parent.insertBefore(row, dropInput);
     }
-
     if(!checkbox){
       var option = document.createElement('label');
       option.className = 'same-as-pickup-option';
@@ -174,7 +162,6 @@
       var existingOption = checkbox.closest ? checkbox.closest('.same-as-pickup-option') : null;
       if(existingOption && existingOption.parentElement !== row) row.appendChild(existingOption);
     }
-
     if(!checkbox) return;
     checkbox.checked = checkbox.checked !== false;
     if(!checkbox.dataset.bdBound){
@@ -199,15 +186,15 @@
       start.className = 'route-item';
       start.innerHTML = '<div class="node">S</div><div class="route-content"><div class="route-title">Pickup: ' + html((s.pickup && s.pickup.name) || PICKUP_NAME) + '</div><div class="route-sub">Start ' + html(s.start_time || '09:00') + '</div></div>';
       list.appendChild(start);
-      (s.selected || []).forEach(function(d, i){
+      orderedSelected(s).forEach(function(d, i){
         var ticket = d.ticket_required ? ' • Ticket ' + money(d.adult_ticket_price) + '/adult' : '';
         var item = document.createElement('div');
         item.className = 'route-item';
-        item.innerHTML = '<div class="node">' + (i + 1) + '</div><div class="route-content"><div class="route-title">' + html(d.name) + '</div><div class="route-sub">' + html(d.region) + ' • Est. ' + (Math.round(Number(d.estimated_stop_minutes || 90) / 60 * 10) / 10) + 'h visit' + ticket + '</div></div><button class="remove-btn" data-slug="' + html(d.slug) + '"><span class="material-symbols-outlined">close</span></button>';
+        item.innerHTML = '<div class="node">' + (i + 1) + '</div><div class="route-content"><div class="route-title">' + html(d.name) + '</div><div class="route-sub">' + html(d.region) + ' • Est. ' + (Math.round(Number(d.estimated_stop_minutes || 90) / 60 * 10) / 10) + 'h visit' + ticket + '</div></div><button class="remove-btn" data-slug="' + html(d.slug) + '" type="button"><span class="material-symbols-outlined">close</span></button>';
         list.appendChild(item);
       });
       var customDropoff = s.same_as_pickup === false;
-      var endName = customDropoff ? ((s.dropoff && s.dropoff.name) || byId('dropoff-name')?.value || 'Drop-off location') : 'Same as pickup';
+      var endName = customDropoff ? ((s.dropoff && s.dropoff.name) || (byId('dropoff-name') && byId('dropoff-name').value) || 'Drop-off location') : 'Same as pickup';
       var endSub = customDropoff ? 'Private route ends at selected drop-off' : 'Private route ends at pickup area';
       var end = document.createElement('div');
       end.className = 'route-item';
@@ -226,9 +213,9 @@
       var s = getState();
       var link = byId('wa-link');
       if(!s || !link) return;
-      var total = byId('summary-total')?.textContent || 'On request';
-      var dropoffName = s.same_as_pickup === false ? ((s.dropoff && s.dropoff.name) || byId('dropoff-name')?.value || 'Drop-off location') : 'Same as pickup';
-      var msg = 'Hi Bro Dewata! I want to request a custom Bali package. Date: ' + (s.date || '') + ' ' + (s.start_time || '') + '. Pickup: ' + ((s.pickup && s.pickup.name) || PICKUP_NAME) + '. Drop-off: ' + dropoffName + '. Destinations: ' + ((s.selected || []).map(function(d){ return d.name; }).join(', ')) + '. Estimate: ' + total + '.';
+      var total = (byId('summary-total') && byId('summary-total').textContent) || 'On request';
+      var dropoffName = s.same_as_pickup === false ? ((s.dropoff && s.dropoff.name) || (byId('dropoff-name') && byId('dropoff-name').value) || 'Drop-off location') : 'Same as pickup';
+      var msg = 'Hi Bro Dewata! I want to request a custom Bali package. Date: ' + (s.date || '') + ' ' + (s.start_time || '') + '. Pickup: ' + ((s.pickup && s.pickup.name) || PICKUP_NAME) + '. Drop-off: ' + dropoffName + '. Destinations: ' + orderedSelected(s).map(function(d){ return d.name; }).join(', ') + '. Estimate: ' + total + '.';
       var number = getWhatsappNumber();
       if(number) link.href = 'https://wa.me/' + number + '?text=' + encodeURIComponent(msg);
     };
@@ -244,7 +231,7 @@
           var s = getState();
           var body = JSON.parse(init.body);
           var same = !s || s.same_as_pickup !== false;
-          body.pickup_location = (s && s.pickup) || { name: PICKUP_NAME, coordinates: FALLBACK_COORDS, place_id: byId('pickup-place-id')?.value || '' };
+          body.pickup_location = (s && s.pickup) || { name: PICKUP_NAME, coordinates: FALLBACK_COORDS, place_id: (byId('pickup-place-id') && byId('pickup-place-id').value) || '' };
           body.same_as_pickup = same;
           body.dropoff_location = same ? null : ((s && s.dropoff) || null);
           init = Object.assign({}, init, { body: JSON.stringify(body) });
@@ -254,9 +241,9 @@
     };
   }
   function routePoints(s){
-    var pickup = s && s.pickup && validCoords(s.pickup.coordinates) ? s.pickup.coordinates : FALLBACK_COORDS;
+    var pickup = normalizedCoords(s && s.pickup && s.pickup.coordinates, FALLBACK_COORDS);
     var points = [[Number(pickup[0]), Number(pickup[1])]];
-    (s && s.selected || []).forEach(function(d){
+    orderedSelected(s).forEach(function(d){
       if(validCoords(d.coordinates)) points.push([Number(d.coordinates[0]), Number(d.coordinates[1])]);
     });
     var endpoint = null;
@@ -297,16 +284,11 @@
         bdMarkers.push(new mapboxgl.Marker({color:markerColor}).setLngLat(point).addTo(bdMap));
       });
       function update(){
-        if(geometry){
-          if(!bdMap.getSource('route')){
-            bdMap.addSource('route', {type:'geojson', data:{type:'Feature', geometry:geometry}});
-            bdMap.addLayer({id:'route-line', type:'line', source:'route', paint:{'line-color':'#00b14f','line-width':5,'line-opacity':.9}});
-          }else{
-            bdMap.getSource('route').setData({type:'Feature', geometry:geometry});
-          }
-        }else if(bdMap.getLayer('route-line') && bdMap.getSource('route')){
-          bdMap.removeLayer('route-line');
-          bdMap.removeSource('route');
+        if(bdMap.getLayer('route-line')) bdMap.removeLayer('route-line');
+        if(bdMap.getSource('route')) bdMap.removeSource('route');
+        if(geometry && geometry.coordinates && geometry.coordinates.length){
+          bdMap.addSource('route', {type:'geojson', data:{type:'Feature', geometry:geometry}});
+          bdMap.addLayer({id:'route-line', type:'line', source:'route', paint:{'line-color':'#00b14f','line-width':5,'line-opacity':.9}});
         }
         if(points.length){
           var bounds = new mapboxgl.LngLatBounds();
