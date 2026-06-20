@@ -284,16 +284,21 @@ async def enrich_destination_api(request: Request, property_slug: str):
     
     prompt = f"""
     You are a professional tourism assistant for Bro Dewata in Bali.
-    Please complete the data for the following tourist destination:
+    Please complete the data for the following tourist destination.
+
+    Language requirements:
+    - Write all generated content in English only.
+    - Do not use Indonesian except for proper nouns, place names, addresses, and local terms such as jalur wisata if they are part of a field name.
+
     Place Name: {place_name}
     Type: {place_type}
     Location: {location}
     Short Description: {short_desc}
     
     Your Tasks:
-    1. Create a website content section in Indonesian language describing this place (2-3 paragraphs, professional and appealing).
-    2. Create 3-5 frequently asked questions and answers about this place.
-    3. Create a suggested itinerary/route (jalur wisata) for visiting this place.
+    1. Create a website content section in English describing this place (2-3 paragraphs, professional and appealing).
+    2. Create 3-5 frequently asked questions and answers in English about this place.
+    3. Create a suggested travel route or itinerary in English for visiting this place.
     
     Return ONLY valid JSON with this structure:
     {{
@@ -344,6 +349,7 @@ async def enrich_destination_api(request: Request, property_slug: str):
             "konten_halaman_website": data.get("konten_halaman_website"),
             "faqs": data.get("faqs"),
             "jalur_wisata": data.get("jalur_wisata"),
+            "content_language": "en",
             "updated_at": datetime.now(timezone.utc)
         }
         
