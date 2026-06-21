@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Login - Bro Dewata</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-dim": "#dad9dd",
+                        "on-tertiary": "#ffffff",
+                        "on-surface-variant": "#43474e",
+                        "tertiary-container": "#003211",
+                        "on-secondary-fixed-variant": "#5e4200",
+                        "on-tertiary-container": "#00a84a",
+                        "outline": "#73777f",
+                        "tertiary": "#001b06",
+                        "background": "#faf9fc",
+                        "primary": "#00162f",
+                        "secondary-container": "#feb700",
+                        "surface-container-high": "#e9e8eb",
+                        "secondary": "#7c5800",
+                        "secondary-fixed": "#ffdea8",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-container": "#6b4b00",
+                        "on-background": "#1a1c1e",
+                        "on-tertiary-fixed-variant": "#005321",
+                        "on-error-container": "#93000a",
+                        "on-primary-fixed": "#001c39",
+                        "surface-container-highest": "#e3e2e6",
+                        "surface-tint": "#436087",
+                        "inverse-surface": "#2f3033",
+                        "on-error": "#ffffff",
+                        "on-secondary-fixed": "#271900",
+                        "surface": "#faf9fc",
+                        "on-primary-container": "#7693bd",
+                        "tertiary-fixed": "#71fe91",
+                        "surface-variant": "#e3e2e6",
+                        "on-tertiary-fixed": "#002109",
+                        "on-secondary": "#ffffff",
+                        "surface-container-low": "#f4f3f7",
+                        "inverse-primary": "#abc8f5",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-bright": "#faf9fc",
+                        "surface-container-lowest": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#eeedf1",
+                        "on-primary-fixed-variant": "#2a486d",
+                        "on-primary": "#ffffff",
+                        "primary-fixed-dim": "#abc8f5",
+                        "tertiary-fixed-dim": "#52e078",
+                        "error": "#ba1a1a",
+                        "primary-fixed": "#d3e3ff",
+                        "secondary-fixed-dim": "#ffba20",
+                        "primary-container": "#062b4f",
+                        "outline-variant": "#c3c6cf"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "unit": "8px",
+                        "stack-lg": "32px",
+                        "container-padding-desktop": "40px",
+                        "stack-sm": "8px",
+                        "gutter": "24px",
+                        "container-padding-mobile": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+                    },
+                    "boxShadow": {
+                        "level-1": "0px 10px 30px rgba(6, 43, 79, 0.06)",
+                        "level-2": "0px 14px 40px rgba(6, 43, 79, 0.08), 0px 4px 12px rgba(254, 183, 0, 0.1)"
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .form-input-focus:focus {
+            border-color: #feb700;
+            box-shadow: 0 0 0 1px #feb700;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col md:flex-row antialiased">
+<!-- Top App Bar (Mobile Only for Auth per general pattern, but we have a split view on desktop. Keeping minimal logo for mobile) -->
+<header class="md:hidden fixed top-0 left-0 w-full z-50 flex justify-between items-center px-container-padding-mobile py-stack-md bg-transparent flat no shadows">
+<div class="font-headline-md text-headline-md font-bold text-primary tracking-tight">Bro Dewata</div>
+</header>
+<!-- Left Side: Hero Visual (Hidden on Mobile) -->
+<div class="hidden md:flex md:w-1/2 relative bg-surface-dim overflow-hidden flex-col justify-end p-container-padding-desktop pb-24">
+<div class="absolute inset-0 z-0">
+<div class="w-full h-full bg-cover bg-center" data-alt="A breathtaking, cinematic view of a serene Bali beach at sunrise. The sky is painted in warm, golden, and soft pink hues, reflecting beautifully on the gentle ocean waves. Palm trees silhouette gently in the foreground. The scene evokes a deep sense of calm, luxury, and the promise of a premium tropical journey. High resolution photography." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDaiyzFv-EFKTuSZdByEN5b3s6Wuw950eqq85YSeqsIsckjb5q7kT1psQ7u2pFoKwzmUJqenT_GJTS79KQeqN5oxgGmlLXRUjHcjnLQKv_n5nXM22LZEZzMCI1IsSfyEfAkBoX08hCYO91Z7fbzXYGOHIDLPxZP3_aBR_vM0XwVyiQdUTmAInfFkHGaR8DhASerQ9Yvnv8yaO4FGT8eg5kApBNtjzCU_QkWdraWKO2rMBGk_AfpmKgmef0iVV0V0LzNtYwBoXINezqk')"></div>
+<!-- Overlay to ensure text readability -->
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+</div>
+<div class="relative z-10 max-w-lg">
+<h1 class="font-display-lg text-display-lg text-white mb-stack-md">Start your Bali journey with Bro Dewata.</h1>
+<p class="font-body-lg text-body-lg text-white/90">Experience the island's finest hospitality with effortless access to premium services and stays.</p>
+</div>
+</div>
+<!-- Right Side: Auth Container -->
+<div class="w-full md:w-1/2 flex items-center justify-center p-container-padding-mobile md:p-container-padding-desktop min-h-screen relative overflow-hidden">
+<!-- Mobile Background Image (Visible only on mobile behind the glass card) -->
+<div class="md:hidden absolute inset-0 z-0">
+<div class="w-full h-full bg-cover bg-center opacity-40" data-alt="A soft, blurred background image of a luxurious Bali resort pool area at dawn. Gentle sunlight filters through tropical foliage, casting warm, golden light across modern, minimalist architecture. The mood is tranquil and inviting, setting a premium tone for an authentication screen." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAbN2Q7a592QeHdKKr_WqBjg_d-wOuf4M7I9uw3nzCJr5F5Alh-qRJVxh8u8B_DVVW5viUALZvyNbQZ9K5Ze2uBcXGp9mM5NSFXwbLS08DDiLWHFPGjNDkIMCC99gk8sUFZqRHsm557_Mre9EMBmlZq4pSuCAH6O16mbZG5YSK-4b6eU8SAlg2YQYGvNLbmmJNDiu3Ve_ZM843I75YezH3OJ-XXCMN5zRmWJ2wMCwY9mw6sjaGbkGLqYehXTApUvNt4tDsdN7Fagtan')"></div>
+</div>
+<!-- Auth Card -->
+<div class="w-full max-w-[480px] bg-surface rounded-2xl shadow-level-1 p-stack-lg md:p-10 relative z-10 glass-panel md:bg-white md:backdrop-filter-none border border-outline-variant/30 md:border-transparent">
+<!-- Desktop Logo -->
+<div class="hidden md:block font-headline-md text-headline-md font-bold text-primary tracking-tight mb-stack-lg text-center">
+                Bro Dewata
+            </div>
+<!-- Header -->
+<div class="text-center mb-stack-lg">
+<h2 class="font-headline-lg text-headline-lg md:font-headline-lg md:text-headline-lg text-primary mb-unit">Welcome back</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Login to continue your Bali journey</p>
+</div>
+<!-- Firebase Error Alert Example (Hidden by default, shown for example) -->
+<div class="bg-error-container border border-error/20 rounded-lg p-unit flex items-center gap-unit mb-stack-md text-on-error-container font-label-md text-label-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="error">error</span>
+<span>Invalid email or password. Please try again.</span>
+</div>
+<!-- Form -->
+<form action="#" class="flex flex-col gap-stack-md" method="POST">
+<!-- Email Input -->
+<div>
+<label class="sr-only" for="email">Email</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline" data-icon="mail">mail</span>
+<input class="w-full h-[56px] pl-12 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md form-input-focus transition-colors placeholder:text-outline/70" id="email" name="email" placeholder="Email address" required="" type="email"/>
+</div>
+</div>
+<!-- Password Input -->
+<div>
+<label class="sr-only" for="password">Password</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline" data-icon="lock">lock</span>
+<input class="w-full h-[56px] pl-12 pr-12 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md form-input-focus transition-colors placeholder:text-outline/70" id="password" name="password" placeholder="Password" required="" type="password"/>
+<button aria-label="Toggle password visibility" class="absolute right-4 top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors focus:outline-none" type="button">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</div>
+</div>
+<!-- Remember & Forgot -->
+<div class="flex items-center justify-between mt-unit mb-unit">
+<label class="flex items-center gap-2 cursor-pointer group">
+<div class="relative flex items-center">
+<input class="peer h-5 w-5 cursor-pointer appearance-none rounded-md border border-outline-variant checked:border-primary checked:bg-primary transition-all" type="checkbox"/>
+<span class="material-symbols-outlined absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 peer-checked:opacity-100 pointer-events-none text-[16px]" data-icon="check" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant group-hover:text-on-surface transition-colors">Remember me</span>
+</label>
+<a class="font-label-md text-label-md text-secondary hover:text-secondary-container transition-colors font-semibold" href="#">Forgot password?</a>
+</div>
+<!-- Primary Button -->
+<button class="w-full h-[56px] text-white rounded-xl font-label-md text-label-md font-semibold hover:shadow-level-2 border-b-2 border-transparent hover:border-secondary-container transition-all flex items-center justify-center mt-unit hover:bg-[#008f40]" style="background-color: #00B14F;" type="submit">
+                    Login
+                </button>
+</form>
+<!-- Divider -->
+<div class="relative flex items-center py-stack-md my-unit">
+<div class="flex-grow border-t border-outline-variant/50"></div>
+<span class="flex-shrink-0 mx-4 font-label-sm text-label-sm text-outline uppercase tracking-wider">or continue with</span>
+<div class="flex-grow border-t border-outline-variant/50"></div>
+</div>
+<!-- Social Auth -->
+<div class="flex flex-col gap-unit">
+<button class="w-full h-[56px] bg-white border border-outline-variant rounded-xl flex items-center justify-center gap-3 hover:bg-surface-container-low transition-colors text-on-surface font-label-md text-label-md font-medium" type="button">
+<!-- Minimal placeholder for Google icon -->
+<svg class="w-5 h-5" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"></path>
+<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path>
+</svg>
+                    Continue with Google
+                </button>
+<button class="w-full h-[56px] bg-[#000000] text-white rounded-xl flex items-center justify-center gap-3 hover:bg-[#1a1a1a] transition-colors font-label-md text-label-md font-medium" type="button">
+<!-- Minimal placeholder for Apple icon -->
+<svg class="w-5 h-5" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M16.365 7.188c1.074-1.298 1.796-3.181 1.6-5.068-1.619.065-3.58 1.075-4.697 2.37-1.002 1.163-1.83 3.091-1.597 4.935 1.815.14 3.618-.94 4.694-2.237zM17.587 18.232c-.524 1.517-3.212 5.768-5.32 5.768-1.503 0-1.898-.946-4.041-.946-2.146 0-2.646.885-4.045.946-2.203.094-5.215-4.664-5.215-9.351 0-4.992 3.238-7.625 6.425-7.625 2.023 0 3.456 1.34 4.14 1.34.685 0 2.453-1.464 4.708-1.25 1.596.082 3.529.742 4.717 2.483-3.957 2.372-3.344 7.683.631 9.635z"></path>
+</svg>
+                    Continue with Apple
+                </button>
+</div>
+<!-- Footer Link -->
+<div class="mt-stack-lg text-center">
+<span class="font-body-md text-body-md text-on-surface-variant">Don't have an account? </span>
+<a class="font-label-md text-label-md font-bold text-primary hover:text-secondary transition-colors underline underline-offset-4" href="#">Sign up</a>
+</div>
+</div>
+</div>
+<script>
+        // Micro-interaction for password toggle
+        const toggleBtn = document.querySelector('[aria-label="Toggle password visibility"]');
+        const passwordInput = document.getElementById('password');
+        const iconSpan = toggleBtn.querySelector('span');
+
+        toggleBtn.addEventListener('click', () => {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            iconSpan.textContent = type === 'password' ? 'visibility' : 'visibility_off';
+        });
+    </script>
+</body></html>
