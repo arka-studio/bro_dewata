@@ -9,12 +9,13 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.config import settings
 from app.core.database import get_collection
+from app.core.user_session import require_customer_user, require_customer_user_api
 from app.routes import admin_products
 
 router = admin_products.router
@@ -45,7 +46,10 @@ def _normalize_service_type(value: str | None) -> str:
 
 
 @router.get("/transportation/airport-transfer/booking", response_class=HTMLResponse, tags=["Transportation Booking"])
-async def airport_transfer_booking_page(request: Request):
+async def airport_transfer_booking_page(
+    request: Request,
+    current_user: dict = Depends(require_customer_user),
+):
     return templates.TemplateResponse(
         "public/airport_transfer_booking.html",
         {
@@ -53,23 +57,33 @@ async def airport_transfer_booking_page(request: Request):
             "title": "Transportation Booking Details - Bro Dewata",
             "description": "Complete your Bro Dewata transport booking details before WhatsApp confirmation.",
             "whatsapp_number": _whatsapp_number(),
+            "current_user": current_user,
         },
     )
 
 
 @router.get("/transportation/booking", response_class=HTMLResponse, tags=["Transportation Booking"])
-async def transportation_booking_page(request: Request):
-    return await airport_transfer_booking_page(request)
+async def transportation_booking_page(
+    request: Request,
+    current_user: dict = Depends(require_customer_user),
+):
+    return await airport_transfer_booking_page(request, current_user)
 
 
 @router.post("/api/airport-transfer/bookings", tags=["Transportation Booking"])
-async def create_airport_transfer_booking(request: Request):
+async def create_airport_transfer_booking(
+    request: Request,
+    current_user: dict = Depends(require_customer_user_api),
+):
     try:
         payload = await request.json()
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Invalid booking payload") from exc
 
     customer = payload.get("customer") or {}
+    if current_user.get("email") and not customer.get("email"):
+        customer["email"] = current_user["email"]
+
     request_details = payload.get("request_details") or {}
     selected_vehicle = payload.get("selected_vehicle") or {}
     service_type = _normalize_service_type(payload.get("service_type") or request_details.get("service_type"))
@@ -91,6 +105,9 @@ async def create_airport_transfer_booking(request: Request):
         "service_type": service_type,
         "status": "pending_payment",
         "payment_status": "unpaid",
+        "customer_uid": current_user.get("sub"),
+        "customer_email": current_user.get("email"),
+        "customer_name": current_user.get("name"),
         "customer": customer,
         "flight": payload.get("flight") or {},
         "operational_details": payload.get("operational_details") or {},
