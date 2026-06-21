@@ -28,6 +28,12 @@ function injectCompactMobileAuthStyles() {
   const style = document.createElement("style");
   style.id = "auth-mobile-compact-style";
   style.textContent = `
+    body.auth-page #auth-submit,
+    body.auth-page .auth-primary-button,
+    body.auth-page .auth-social-button {
+      border-radius: 16px !important;
+    }
+
     @media (max-width: 900px) {
       html,
       body.auth-page {
