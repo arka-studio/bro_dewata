@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title or 'Bro Dewata Auth' }}</title>
+  <meta name="description" content="Login or register as a Bro Dewata customer." />
+  <link rel="stylesheet" href="/static/css/tailwind.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <style>
+    .auth-glass-panel {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .auth-hero-image {
+      background-image:
+        linear-gradient(to top, rgba(0, 0, 0, 0.64), rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.04)),
+        url('https://lh3.googleusercontent.com/aida-public/AB6AXuDaiyzFv-EFKTuSZdByEN5b3s6Wuw950eqq85YSeqsIsckjb5q7kT1psQ7u2pFoKwzmUJqenT_GJTS79KQeqN5oxgGmlLXRUjHcjnLQKv_n5nXM22LZEZzMCI1IsSfyEfAkBoX08hCYO91Z7fbzXYGOHIDLPxZP3_aBR_vM0XwVyiQdUTmAInfFkHGaR8DhASerQ9Yvnv8yaO4FGT8eg5kApBNtjzCU_QkWdraWKO2rMBGk_AfpmKgmef0iVV0V0LzNtYwBoXINezqk');
+    }
+
+    .auth-mobile-bg {
+      background-image:
+        linear-gradient(to bottom, rgba(255,255,255,0.58), rgba(255,255,255,0.92)),
+        url('https://lh3.googleusercontent.com/aida-public/AB6AXuAbN2Q7a592QeHdKKr_WqBjg_d-wOuf4M7I9uw3nzCJr5F5Alh-qRJVxh8u8B_DVVW5viUALZvyNbQZ9K5Ze2uBcXGp9mM5NSFXwbLS08DDiLWHFPGjNDkIMCC99gk8sUFZqRHsm557_Mre9EMBmlZq4pSuCAH6O16mbZG5YSK-4b6eU8SAlg2YQYGvNLbmmJNDiu3Ve_ZM843I75YezH3OJ-XXCMN5zRmWJ2wMCwY9mw6sjaGbkGLqYehXTApUvNt4tDsdN7Fagtan');
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-sans antialiased min-h-screen md:flex">
+  <header class="md:hidden fixed top-0 inset-x-0 z-50 px-margin-mobile py-4 flex items-center justify-between bg-transparent">
+    <a href="/" class="text-headline-md font-bold tracking-tight text-primary">Bro Dewata</a>
+  </header>
+
+  <section class="hidden md:flex md:w-1/2 min-h-screen auth-hero-image bg-cover bg-center relative items-end p-margin-desktop pb-24">
+    <div class="max-w-xl relative z-10">
+      <a href="/" class="inline-flex items-center gap-2 text-white/90 hover:text-white transition-colors mb-10">
+        <span class="text-2xl" aria-hidden="true">🌴</span>
+        <span class="text-headline-md font-bold tracking-tight">Bro Dewata</span>
+      </a>
+      <h1 class="text-display text-white font-bold tracking-tight mb-5">
+        Start your Bali journey with Bro Dewata.
+      </h1>
+      <p class="text-body-lg text-white/88 max-w-lg">
+        Access curated stays, transport, packages, and premium Bali experiences with a smoother customer account flow.
+      </p>
+    </div>
+  </section>
+
+  <main class="relative w-full md:w-1/2 min-h-screen flex items-center justify-center px-margin-mobile py-24 md:p-margin-desktop overflow-hidden">
+    <div class="md:hidden absolute inset-0 auth-mobile-bg bg-cover bg-center opacity-100"></div>
+
+    <section class="relative z-10 w-full max-w-[480px] rounded-2xl border border-outline-variant/30 bg-surface p-6 md:p-10 shadow-lg auth-glass-panel md:bg-white md:backdrop-blur-0">
+      <div class="hidden md:block text-center text-headline-md font-bold text-primary tracking-tight mb-stack-md">
+        Bro Dewata
+      </div>
+
+      <div class="text-center mb-stack-md">
+        <p class="text-label-sm uppercase tracking-widest text-on-surface-variant mb-3">Customer Access</p>
+        <h2 class="text-headline-lg text-primary font-bold tracking-tight mb-2">{{ headline }}</h2>
+        <p class="text-body-md text-on-surface-variant">{{ subtitle }}</p>
+      </div>
+
+      <div id="auth-alert" class="hidden rounded-2xl border px-4 py-3 mb-stack-sm text-body-md" role="alert"></div>
+
+      {% block auth_form %}{% endblock %}
+
+      {% if show_social %}
+      <div class="relative flex items-center py-stack-sm my-2">
+        <div class="flex-grow border-t border-outline-variant/60"></div>
+        <span class="flex-shrink-0 mx-4 text-label-sm text-outline uppercase tracking-widest">or continue with</span>
+        <div class="flex-grow border-t border-outline-variant/60"></div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <button id="google-auth-button" class="w-full h-14 bg-white border border-outline-variant rounded-2xl flex items-center justify-center gap-3 hover:bg-surface-container-low transition-colors text-on-surface text-body-md font-semibold" type="button">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"></path>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path>
+          </svg>
+          Continue with Google
+        </button>
+
+        <button id="apple-auth-button" class="w-full h-14 bg-black text-white rounded-2xl flex items-center justify-center gap-3 hover:bg-black/90 transition-colors text-body-md font-semibold" type="button">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M16.365 7.188c1.074-1.298 1.796-3.181 1.6-5.068-1.619.065-3.58 1.075-4.697 2.37-1.002 1.163-1.83 3.091-1.597 4.935 1.815.14 3.618-.94 4.694-2.237zM17.587 18.232c-.524 1.517-3.212 5.768-5.32 5.768-1.503 0-1.898-.946-4.041-.946-2.146 0-2.646.885-4.045.946-2.203.094-5.215-4.664-5.215-9.351 0-4.992 3.238-7.625 6.425-7.625 2.023 0 3.456 1.34 4.14 1.34.685 0 2.453-1.464 4.708-1.25 1.596.082 3.529.742 4.717 2.483-3.957 2.372-3.344 7.683.631 9.635z"></path>
+          </svg>
+          Continue with Apple
+        </button>
+      </div>
+      {% endif %}
+
+      <div class="mt-stack-md text-center">
+        {% block footer_link %}{% endblock %}
+      </div>
+    </section>
+  </main>
+
+  <script>
+    window.BRO_DEWATA_FIREBASE_CONFIG = {{ firebase_config | tojson }};
+    window.BRO_DEWATA_AUTH_NEXT = {{ next_url | tojson }};
+  </script>
+  <script type="module" src="/static/js/firebase-user-auth.js?v=1"></script>
+</body>
+</html>
