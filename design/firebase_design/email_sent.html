@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Email Verification - Bro Dewata</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-dim": "#dad9dd",
+                    "on-tertiary": "#ffffff",
+                    "on-surface-variant": "#43474e",
+                    "tertiary-container": "#003211",
+                    "on-secondary-fixed-variant": "#5e4200",
+                    "on-tertiary-container": "#00a84a",
+                    "outline": "#73777f",
+                    "tertiary": "#001b06",
+                    "background": "#faf9fc",
+                    "primary": "#00162f",
+                    "secondary-container": "#feb700",
+                    "surface-container-high": "#e9e8eb",
+                    "secondary": "#7c5800",
+                    "secondary-fixed": "#ffdea8",
+                    "on-surface": "#1a1c1e",
+                    "on-secondary-container": "#6b4b00",
+                    "on-background": "#1a1c1e",
+                    "on-tertiary-fixed-variant": "#005321",
+                    "on-error-container": "#93000a",
+                    "on-primary-fixed": "#001c39",
+                    "surface-container-highest": "#e3e2e6",
+                    "surface-tint": "#436087",
+                    "inverse-surface": "#2f3033",
+                    "on-error": "#ffffff",
+                    "on-secondary-fixed": "#271900",
+                    "surface": "#faf9fc",
+                    "on-primary-container": "#7693bd",
+                    "tertiary-fixed": "#71fe91",
+                    "surface-variant": "#e3e2e6",
+                    "on-tertiary-fixed": "#002109",
+                    "on-secondary": "#ffffff",
+                    "surface-container-low": "#f4f3f7",
+                    "inverse-primary": "#abc8f5",
+                    "inverse-on-surface": "#f1f0f4",
+                    "surface-bright": "#faf9fc",
+                    "surface-container-lowest": "#ffffff",
+                    "error-container": "#ffdad6",
+                    "surface-container": "#eeedf1",
+                    "on-primary-fixed-variant": "#2a486d",
+                    "on-primary": "#ffffff",
+                    "primary-fixed-dim": "#abc8f5",
+                    "tertiary-fixed-dim": "#52e078",
+                    "error": "#ba1a1a",
+                    "primary-fixed": "#d3e3ff",
+                    "secondary-fixed-dim": "#ffba20",
+                    "primary-container": "#062b4f",
+                    "outline-variant": "#c3c6cf"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-md": "16px",
+                    "unit": "8px",
+                    "stack-lg": "32px",
+                    "container-padding-desktop": "40px",
+                    "stack-sm": "8px",
+                    "gutter": "24px",
+                    "container-padding-mobile": "24px"
+            },
+            "fontFamily": {
+                    "headline-md": [
+                            "Inter"
+                    ],
+                    "body-lg": [
+                            "Inter"
+                    ],
+                    "display-lg": [
+                            "Inter"
+                    ],
+                    "headline-lg-mobile": [
+                            "Inter"
+                    ],
+                    "label-md": [
+                            "Inter"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ],
+                    "headline-lg": [
+                            "Inter"
+                    ],
+                    "label-sm": [
+                            "Inter"
+                    ]
+            },
+            "fontSize": {
+                    "headline-md": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "body-lg": [
+                            "18px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "display-lg": [
+                            "48px",
+                            {
+                                    "lineHeight": "56px",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "headline-lg-mobile": [
+                            "28px",
+                            {
+                                    "lineHeight": "36px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "label-md": [
+                            "14px",
+                            {
+                                    "lineHeight": "20px",
+                                    "letterSpacing": "0.01em",
+                                    "fontWeight": "500"
+                            }
+                    ],
+                    "body-md": [
+                            "16px",
+                            {
+                                    "lineHeight": "24px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "headline-lg": [
+                            "32px",
+                            {
+                                    "lineHeight": "40px",
+                                    "letterSpacing": "-0.01em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "label-sm": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "600"
+                            }
+                    ]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        /* Ambient Shadows & Glassmorphism */
+        .ambient-shadow {
+            box-shadow: 0px 10px 30px rgba(6, 43, 79, 0.06);
+        }
+        .glass-panel {
+            background: rgba(250, 249, 252, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        /* Custom Utilities */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* Toast Animation */
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(100%) translateX(-50%);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) translateX(-50%);
+            }
+        }
+        .animate-toast {
+            animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col hide-scrollbar font-sans selection:bg-primary-container selection:text-on-primary-container">
+<!-- Top Navigation Shell Suppressed as per rules for linear/transactional intent -->
+<!-- Main Content Area: Split Layout -->
+<main class="flex-grow flex flex-col md:flex-row min-h-screen w-full relative">
+<!-- Left Side: Atmospheric Imagery -->
+<div class="hidden md:block md:w-1/2 lg:w-[55%] relative overflow-hidden h-screen bg-primary">
+<!-- Background Image -->
+<div class="absolute inset-0 bg-cover bg-center w-full h-full opacity-90 mix-blend-luminosity grayscale-[20%]" data-alt="A breathtaking, sun-drenched view of a modern luxury resort pool overlooking a pristine tropical ocean. The architecture features clean lines, warm natural wood accents, and lush green foliage. The bright, high-key lighting creates a sense of calm, premium hospitality in a light-mode aesthetic. Deep navy shadows contrast with pristine whites and vibrant sun-gold highlights." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBVM66dcoPRCJo_j9hB8ZPSbsRs4SKmEWEpn40USp6o7Rs8KR_k--iXpxXbfZyWHF4XmovS8Db26A3tZURySkGa5qvYIZl4WUgkbKZH2QJkPLs1krp5s3OoeRJnhHS5p6X_5o8uJI-DKagefidhJdM-Gu-HYE11cMoAJ613ibRI41EM3_PPPiQlwoBqQGgDb861ssUtws4jYJzOoDrHG9uoDQByrCVHUYkr6Wc1oOKCECdBEGq6nUl0TqbxGleue7MAo3eO09QXEznn')"></div>
+<!-- Tonal Overlay -->
+<div class="absolute inset-0 bg-gradient-to-tr from-primary/80 via-primary/40 to-transparent mix-blend-multiply"></div>
+<!-- Brand Anchor / Quote Overlay -->
+<div class="absolute bottom-12 left-12 right-12 z-10 flex flex-col gap-stack-sm">
+<span class="font-headline-lg text-headline-lg text-on-primary drop-shadow-md">Your Island Escape Awaits.</span>
+<span class="font-body-lg text-body-lg text-on-primary/80 drop-shadow-sm max-w-md">Secure your access to exclusive experiences and unparalleled tropical modernity.</span>
+</div>
+</div>
+<!-- Right Side: Auth Focus Area -->
+<div class="w-full md:w-1/2 lg:w-[45%] h-screen flex flex-col justify-center items-center relative bg-surface p-container-padding-mobile md:p-container-padding-desktop">
+<!-- Mobile Background (visible only on small screens) -->
+<div class="md:hidden absolute inset-0 z-0">
+<div class="absolute inset-0 bg-cover bg-center w-full h-full opacity-30" data-alt="A serene, sun-drenched tropical palm leaf casting soft shadows on a pristine white architectural wall. The bright, high-key lighting creates a warm, inviting luxury island atmosphere in a light-mode aesthetic, utilizing a subtle palette of soft whites, deep navys, and warm sun-gold highlights." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBo-XkuDWjiO6bf8MGsCfyBfRwz8xBq9ZX56IVSWQzhfuyd7vrmNzVdEATrndBsnKR7Uz3q9qSIo9CcPA5TjewEhNRHivvcO8NWyATbjJyym8GP5bQi3WPRhZN8sFEhQXNPEyUolcj5tYJUgpU8aEX743Ii4WJVI6je-MqZty_9HNjLYf-CSjU_CLDvDGleU_ystHrdkRvC-ttQ116lqf-XeDMAmMAKi9ghR74n5Bk94fvm59j2RNRsfZTGMi-Qx9SRjq2SvScEMOfS')"></div>
+<div class="absolute inset-0 bg-surface/80 backdrop-blur-sm"></div>
+</div>
+<!-- Header Text acting as Anchor -->
+<div class="absolute top-8 left-container-padding-mobile md:left-container-padding-desktop z-20">
+<h1 class="font-headline-md text-headline-md font-extrabold text-primary tracking-tight">Bro Dewata</h1>
+</div>
+<!-- The Auth Canvas / Card -->
+<div class="w-full max-w-[480px] z-10 flex flex-col gap-stack-lg bg-surface-container-lowest p-stack-lg rounded-[24px] ambient-shadow relative overflow-hidden md:border md:border-outline-variant/30">
+<!-- Progress Indicator (Top thin bar) -->
+<div class="absolute top-0 left-0 w-full h-[4px] bg-surface-variant">
+<div class="h-full bg-on-tertiary-container w-[75%] rounded-r-full"></div>
+</div>
+<!-- Card Header -->
+<div class="flex flex-col items-center text-center gap-stack-sm mt-stack-md">
+<!-- Icon: Email Verification -->
+<div class="w-16 h-16 rounded-full bg-primary-fixed flex items-center justify-center text-primary mb-stack-sm ring-8 ring-primary-fixed/30 shadow-inner">
+<span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">mark_email_read</span>
+</div>
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-primary">Verify your email</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-[320px]">
+                        We sent a verification link to your inbox. Please verify your email before continuing.
+                    </p>
+</div>
+<!-- Actions Container -->
+<div class="flex flex-col gap-stack-md w-full mt-stack-md">
+<!-- Primary CTA -->
+<button class="w-full h-[56px] bg-[#00B14F] text-on-primary font-label-md text-label-md rounded-xl hover:bg-[#008F40] hover:shadow-lg transition-all duration-300 flex justify-center items-center gap-unit group border-b-2 border-transparent hover:border-secondary-container" type="button">
+                        I have verified my email
+                        <span class="material-symbols-outlined text-xl group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+<!-- Secondary Action (Resend) -->
+<button class="w-full h-[56px] bg-transparent border border-outline text-primary font-label-md text-label-md rounded-xl hover:bg-surface-variant hover:border-primary transition-all duration-300 flex justify-center items-center" onclick="showToast()" type="button">
+                        Resend Verification Email
+                    </button>
+<!-- Tertiary Link -->
+<div class="flex justify-center items-center mt-stack-sm">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary underline-offset-4 hover:underline transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-sm">arrow_back</span>
+                            Back to Login
+                        </a>
+</div>
+</div>
+<!-- Footer Note -->
+<div class="bg-surface-container-low p-stack-md rounded-lg flex items-start gap-unit border border-outline-variant/50 mt-stack-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-lg shrink-0 mt-[2px]">info</span>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                        You can continue after your email is verified. Check your spam folder if you don't see it.
+                    </p>
+</div>
+</div>
+<!-- Toast Notification (Hidden by default, triggered by JS) -->
+<div class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 hidden opacity-0" id="toast-success">
+<div class="glass-panel flex items-center gap-stack-sm px-gutter py-stack-md rounded-full shadow-lg border border-on-tertiary-container/30 bg-surface-container-lowest/90 backdrop-blur-md">
+<div class="w-8 h-8 rounded-full bg-on-tertiary-container/10 flex items-center justify-center text-on-tertiary-container">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Verification email resent successfully!</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer Structure (Rendered as requested, but minimal to fit transactional intent) -->
+<footer class="w-full flex flex-col md:flex-row justify-between items-center gap-stack-sm px-container-padding-mobile md:px-container-padding-desktop py-stack-md mt-auto bg-transparent border-t-0 z-20 absolute bottom-0">
+<span class="font-label-md text-label-md font-bold text-primary">Bro Dewata</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">© 2024 Bro Dewata. All rights reserved.</span>
+<div class="flex gap-stack-md">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary transition-colors underline-offset-4 hover:underline" href="#">Privacy Policy</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary transition-colors underline-offset-4 hover:underline" href="#">Terms of Service</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary transition-colors underline-offset-4 hover:underline" href="#">Contact Support</a>
+</div>
+</footer>
+<script>
+        function showToast() {
+            const toast = document.getElementById('toast-success');
+            
+            // Reset state
+            toast.classList.remove('hidden', 'animate-toast');
+            void toast.offsetWidth; // Trigger reflow
+            
+            // Show toast
+            toast.classList.add('animate-toast');
+            
+            // Hide after 4 seconds
+            setTimeout(() => {
+                toast.classList.remove('animate-toast');
+                toast.classList.add('hidden');
+                toast.style.opacity = '0';
+            }, 4000);
+        }
+    </script>
+</body></html>
