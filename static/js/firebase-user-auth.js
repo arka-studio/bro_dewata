@@ -48,13 +48,14 @@ function injectCompactMobileAuthStyles() {
       }
       body.auth-page .auth-main {
         min-height: 100svh !important;
-        align-items: flex-start !important;
+        align-items: center !important;
+        justify-content: center !important;
         padding: max(10px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom)) !important;
       }
       body.auth-page .auth-card {
         max-width: 430px !important;
         max-height: none !important;
-        margin: 0 auto !important;
+        margin: auto !important;
         padding: 18px 22px 18px !important;
         border-radius: 24px !important;
         box-shadow: 0 16px 42px rgba(17, 24, 39, 0.12) !important;
