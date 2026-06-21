@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bro Dewata - Registration</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-dim": "#dad9dd",
+                        "on-tertiary": "#ffffff",
+                        "on-surface-variant": "#43474e",
+                        "tertiary-container": "#003211",
+                        "on-secondary-fixed-variant": "#5e4200",
+                        "on-tertiary-container": "#00a84a",
+                        "outline": "#73777f",
+                        "tertiary": "#001b06",
+                        "background": "#faf9fc",
+                        "primary": "#00162f",
+                        "secondary-container": "#feb700",
+                        "surface-container-high": "#e9e8eb",
+                        "secondary": "#7c5800",
+                        "secondary-fixed": "#ffdea8",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-container": "#6b4b00",
+                        "on-background": "#1a1c1e",
+                        "on-tertiary-fixed-variant": "#005321",
+                        "on-error-container": "#93000a",
+                        "on-primary-fixed": "#001c39",
+                        "surface-container-highest": "#e3e2e6",
+                        "surface-tint": "#436087",
+                        "inverse-surface": "#2f3033",
+                        "on-error": "#ffffff",
+                        "on-secondary-fixed": "#271900",
+                        "surface": "#faf9fc",
+                        "on-primary-container": "#7693bd",
+                        "tertiary-fixed": "#71fe91",
+                        "surface-variant": "#e3e2e6",
+                        "on-tertiary-fixed": "#002109",
+                        "on-secondary": "#ffffff",
+                        "surface-container-low": "#f4f3f7",
+                        "inverse-primary": "#abc8f5",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-bright": "#faf9fc",
+                        "surface-container-lowest": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#eeedf1",
+                        "on-primary-fixed-variant": "#2a486d",
+                        "on-primary": "#ffffff",
+                        "primary-fixed-dim": "#abc8f5",
+                        "tertiary-fixed-dim": "#52e078",
+                        "error": "#ba1a1a",
+                        "primary-fixed": "#d3e3ff",
+                        "secondary-fixed-dim": "#ffba20",
+                        "primary-container": "#062b4f",
+                        "outline-variant": "#c3c6cf"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px",
+                        "2xl": "1rem",
+                        "3xl": "1.5rem"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "unit": "8px",
+                        "stack-lg": "32px",
+                        "container-padding-desktop": "40px",
+                        "stack-sm": "8px",
+                        "gutter": "24px",
+                        "container-padding-mobile": "24px",
+                        "input-h": "56px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }]
+                    },
+                    "boxShadow": {
+                        "level-1": "0px 10px 30px rgba(6, 43, 79, 0.06)",
+                        "level-2": "0px 15px 35px rgba(254, 183, 0, 0.15)"
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-sans">
+<!-- Top Navigation (Suppressed on auth screens, but requested by system, keeping minimal if needed, but instructed to suppress transactional. Suppressing full nav, keeping just a minimal logo header as auth pattern dictates) -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-container-padding-mobile md:px-container-padding-desktop py-stack-md bg-transparent">
+<div class="font-headline-md text-headline-md font-bold text-primary tracking-tight">Bro Dewata</div>
+<div class="hidden md:flex gap-4">
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md" href="#">Help</a>
+</div>
+</header>
+<main class="flex-grow flex w-full min-h-screen">
+<!-- Left Side: Hero Visual (Hidden on mobile) -->
+<div class="hidden lg:flex w-1/2 relative bg-surface-container overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center z-0" data-alt="A luxurious modern villa in Bali featuring an infinity pool overlooking lush tropical jungles. The scene is bathed in warm, sun-drenched golden hour lighting, creating a premium and inviting atmosphere. The architecture is clean and contemporary with rich wooden accents and expansive glass windows reflecting the serene surroundings. High-end hospitality aesthetic with vibrant green and deep blue tones." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuADX6HSKyMFMnFFiOqwjkavtcQRRbkYAuLZeO2G_NtuhkgbR45lXYxxE9e8Kaj2a3C4qX8JJRUnlAYOLiIkCTAy5AD6r254987P-EKtatYn-DQ-dS5So36_-nJ4OCA9uamKh6TMWqYmc8quMpK4CwOzKqOGioQgNyXfaLSbaqpdjIrj9G6O18ierF3N2Zg-M9d-x5OvT0vdayaAl2WOQFnVm-ORY3Wt_RPpV2VLwrzPVBrlquFQzEghM0puS0gL9zhLucFsmdFt5v3P');"></div>
+<!-- Gradient Overlay -->
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/30 to-transparent z-10"></div>
+<div class="relative z-20 flex flex-col justify-end p-container-padding-desktop h-full w-full">
+<div class="max-w-md text-on-primary">
+<h1 class="font-display-lg text-display-lg mb-stack-sm text-white">Discover, plan, and book your Bali experience</h1>
+<p class="font-body-lg text-body-lg text-white/80">Join Bro Dewata to unlock exclusive access to the island's finest destinations and curated journeys.</p>
+</div>
+</div>
+</div>
+<!-- Right Side: Auth Card Area -->
+<div class="w-full lg:w-1/2 flex items-center justify-center p-container-padding-mobile md:p-container-padding-desktop relative z-10 mt-16 lg:mt-0">
+<!-- Optional subtle background pattern for mobile if no image -->
+<div class="absolute inset-0 bg-gradient-to-br from-surface to-surface-container-low z-0 lg:hidden"></div>
+<!-- Auth Card -->
+<div class="w-full max-w-[480px] bg-surface rounded-3xl shadow-level-1 p-8 md:p-10 relative z-10 glass-panel lg:bg-white lg:border-none">
+<!-- Progress Indicator -->
+<div class="absolute top-0 left-0 w-full h-1 bg-surface-variant rounded-t-3xl overflow-hidden">
+<div class="h-full bg-tertiary-fixed-dim w-1/3 rounded-r-full transition-all duration-500"></div>
+</div>
+<div class="mb-stack-lg text-center mt-2">
+<div class="font-headline-md text-headline-md font-bold text-primary tracking-tight mb-2 lg:hidden">Bro Dewata</div>
+<h2 class="font-headline-lg text-headline-lg text-primary mb-2">Create your account</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Start planning your Bali trip with Bro Dewata</p>
+</div>
+<form class="flex flex-col gap-stack-md">
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface" for="fullName">Full Name</label>
+<input class="h-input-h rounded-2xl border border-outline-variant bg-surface-lowest px-4 font-body-md text-body-md text-on-surface focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all outline-none" id="fullName" placeholder="Wayan Doe" type="text"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface" for="email">Email</label>
+<input class="h-input-h rounded-2xl border border-outline-variant bg-surface-lowest px-4 font-body-md text-body-md text-on-surface focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all outline-none" id="email" placeholder="wayan@example.com" type="email"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface" for="password">Password</label>
+<div class="relative">
+<input class="h-input-h w-full rounded-2xl border border-outline-variant bg-surface-lowest pl-4 pr-12 font-body-md text-body-md text-on-surface focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all outline-none" id="password" placeholder="••••••••" type="password"/>
+<button class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 0;">visibility_off</span>
+</button>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface" for="confirmPassword">Confirm Password</label>
+<input class="h-input-h rounded-2xl border border-outline-variant bg-surface-lowest px-4 font-body-md text-body-md text-on-surface focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all outline-none" id="confirmPassword" placeholder="••••••••" type="password"/>
+</div>
+<div class="flex items-start gap-3 mt-2">
+<input class="mt-1 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary" id="terms" type="checkbox"/>
+<label class="font-body-md text-body-md text-on-surface-variant leading-tight" for="terms">
+                            I agree to the <a class="text-primary font-medium hover:underline decoration-secondary-container underline-offset-4" href="#">Terms</a> and <a class="text-primary font-medium hover:underline decoration-secondary-container underline-offset-4" href="#">Privacy Policy</a>
+</label>
+</div>
+<button class="h-input-h mt-4 w-full text-on-primary rounded-2xl font-label-md text-label-md hover:shadow-level-2 transition-all border-b-2 border-transparent hover:border-secondary-container active:scale-[0.98]" style="background-color: #00B14F;" type="button">
+                        Create Account
+                    </button>
+<div class="flex items-center gap-4 my-2">
+<div class="flex-grow h-px bg-outline-variant"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">or sign up with</span>
+<div class="flex-grow h-px bg-outline-variant"></div>
+</div>
+<div class="flex flex-col gap-stack-sm">
+<button class="h-input-h w-full flex items-center justify-center gap-2 rounded-2xl border border-outline-variant bg-transparent text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined">data_usage</span> <!-- Placeholder for Google icon -->
+                            Sign up with Google
+                        </button>
+<button class="h-input-h w-full flex items-center justify-center gap-2 rounded-2xl border border-outline-variant bg-transparent text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined">apps</span> <!-- Material icon for Apple if available, fallback used -->
+                            Sign up with Apple
+                        </button>
+</div>
+<div class="mt-stack-md text-center">
+<p class="font-body-md text-body-md text-on-surface-variant">
+                            Already have an account? <a class="text-primary font-semibold hover:text-secondary-container transition-colors" href="#">Login</a>
+</p>
+</div>
+<div class="mt-4 p-4 rounded-xl bg-surface-container-low flex items-start gap-3 border border-surface-variant">
+<span class="material-symbols-outlined text-primary mt-0.5" style="font-variation-settings: 'FILL' 1;">info</span>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Email verification is required for email/password accounts.</p>
+</div>
+</form>
+</div>
+</div>
+</main>
+<!-- Footer for Auth Screens (Minimal) -->
+<footer class="w-full flex flex-col md:flex-row justify-between items-center gap-stack-sm px-container-padding-mobile md:px-container-padding-desktop py-stack-md bg-transparent mt-auto relative z-10 text-on-surface-variant">
+<div class="font-label-sm text-label-sm">© 2024 Bro Dewata. All rights reserved.</div>
+<div class="flex gap-4 font-label-sm text-label-sm">
+<a class="hover:text-secondary transition-colors underline-offset-4 hover:underline" href="#">Privacy Policy</a>
+<a class="hover:text-secondary transition-colors underline-offset-4 hover:underline" href="#">Terms of Service</a>
+<a class="hover:text-secondary transition-colors underline-offset-4 hover:underline" href="#">Contact Support</a>
+</div>
+</footer>
+</body></html>
