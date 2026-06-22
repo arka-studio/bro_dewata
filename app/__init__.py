@@ -67,8 +67,10 @@ fastapi.templating.Jinja2Templates.__init__ = _custom_jinja_init
 
 _ORIGINAL_FASTAPI_INIT = fastapi.FastAPI.__init__
 _HEADER_PATTERNS = (
-    re.compile(r"\s*<header\s+class=\"site-header\"[^>]*>.*?</header>", re.DOTALL),
-    re.compile(r"\s*<header\s+class=\"hn-header\"[^>]*>.*?</header>", re.DOTALL),
+    re.compile(
+        r"\s*<header\s+class=\"[^\"]*(?:\bsite-header\b|\bhn-header\b|\bheader\b)[^\"]*\"[^>]*>.*?</header>",
+        re.DOTALL,
+    ),
 )
 
 
@@ -90,7 +92,7 @@ def _active_nav(path: str) -> str:
 
 
 def _nav_link_class(key: str, active: str) -> str:
-    return "nav-link active" if key == active else "nav-link"
+    return "bd-nav-link active" if key == active else "bd-nav-link"
 
 
 def _should_rewrite_public_nav(request, content_type: str) -> bool:
@@ -141,11 +143,11 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
 
     if customer_user:
         desktop_actions = f"""
-        <div class="nav-user">
-          <a class="nav-link nav-bookings" href="/account/bookings">My Bookings</a>
-          <details class="nav-account">
-            <summary aria-label="Open account menu"><span class="nav-avatar">{initials}</span><span class="nav-name">{name}</span></summary>
-            <div class="nav-dropdown">
+        <div class="bd-nav-user">
+          <a class="bd-nav-link" href="/account/bookings">My Bookings</a>
+          <details class="bd-nav-account">
+            <summary aria-label="Open account menu"><span class="bd-nav-avatar">{initials}</span><span class="bd-nav-name">{name}</span></summary>
+            <div class="bd-nav-dropdown">
               <a href="/account/profile">Profile</a>
               <a href="/account/bookings">My Bookings</a>
               <a href="/logout">Logout</a>
@@ -154,68 +156,68 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
         </div>
         """
         mobile_actions = f"""
-        <div class="mobile-account-chip"><span class="nav-avatar">{initials}</span><span>{name}</span></div>
-        <a class="nav-link" href="/account/profile">Profile</a>
-        <a class="nav-link" href="/account/bookings">My Bookings</a>
-        <a class="btn btn-secondary" href="/logout">Logout</a>
+        <div class="bd-mobile-account-chip"><span class="bd-nav-avatar">{initials}</span><span>{name}</span></div>
+        <a class="bd-nav-link" href="/account/profile">Profile</a>
+        <a class="bd-nav-link" href="/account/bookings">My Bookings</a>
+        <a class="bd-nav-btn bd-nav-btn-secondary" href="/logout">Logout</a>
         """
     else:
         desktop_actions = f"""
-        <div class="nav-auth-actions">
-          <a class="btn btn-secondary" href="/login?next={next_param}">Login</a>
-          <a class="btn btn-primary" href="/register?next={next_param}">Sign Up</a>
+        <div class="bd-nav-auth-actions">
+          <a class="bd-nav-btn bd-nav-btn-secondary" href="/login?next={next_param}">Login</a>
+          <a class="bd-nav-btn bd-nav-btn-primary" href="/register?next={next_param}">Sign Up</a>
         </div>
         """
         mobile_actions = f"""
-        <a class="btn btn-secondary" href="/login?next={next_param}">Login</a>
-        <a class="btn btn-primary" href="/register?next={next_param}">Sign Up</a>
+        <a class="bd-nav-btn bd-nav-btn-secondary" href="/login?next={next_param}">Login</a>
+        <a class="bd-nav-btn bd-nav-btn-primary" href="/register?next={next_param}">Sign Up</a>
         """
 
     return f"""
   <style id="bd-auth-aware-navbar-style">
-    .site-header {{ position: sticky; top: 0; z-index: 50; background: rgba(248,249,250,.92); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(229,231,235,.9); }}
-    .container {{ width: min(1180px, calc(100% - 40px)); margin: 0 auto; }}
-    .nav-inner {{ height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }}
-    .brand {{ display: flex; align-items: center; gap: 12px; font-weight: 800; color: var(--green-dark, #006e2e); letter-spacing: -.02em; }}
-    .brand-mark {{ width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 800; }}
-    .desktop-nav {{ display: flex; align-items: center; gap: 30px; }}
-    .nav-link {{ position: relative; font-size: 14px; font-weight: 600; color: #3d4a3d; text-decoration: none; }}
-    .nav-link:hover, .nav-link.active {{ color: var(--green-dark, #006e2e); }}
-    .desktop-nav .nav-link.active::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 2px; border-radius: 999px; background: var(--green, #00b14f); }}
-    .btn {{ display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 0 22px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; transition: .2s; }}
-    .btn:hover {{ transform: translateY(-1px); }}
-    .btn-primary {{ background: var(--green, #00b14f); color: #fff; border: 1px solid var(--green, #00b14f); }}
-    .btn-primary:hover {{ background: var(--green-dark, #006e2e); border-color: var(--green-dark, #006e2e); }}
-    .btn-secondary {{ background: var(--card, #fff); color: var(--text, #111827); border: 1px solid var(--border, #e5e7eb); }}
-    .btn-secondary:hover {{ color: var(--green-dark, #006e2e); border-color: var(--green, #00b14f); }}
-    .nav-auth-actions, .nav-user {{ display: flex; align-items: center; gap: 12px; }}
-    .nav-account {{ position: relative; }}
-    .nav-account summary {{ list-style: none; display: inline-flex; min-height: 46px; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: #fff; padding: 4px 14px 4px 5px; color: var(--text, #111827); font-weight: 800; }}
-    .nav-account summary::-webkit-details-marker {{ display: none; }}
-    .nav-avatar {{ width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 900; }}
-    .nav-name {{ max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }}
-    .nav-dropdown {{ position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 18px; background: #fff; box-shadow: 0 18px 42px rgba(17,24,39,.14); }}
-    .nav-dropdown a {{ padding: 10px 12px; border-radius: 12px; color: #374151; font-size: 14px; font-weight: 700; text-decoration: none; }}
-    .nav-dropdown a:hover {{ background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); }}
-    .mobile-toggle {{ display: none; width: 42px; height: 42px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: var(--card, #fff); color: var(--green-dark, #006e2e); place-items: center; }}
-    .mobile-nav {{ display: none; padding: 0 0 18px; gap: 14px; }}
-    .mobile-nav.open {{ display: grid; }}
-    .mobile-account-chip {{ display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 16px; background: #fff; font-weight: 800; color: var(--text, #111827); }}
-    @media (max-width: 980px) {{ .desktop-nav, .nav-auth-actions, .nav-user {{ display: none; }} .mobile-toggle {{ display: inline-grid; }} }}
-    @media (max-width: 640px) {{ .container {{ width: min(100% - 32px, 1180px); }} .nav-inner {{ height: 68px; }} .btn {{ width: 100%; }} }}
+    .site-header.bd-public-header {{ position: sticky; top: 0; z-index: 50; background: rgba(248,249,250,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(229,231,235,.9); }}
+    .bd-nav-container {{ width: min(1180px, calc(100% - 40px)); margin: 0 auto; }}
+    .bd-nav-inner {{ height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }}
+    .bd-brand {{ display: flex; align-items: center; gap: 12px; font-weight: 800; color: var(--green-dark, #006e2e); letter-spacing: -.02em; text-decoration: none; }}
+    .bd-brand-mark {{ width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 800; flex: 0 0 auto; }}
+    .bd-desktop-nav {{ display: flex; align-items: center; gap: 30px; }}
+    .bd-nav-link {{ position: relative; font-size: 14px; font-weight: 600; color: #3d4a3d; text-decoration: none; }}
+    .bd-nav-link:hover, .bd-nav-link.active {{ color: var(--green-dark, #006e2e); }}
+    .bd-desktop-nav .bd-nav-link.active::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 2px; border-radius: 999px; background: var(--green, #00b14f); }}
+    .bd-nav-btn {{ display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 0 22px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; transition: .2s; }}
+    .bd-nav-btn:hover {{ transform: translateY(-1px); }}
+    .bd-nav-btn-primary {{ background: var(--green, #00b14f); color: #fff; border: 1px solid var(--green, #00b14f); }}
+    .bd-nav-btn-primary:hover {{ background: var(--green-dark, #006e2e); border-color: var(--green-dark, #006e2e); }}
+    .bd-nav-btn-secondary {{ background: var(--card, #fff); color: var(--text, #111827); border: 1px solid var(--border, #e5e7eb); }}
+    .bd-nav-btn-secondary:hover {{ color: var(--green-dark, #006e2e); border-color: var(--green, #00b14f); }}
+    .bd-nav-auth-actions, .bd-nav-user {{ display: flex; align-items: center; gap: 12px; }}
+    .bd-nav-account {{ position: relative; }}
+    .bd-nav-account summary {{ list-style: none; display: inline-flex; min-height: 46px; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: #fff; padding: 4px 14px 4px 5px; color: var(--text, #111827); font-weight: 800; }}
+    .bd-nav-account summary::-webkit-details-marker {{ display: none; }}
+    .bd-nav-avatar {{ width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 900; flex: 0 0 auto; }}
+    .bd-nav-name {{ max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }}
+    .bd-nav-dropdown {{ position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 18px; background: #fff; box-shadow: 0 18px 42px rgba(17,24,39,.14); }}
+    .bd-nav-dropdown a {{ padding: 10px 12px; border-radius: 12px; color: #374151; font-size: 14px; font-weight: 700; text-decoration: none; }}
+    .bd-nav-dropdown a:hover {{ background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); }}
+    .bd-mobile-toggle {{ display: none; width: 42px; height: 42px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: var(--card, #fff); color: var(--green-dark, #006e2e); place-items: center; padding: 0; }}
+    .bd-mobile-nav {{ display: none; padding: 0 0 18px; gap: 14px; }}
+    .bd-mobile-nav.open {{ display: grid; }}
+    .bd-mobile-account-chip {{ display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 16px; background: #fff; font-weight: 800; color: var(--text, #111827); }}
+    @media (max-width: 980px) {{ .bd-desktop-nav, .bd-nav-auth-actions, .bd-nav-user {{ display: none; }} .bd-mobile-toggle {{ display: inline-grid; }} }}
+    @media (max-width: 640px) {{ .bd-nav-container {{ width: min(100% - 32px, 1180px); }} .bd-nav-inner {{ height: 68px; }} .bd-mobile-nav .bd-nav-btn {{ width: 100%; }} }}
   </style>
-  <header class="site-header">
-    <div class="container nav-inner">
-      <a class="brand" href="/" aria-label="Bro Dewata home"><span class="brand-mark">BD</span><span>Bro Dewata</span></a>
-      <nav class="desktop-nav" aria-label="Main navigation">
+  <header class="site-header bd-public-header">
+    <div class="bd-nav-container bd-nav-inner">
+      <a class="bd-brand" href="/" aria-label="Bro Dewata home"><span class="bd-brand-mark">BD</span><span>Bro Dewata</span></a>
+      <nav class="bd-desktop-nav" aria-label="Main navigation">
         <a class="{home_class}" href="/">Home</a>
         <a class="{transportation_class}" href="/transportation">Transportation</a>
         <a class="{packages_class}" href="/packages">Packages</a>
       </nav>
       {desktop_actions}
-      <button id="mobile-toggle" class="mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+      <button id="mobile-toggle" class="bd-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
     </div>
-    <nav id="mobile-menu" class="container mobile-nav" aria-label="Mobile navigation">
+    <nav id="mobile-menu" class="bd-nav-container bd-mobile-nav" aria-label="Mobile navigation">
       <a class="{home_class}" href="/">Home</a>
       <a class="{transportation_class}" href="/transportation">Transportation</a>
       <a class="{packages_class}" href="/packages">Packages</a>
