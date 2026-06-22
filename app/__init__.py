@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 import fastapi
 import fastapi.templating
-from starlette.responses import Response
+from starlette.responses import HTMLResponse, Response
 
 
 # ---------------------------------------------------------------------------
@@ -131,8 +131,9 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     path = request.url.path or "/"
     active = _active_nav(path)
     next_param = _current_public_next_url(request)
-    name = html.escape(_display_name(customer_user))
-    initials = html.escape(_initials(name))
+    raw_name = _display_name(customer_user)
+    name = html.escape(raw_name)
+    initials = html.escape(_initials(raw_name))
 
     home_class = _nav_link_class("home", active)
     transportation_class = _nav_link_class("transportation", active)
@@ -250,8 +251,8 @@ async def _public_nav_middleware(request, call_next):
             content=body,
             status_code=response.status_code,
             headers=dict(response.headers),
-            media_type=response.media_type,
-            background=response.background,
+            media_type=getattr(response, "media_type", None),
+            background=getattr(response, "background", None),
         )
 
     updated_html = _replace_public_nav(html_text, request, _read_customer_user(request))
@@ -261,9 +262,74 @@ async def _public_nav_middleware(request, call_next):
         content=updated_html,
         status_code=response.status_code,
         headers=headers,
-        media_type=response.media_type,
-        background=response.background,
+        media_type=getattr(response, "media_type", None),
+        background=getattr(response, "background", None),
     )
+
+
+def _build_account_shell(title: str, heading: str, body: str, customer_user: dict) -> str:
+    name = html.escape(_display_name(customer_user))
+    safe_title = html.escape(title)
+    safe_heading = html.escape(heading)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{safe_title} - Bro Dewata</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <style>
+    :root {{ --surface:#f8f9fa; --card:#fff; --text:#111827; --muted:#6b7280; --green:#00b14f; --green-dark:#006e2e; --green-soft:#e6f7ed; --border:#e5e7eb; }}
+    * {{ box-sizing: border-box; }} body {{ margin:0; background:var(--surface); color:var(--text); font-family:Inter,system-ui,sans-serif; }} a {{ color:inherit; text-decoration:none; }}
+    .account-main {{ width:min(960px, calc(100% - 40px)); margin:0 auto; padding:72px 0 96px; }}
+    .account-card {{ background:#fff; border:1px solid var(--border); border-radius:28px; padding:32px; box-shadow:0 20px 56px rgba(17,24,39,.08); }}
+    .account-eyebrow {{ margin:0 0 12px; color:var(--green-dark); font-size:12px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }}
+    .account-title {{ margin:0 0 12px; font-size:clamp(32px, 4vw, 48px); line-height:1.08; letter-spacing:-.04em; font-weight:800; }}
+    .account-copy {{ margin:0 0 24px; color:var(--muted); line-height:1.7; }}
+    .account-panel {{ border:1px solid var(--border); border-radius:20px; padding:22px; background:var(--surface); }}
+    .account-panel strong {{ color:var(--green-dark); }}
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+  <main class="account-main">
+    <section class="account-card">
+      <p class="account-eyebrow">Customer Account</p>
+      <h1 class="account-title">{safe_heading}</h1>
+      <p class="account-copy">Hi {name}, manage your Bro Dewata customer journey from here.</p>
+      <div class="account-panel">{body}</div>
+    </section>
+  </main>
+</body>
+</html>"""
+
+
+def _register_customer_account_routes(app):
+    if getattr(app.state, "brod_customer_account_routes_registered", False):
+        return
+
+    @app.get("/account/profile", response_class=HTMLResponse, include_in_schema=False)
+    async def customer_profile_page(request: fastapi.Request):
+        from app.core.user_session import get_current_customer_user
+
+        customer_user = get_current_customer_user(request)
+        email = html.escape(str(customer_user.get("email") or "-"))
+        name = html.escape(_display_name(customer_user))
+        body = f"<p><strong>Name:</strong> {name}</p><p><strong>Email:</strong> {email}</p>"
+        return HTMLResponse(_build_account_shell("Profile", "Your profile", body, customer_user))
+
+    @app.get("/account/bookings", response_class=HTMLResponse, include_in_schema=False)
+    async def customer_bookings_page(request: fastapi.Request):
+        from app.core.user_session import get_current_customer_user
+
+        customer_user = get_current_customer_user(request)
+        body = "<p>Your customer booking area is ready. Booking data can be connected here after the booking ownership flow is finalized.</p>"
+        return HTMLResponse(_build_account_shell("My Bookings", "My Bookings", body, customer_user))
+
+    app.state.brod_customer_account_routes_registered = True
 
 
 def _custom_fastapi_init(self, *args, **kwargs):
@@ -277,6 +343,8 @@ def _custom_fastapi_init(self, *args, **kwargs):
             self.state.brod_user_auth_router_registered = True
         except Exception:
             self.state.brod_user_auth_router_registered = False
+
+    _register_customer_account_routes(self)
 
     if not getattr(self.state, "brod_public_nav_middleware_registered", False):
         self.middleware("http")(_public_nav_middleware)
