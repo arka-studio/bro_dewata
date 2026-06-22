@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 from urllib.parse import quote
 
@@ -129,6 +130,15 @@ def _initials(name: str) -> str:
     return "".join(part[0] for part in parts[:2]).upper()
 
 
+def _safe_json_for_script(payload: dict) -> str:
+    return (
+        json.dumps(payload, ensure_ascii=False)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
+
+
 def _build_public_nav(request, customer_user: dict | None) -> str:
     path = request.url.path or "/"
     active = _active_nav(path)
@@ -136,6 +146,17 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     raw_name = _display_name(customer_user)
     name = html.escape(raw_name)
     initials = html.escape(_initials(raw_name))
+    email = str((customer_user or {}).get("email") or "")
+
+    auth_state_json = _safe_json_for_script(
+        {
+            "isAuthenticated": bool(customer_user),
+            "name": raw_name if customer_user else "",
+            "email": email if customer_user else "",
+            "profileUrl": "/account/profile",
+            "loginUrl": f"/login?next={next_param}",
+        }
+    )
 
     home_class = _nav_link_class("home", active)
     transportation_class = _nav_link_class("transportation", active)
@@ -224,6 +245,8 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
       {mobile_actions}
     </nav>
   </header>
+  <script id="bd-customer-auth-state">window.BRO_DEWATA_CUSTOMER_AUTH = {auth_state_json};</script>
+  <script defer src="/static/js/auth-return.js?v=1"></script>
 """
 
 
