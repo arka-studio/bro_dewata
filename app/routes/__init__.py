@@ -10,6 +10,7 @@ from app.routes import vendor_unit_calendar_routes  # noqa: F401
 from app.routes import public_home_fast_patch  # noqa: F401
 from app.routes import public_explore_experience  # noqa: F401
 from app.routes import public_home_autocomplete_patch  # noqa: F401
+from app.routes import public_home_mobile_search_patch  # noqa: F401
 from app.routes import public_destinations_progressive_patch  # noqa: F401
 from app.routes import public_destination_detail_gallery_patch  # noqa: F401
 from app.routes import public_custom_package_routes  # noqa: F401
