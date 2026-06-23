@@ -26,17 +26,22 @@ from app.routes import admin_package_route_ordering  # noqa: F401
 from app.routes import user_auth_mount_patch  # noqa: F401
 
 
-def _prepend_admin_vendor_product_routes() -> None:
-    """Make the AdminLTE vendor product CRUD routes win over legacy /admin/products routes."""
+def _prepend_adminlte_admin_routes() -> None:
+    """Make AdminLTE MVP admin routes win over legacy admin routes."""
     try:
         from app.routes import admin_products as _admin_products
         from app.routes import admin_vendor_products as _admin_vendor_products
+        from app.routes import admin_bookings as _admin_bookings
     except Exception:
         return
 
     merged_routes = []
     seen = set()
-    for route in [*_admin_vendor_products.router.routes, *_admin_products.router.routes]:
+    for route in [
+        *_admin_bookings.router.routes,
+        *_admin_vendor_products.router.routes,
+        *_admin_products.router.routes,
+    ]:
         key = (getattr(route, "path", None), tuple(sorted(getattr(route, "methods", []) or [])))
         if key in seen:
             continue
@@ -46,4 +51,4 @@ def _prepend_admin_vendor_product_routes() -> None:
     _admin_products.router.routes = merged_routes
 
 
-_prepend_admin_vendor_product_routes()
+_prepend_adminlte_admin_routes()
