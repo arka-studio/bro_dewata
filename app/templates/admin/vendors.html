@@ -1,84 +1,141 @@
-{% extends "base.html" %}
+{% extends "admin/layouts/admin_base.html" %}
 
-{% block title %}Manage Vendors — Bro Dewata Admin{% endblock %}
-{% block description %}Bro Dewata admin — Manage your curated list of local Balinese vendors.{% endblock %}
+{% block title %}Partners & Vendors — Bro Dewata Admin{% endblock %}
+{% block description %}Bro Dewata admin — manage partners, vendors, contacts, visibility, and operational status.{% endblock %}
+{% block page_title %}Partners & Vendors{% endblock %}
 
 {% block content %}
 
-<div class="space-y-stack-md">
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary">
+      <div class="inner">
+        <h3>{{ stats.total }}</h3>
+        <p>Total Records</p>
+      </div>
+      <i class="small-box-icon bi bi-shop"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success">
+      <div class="inner">
+        <h3>{{ stats.active }}</h3>
+        <p>Active</p>
+      </div>
+      <i class="small-box-icon bi bi-check2-circle"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-warning">
+      <div class="inner">
+        <h3>{{ stats.pending }}</h3>
+        <p>Pending</p>
+      </div>
+      <i class="small-box-icon bi bi-hourglass-split"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-info">
+      <div class="inner">
+        <h3>{{ stats.public }}</h3>
+        <p>Public Partners</p>
+      </div>
+      <i class="small-box-icon bi bi-globe2"></i>
+    </div>
+  </div>
+</div>
 
-  <!-- ── Page header ────────────────────────────────────────────────────── -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
-              pb-stack-sm border-b border-outline-variant/30">
-    <div class="flex items-center gap-3">
-      <a href="/admin/dashboard" class="p-2 rounded-full hover:bg-surface-container transition-colors" aria-label="Back to dashboard">
-        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Partner / Vendor Directory</h3>
+    <div class="card-tools d-flex gap-2">
+      <button
+        class="btn btn-outline-secondary btn-sm"
+        type="button"
+        hx-get="/admin/vendors/add"
+        hx-target="body"
+        hx-swap="beforeend"
+      >
+        <i class="bi bi-envelope-plus me-1"></i> Invite
+      </button>
+      <a href="/admin/vendors/create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i> Add New
       </a>
-      <div>
-        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
-          Admin Panel
-        </p>
-        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
-          Manage Vendors
-        </h1>
+    </div>
+  </div>
+
+  <div class="card-body border-bottom">
+    <form method="get" action="/admin/vendors" class="row g-2 align-items-end">
+      <div class="col-12 col-lg-3">
+        <label class="form-label small text-muted" for="q">Search</label>
+        <input id="q" name="q" value="{{ current_q }}" type="search" class="form-control" placeholder="Name, email, WhatsApp..." />
       </div>
-    </div>
-    
-    <button class="btn-primary !h-10 !px-5 !text-[11px] self-start sm:self-auto"
-            hx-get="/admin/vendors/add"
-            hx-target="body"
-            hx-swap="beforeend">
-      <span class="material-symbols-outlined text-[16px]">add</span>
-      Add Vendor
-    </button>
-  </div>
-
-  <!-- ── Filtering Tabs ──────────────────────────────────────────────────── -->
-  <div class="flex items-center gap-1 p-1 bg-surface-container-low rounded-2xl w-fit border border-outline-variant/20">
-    {% for status in [("all", "All"), ("active", "Active"), ("pending", "Pending")] %}
-    <button hx-get="/admin/vendors/?status={{ status[0] }}"
-            hx-target="#vendor-list"
-            hx-push-url="true"
-            class="px-5 py-2 text-[11px] font-bold uppercase tracking-widest rounded-xl transition-all
-                   {% if current_status == status[0] %}
-                   bg-surface text-primary shadow-sm border border-outline-variant/30
-                   {% else %}
-                   text-on-surface-variant hover:bg-surface/50
-                   {% endif %}">
-      {{ status[1] }}
-    </button>
-    {% endfor %}
-  </div>
-
-  <!-- ── Vendors List ────────────────────────────────────────────────────── -->
-  <section class="space-y-4">
-    <div class="flex items-center justify-between">
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">
-        Vendors List
-      </p>
-      
-      <!-- Search/Filter stub -->
-      <div class="relative w-full max-w-[280px]">
-        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant">search</span>
-        <input type="text" placeholder="Search vendors..." 
-               class="input-field !h-10 !px-10 !text-[13px] !rounded-full">
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+          <option value="all" {% if current_status == 'all' %}selected{% endif %}>All</option>
+          {% for item in vendor_statuses %}
+          <option value="{{ item }}" {% if current_status == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>
+          {% endfor %}
+        </select>
       </div>
-    </div>
-
-    <!-- Tonal background container for the list -->
-    <div class="space-y-3" id="vendor-list" hx-get="/admin/vendors/?status={{ current_status }}" hx-trigger="vendorAdded from:body">
-      {% include "admin/partials/vendor_list.html" %}
-    </div>
-  </section>
-
-
-  <!-- ── Footer Info ────────────────────────────────────────────────────── -->
-  <div class="border-t border-outline-variant/20 pt-stack-sm">
-    <p class="text-label-xs text-on-surface-variant/50">
-      Last updated: {{ now.strftime('%Y-%m-%d %H:%M') if now else '2026-05-10' }}
-    </p>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted" for="type">Type</label>
+        <select id="type" name="type" class="form-select">
+          <option value="all" {% if current_type == 'all' %}selected{% endif %}>All</option>
+          {% for item in vendor_types %}
+          <option value="{{ item }}" {% if current_type == item %}selected{% endif %}>{{ item|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted" for="category">Category</label>
+        <select id="category" name="category" class="form-select">
+          <option value="all" {% if current_category == 'all' %}selected{% endif %}>All</option>
+          {% for item in vendor_categories %}
+          <option value="{{ item }}" {% if current_category == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted" for="visibility">Visibility</label>
+        <select id="visibility" name="visibility" class="form-select">
+          <option value="all" {% if current_visibility == 'all' %}selected{% endif %}>All</option>
+          <option value="public" {% if current_visibility == 'public' %}selected{% endif %}>Public</option>
+          <option value="internal" {% if current_visibility == 'internal' %}selected{% endif %}>Internal</option>
+        </select>
+      </div>
+      <div class="col-12 col-lg-1 d-grid">
+        <button type="submit" class="btn btn-dark">Filter</button>
+      </div>
+    </form>
   </div>
 
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Partner / Vendor</th>
+            <th>Type</th>
+            <th>Category</th>
+            <th>Contact</th>
+            <th>Status</th>
+            <th>Visibility</th>
+            <th class="text-center">Products</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody id="vendor-list" hx-get="/admin/vendors?status={{ current_status }}&type={{ current_type }}&category={{ current_category }}&visibility={{ current_visibility }}&q={{ current_q|urlencode }}" hx-trigger="vendorAdded from:body">
+          {% include "admin/partials/vendor_list.html" %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card-footer text-muted small">
+    Vendor dapat disembunyikan secara internal, sementara product vendor tetap bisa tampil publik melalui modul Vendor Products.
+  </div>
 </div>
 
 {% endblock %}
