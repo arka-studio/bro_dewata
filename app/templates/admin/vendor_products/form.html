@@ -1,0 +1,118 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% set is_edit = mode == 'edit' %}
+{% block title %}{{ 'Edit ' ~ product.name if is_edit else 'Add Vendor Product' }} — Bro Dewata Admin{% endblock %}
+{% block page_title %}{{ 'Edit Vendor Product' if is_edit else 'Add Vendor Product' }}{% endblock %}
+
+{% block content %}
+{% if error %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>{% endif %}
+<form method="post" action="{{ '/admin/products/' ~ product.slug ~ '/edit' if is_edit else '/admin/products/create' }}" enctype="multipart/form-data">
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card card-outline card-primary">
+        <div class="card-header"><h3 class="card-title">Product Information</h3></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="name">Product Name <span class="text-danger">*</span></label>
+              <input id="name" name="name" type="text" required class="form-control" value="{{ product.name or '' }}" placeholder="Toyota Avanza with Driver">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="slug">Slug</label>
+              <input id="slug" name="slug" type="text" class="form-control" value="{{ product.slug or '' }}" placeholder="auto from name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="vendor_slug">Vendor <span class="text-danger">*</span></label>
+              <select id="vendor_slug" name="vendor_slug" required class="form-select">
+                <option value="">Select vendor</option>
+                {% for item in vendors %}<option value="{{ item.slug }}" {% if product.vendor_slug == item.slug %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="category">Category</label>
+              <select id="category" name="category" class="form-select">
+                {% for item in product_categories %}<option value="{{ item }}" {% if (product.category or 'other') == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="status">Status</label>
+              <select id="status" name="status" class="form-select">
+                {% for item in product_statuses %}<option value="{{ item }}" {% if (product.status or 'draft') == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="short_description">Short Description</label>
+              <input id="short_description" name="short_description" type="text" class="form-control" value="{{ product.short_description or '' }}" placeholder="Private car rental with driver in Bali.">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="description">Description</label>
+              <textarea id="description" name="description" rows="5" class="form-control">{{ product.description or '' }}</textarea>
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch d-inline-block me-4">
+                <input class="form-check-input" type="checkbox" id="public_visibility" name="public_visibility" value="true" {% if product.public_visibility %}checked{% endif %}>
+                <label class="form-check-label" for="public_visibility">Public visibility</label>
+              </div>
+              <div class="form-check form-switch d-inline-block">
+                <input class="form-check-input" type="checkbox" id="featured" name="featured" value="true" {% if product.featured %}checked{% endif %}>
+                <label class="form-check-label" for="featured">Featured</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Pricing & Capacity</h3></div>
+        <div class="card-body"><div class="row g-3">
+          <div class="col-md-3"><label class="form-label" for="base_price">Base Price</label><input id="base_price" name="base_price" type="number" min="0" step="1000" class="form-control" value="{{ product.base_price or '' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="currency">Currency</label><input id="currency" name="currency" type="text" maxlength="3" class="form-control" value="{{ product.currency or 'IDR' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="price_type">Price Type</label><select id="price_type" name="price_type" class="form-select">{% for item in price_types %}<option value="{{ item }}" {% if (product.price_type or 'fixed') == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><label class="form-label" for="duration">Duration</label><input id="duration" name="duration" type="text" class="form-control" value="{{ product.duration or '' }}" placeholder="10 hours"></div>
+          <div class="col-md-3"><label class="form-label" for="passengers">Passengers</label><input id="passengers" name="passengers" type="number" min="0" class="form-control" value="{{ product.passengers or '' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="luggage">Luggage</label><input id="luggage" name="luggage" type="number" min="0" class="form-control" value="{{ product.luggage or '' }}"></div>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Vehicle / Product Attributes</h3></div>
+        <div class="card-body"><div class="row g-3">
+          <div class="col-md-4"><label class="form-label" for="brand">Brand</label><input id="brand" name="brand" class="form-control" value="{{ product.brand or '' }}" placeholder="Toyota"></div>
+          <div class="col-md-4"><label class="form-label" for="model">Model</label><input id="model" name="model" class="form-control" value="{{ product.model or '' }}" placeholder="Avanza"></div>
+          <div class="col-md-2"><label class="form-label" for="year">Year</label><input id="year" name="year" type="number" class="form-control" value="{{ product.year or '' }}"></div>
+          <div class="col-md-2"><label class="form-label" for="transmission">Transmission</label><input id="transmission" name="transmission" class="form-control" value="{{ product.transmission or '' }}" placeholder="automatic"></div>
+          <div class="col-12">
+            <div class="form-check form-switch d-inline-block me-4"><input class="form-check-input" type="checkbox" id="with_driver" name="with_driver" value="true" {% if product.with_driver %}checked{% endif %}><label class="form-check-label" for="with_driver">With driver</label></div>
+            <div class="form-check form-switch d-inline-block"><input class="form-check-input" type="checkbox" id="self_drive" name="self_drive" value="true" {% if product.self_drive %}checked{% endif %}><label class="form-check-label" for="self_drive">Self drive</label></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Cover Image</h3></div>
+        <div class="card-body">
+          {% if product.cover_src %}<div class="border rounded overflow-hidden mb-3"><img src="{{ product.cover_src }}" class="img-fluid w-100" alt="{{ product.name }}"></div>{% endif %}
+          <input name="cover_image" type="file" accept="image/*" class="form-control">
+          <div class="form-text">Optional. Uploaded image uses existing image engine.</div>
+        </div>
+      </div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Images</h3></div><div class="card-body"><textarea name="images" rows="5" class="form-control" placeholder="One image URL/path per line">{{ product.images_text or '' }}</textarea></div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Included</h3></div><div class="card-body"><textarea name="included" rows="5" class="form-control" placeholder="One item per line">{{ product.included_text or '' }}</textarea></div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Excluded</h3></div><div class="card-body"><textarea name="excluded" rows="5" class="form-control" placeholder="One item per line">{{ product.excluded_text or '' }}</textarea></div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Internal Notes</h3></div><div class="card-body"><textarea name="internal_notes" rows="5" class="form-control">{{ product.internal_notes or '' }}</textarea></div></div>
+      <div class="card card-outline card-secondary"><div class="card-body d-grid gap-2"><button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>{{ 'Save Changes' if is_edit else 'Create Product' }}</button><a href="{{ '/admin/products/' ~ product.slug if is_edit else '/admin/products' }}" class="btn btn-outline-secondary">Cancel</a></div></div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const nameInput=document.getElementById('name');const slugInput=document.getElementById('slug');const initialSlug=slugInput.value;
+function slugify(v){return v.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+nameInput.addEventListener('input',function(){if(!initialSlug&&!slugInput.dataset.touched){slugInput.value=slugify(nameInput.value)}});
+slugInput.addEventListener('input',function(){slugInput.dataset.touched='true';slugInput.value=slugify(slugInput.value)});
+</script>
+{% endblock %}
