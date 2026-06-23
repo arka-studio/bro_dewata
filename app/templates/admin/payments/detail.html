@@ -1,0 +1,119 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}{{ payment.payment_code }} — Bro Dewata Admin{% endblock %}
+{% block page_title %}{{ payment.payment_code }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card card-outline card-primary">
+      <div class="card-body text-center">
+        <div class="display-6 mb-2"><i class="bi bi-credit-card"></i></div>
+        <h3 class="profile-username mb-1">{{ payment.payment_code }}</h3>
+        <p class="text-muted mb-2">{{ payment.order_id or '-' }}</p>
+        <span class="badge text-bg-{{ payment.status_badge }} fs-6">{{ payment.status|replace('_', ' ')|title }}</span>
+        <div class="mt-4 display-6">{{ payment.currency }} {{ '{:,.0f}'.format(payment.gross_amount).replace(',', '.') }}</div>
+        <div class="small text-muted">{{ payment.selected_payment_method or payment.payment_type or 'Payment method not selected' }}</div>
+
+        <div class="d-grid gap-2 mt-4">
+          {% if payment.redirect_url %}
+          <a href="{{ payment.redirect_url }}" target="_blank" rel="noopener" class="btn btn-success"><i class="bi bi-box-arrow-up-right me-1"></i>Open Snap URL</a>
+          {% endif %}
+          {% if payment.booking_url %}
+          <a href="{{ payment.booking_url }}" class="btn btn-outline-primary"><i class="bi bi-receipt me-1"></i>Open Booking</a>
+          {% endif %}
+          <form method="post" action="/admin/payments/{{ payment.payment_code }}/sync">
+            <button type="submit" class="btn btn-outline-dark w-100" {% if not midtrans_configured or not payment.order_id %}disabled{% endif %}>
+              <i class="bi bi-arrow-repeat me-1"></i>Sync Midtrans Status
+            </button>
+          </form>
+          {% if not midtrans_configured %}<div class="small text-muted">MIDTRANS_SERVER_KEY is not configured.</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Customer</h3></div>
+      <div class="card-body p-0">
+        <table class="table mb-0"><tbody>
+          <tr><th style="width:120px;">Name</th><td>{{ payment.customer_name }}</td></tr>
+          <tr><th>Phone</th><td>{% if payment.customer_phone %}<a href="https://wa.me/{{ payment.customer_phone }}" target="_blank" rel="noopener">{{ payment.customer_phone }}</a>{% else %}-{% endif %}</td></tr>
+          <tr><th>Email</th><td class="text-break">{{ payment.customer_email or '-' }}</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Source</h3></div>
+      <div class="card-body p-0">
+        <table class="table mb-0"><tbody>
+          <tr><th style="width:120px;">Module</th><td>{{ payment.source_module }}</td></tr>
+          <tr><th>Collection</th><td>{{ payment.source_collection }}</td></tr>
+          <tr><th>Booking</th><td>{% if payment.booking_url %}<a href="{{ payment.booking_url }}">{{ payment.booking_code or payment.booking_id }}</a>{% else %}-{% endif %}</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Transaction Details</h3></div>
+      <div class="card-body p-0">
+        <table class="table mb-0"><tbody>
+          <tr><th style="width:220px;">Payment Code</th><td>{{ payment.payment_code }}</td></tr>
+          <tr><th>Order ID</th><td>{{ payment.order_id or '-' }}</td></tr>
+          <tr><th>Transaction ID</th><td>{{ payment.transaction_id or '-' }}</td></tr>
+          <tr><th>Gateway Status</th><td>{{ payment.transaction_status or '-' }}</td></tr>
+          <tr><th>Fraud Status</th><td>{{ payment.fraud_status or '-' }}</td></tr>
+          <tr><th>Payment Type</th><td>{{ payment.payment_type or '-' }}</td></tr>
+          <tr><th>Snap Token</th><td class="text-break">{{ payment.snap_token or '-' }}</td></tr>
+          <tr><th>Created</th><td>{{ payment.created_at or '-' }}</td></tr>
+          <tr><th>Updated</th><td>{{ payment.updated_at or '-' }}</td></tr>
+          <tr><th>Paid At</th><td>{{ payment.paid_at or '-' }}</td></tr>
+          <tr><th>Expires At</th><td>{{ payment.expires_at or '-' }}</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Admin Notes</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/payments/{{ payment.payment_code }}/notes">
+          <textarea name="admin_notes" rows="5" class="form-control mb-3" placeholder="Internal payment note">{{ payment.admin_notes or '' }}</textarea>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Notes</button>
+        </form>
+      </div>
+    </div>
+
+    {% if booking %}
+    <div class="card card-outline card-secondary">
+      <div class="card-header"><h3 class="card-title">Linked Booking Snapshot</h3></div>
+      <div class="card-body p-0">
+        <table class="table mb-0"><tbody>
+          <tr><th style="width:220px;">Booking Code</th><td>{{ booking.booking_code or booking._id }}</td></tr>
+          <tr><th>Status</th><td>{{ booking.status or '-' }}</td></tr>
+          <tr><th>Customer</th><td>{{ booking.customer_name or booking.name or '-' }}</td></tr>
+          <tr><th>Travel Date</th><td>{{ booking.travel_date or '-' }}</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card collapsed-card">
+      <div class="card-header">
+        <h3 class="card-title">Midtrans Payload</h3>
+        <div class="card-tools"><button type="button" class="btn btn-tool" data-lte-toggle="card-collapse"><i class="bi bi-plus-lg"></i></button></div>
+      </div>
+      <div class="card-body"><pre class="small bg-body-tertiary border rounded p-3 mb-0" style="white-space: pre-wrap;">{{ payment.midtrans_json }}</pre></div>
+    </div>
+
+    <div class="card collapsed-card">
+      <div class="card-header">
+        <h3 class="card-title">Raw Payment Document</h3>
+        <div class="card-tools"><button type="button" class="btn btn-tool" data-lte-toggle="card-collapse"><i class="bi bi-plus-lg"></i></button></div>
+      </div>
+      <div class="card-body"><pre class="small bg-body-tertiary border rounded p-3 mb-0" style="white-space: pre-wrap;">{{ payment.raw_json }}</pre></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
