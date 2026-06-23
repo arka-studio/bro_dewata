@@ -1,0 +1,82 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}{{ product.name }} — Bro Dewata Admin{% endblock %}
+{% block page_title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card card-outline card-primary">
+      {% if product.cover_src %}<img src="{{ product.cover_src }}" class="card-img-top" alt="{{ product.name }}">{% endif %}
+      <div class="card-body text-center">
+        <h3 class="profile-username mb-1">{{ product.name }}</h3>
+        <p class="text-muted mb-2">{{ product.slug }}</p>
+        <div class="d-flex justify-content-center gap-2 flex-wrap mb-3">
+          <span class="badge text-bg-light border text-body">{{ product.category|replace('_', ' ')|title }}</span>
+          {% if product.status == 'active' %}<span class="badge text-bg-success">Active</span>{% elif product.status == 'hidden' %}<span class="badge text-bg-secondary">Hidden</span>{% else %}<span class="badge text-bg-warning">Draft</span>{% endif %}
+          {% if product.public_visibility %}<span class="badge text-bg-info">Public</span>{% else %}<span class="badge text-bg-dark">Internal</span>{% endif %}
+          {% if product.featured %}<span class="badge text-bg-warning">Featured</span>{% endif %}
+        </div>
+        <div class="d-grid gap-2">
+          <a href="/admin/products/{{ product.slug }}/edit" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit Product</a>
+          <a href="/admin/products/{{ product.slug }}/images" class="btn btn-outline-info"><i class="bi bi-images me-1"></i>Images</a>
+          <a href="/admin/products/{{ product.slug }}/pricing" class="btn btn-outline-dark"><i class="bi bi-cash me-1"></i>Pricing</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Quick Status</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/products/{{ product.slug }}/status" class="d-flex gap-2">
+          <select name="status" class="form-select">
+            {% for item in product_statuses %}<option value="{{ item }}" {% if product.status == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-dark" type="submit">Update</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Vendor</h3></div>
+      <div class="card-body">
+        <div class="fw-semibold">{{ product.vendor_name }}</div>
+        <div class="small text-muted mb-3">{{ product.vendor_slug or '-' }}</div>
+        {% if product.vendor_slug %}<a href="/admin/vendors/{{ product.vendor_slug }}" class="btn btn-sm btn-outline-primary">Open Vendor</a>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Overview</h3></div>
+      <div class="card-body">
+        <h5>Description</h5>
+        <p class="text-muted">{{ product.description or product.short_description or 'No description provided.' }}</p>
+        <div class="row g-3 mt-2">
+          <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Price</div><div class="fw-semibold">{% if product.base_price %}{{ product.currency }} {{ '{:,.0f}'.format(product.base_price).replace(',', '.') }}{% else %}N/A{% endif %}</div></div></div>
+          <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Price Type</div><div class="fw-semibold">{{ product.price_type|replace('_', ' ')|title }}</div></div></div>
+          <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Duration</div><div class="fw-semibold">{{ product.duration or '-' }}</div></div></div>
+          <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Passengers</div><div class="fw-semibold">{{ product.passengers or '-' }}</div></div></div>
+          <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Luggage</div><div class="fw-semibold">{{ product.luggage or '-' }}</div></div></div>
+          <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Vehicle</div><div class="fw-semibold">{{ [product.brand, product.model]|select|join(' ') or '-' }}</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card h-100"><div class="card-header"><h3 class="card-title">Included</h3></div><div class="card-body"><ul class="mb-0">{% for item in product.included or [] %}<li>{{ item }}</li>{% else %}<li class="text-muted">No included items.</li>{% endfor %}</ul></div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100"><div class="card-header"><h3 class="card-title">Excluded</h3></div><div class="card-body"><ul class="mb-0">{% for item in product.excluded or [] %}<li>{{ item }}</li>{% else %}<li class="text-muted">No excluded items.</li>{% endfor %}</ul></div></div>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><h3 class="card-title">Internal Notes</h3></div>
+      <div class="card-body"><p class="text-muted mb-0" style="white-space: pre-wrap;">{{ product.internal_notes or 'No internal notes yet.' }}</p></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
