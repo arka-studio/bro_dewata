@@ -6,9 +6,10 @@ Authentication: JWT stored in an HTTP-only cookie (brod_access_token).
 """
 
 from datetime import timedelta
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.auth import COOKIE_NAME, require_admin
@@ -25,6 +26,23 @@ templates  = Jinja2Templates(directory="app/templates")
 _LOGIN_URL  = "/admin/login"
 _DASH_URL   = "/admin/dashboard"
 _COOKIE_MAX = ACCESS_TOKEN_EXPIRE_MINUTES * 60   # seconds
+_ADMINLTE_ASSET_DIR = Path("app/static/adminlte").resolve()
+
+
+@router.get("/assets/adminlte/{asset_path:path}", include_in_schema=False)
+async def adminlte_asset(asset_path: str):
+    """Serve AdminLTE assets copied under app/static/adminlte."""
+    target_path = (_ADMINLTE_ASSET_DIR / asset_path).resolve()
+
+    try:
+        target_path.relative_to(_ADMINLTE_ASSET_DIR)
+    except ValueError:
+        raise HTTPException(status_code=404)
+
+    if not target_path.is_file():
+        raise HTTPException(status_code=404)
+
+    return FileResponse(target_path)
 
 
 @router.get("/", include_in_schema=False)
