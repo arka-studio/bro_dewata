@@ -1,166 +1,152 @@
-{% extends "base.html" %}
+{% extends "admin/layouts/admin_base.html" %}
 
 {% block title %}Dashboard — Bro Dewata Admin{% endblock %}
-{% block description %}Bro Dewata admin dashboard — manage vendors, products, and master data.{% endblock %}
+{% block description %}Bro Dewata admin dashboard — manage vendors, products, destinations, packages, and master data.{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
 
-<div class="space-y-stack-md">
-
-  <!-- ── Page header ────────────────────────────────────────────────────── -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
-              pb-stack-sm border-b border-outline-variant/30">
-    <div>
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
-        Admin Panel
-      </p>
-      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
-        Welcome, {{ admin.name }}
-      </h1>
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary">
+      <div class="inner">
+        <h3>{{ vendor_count }}</h3>
+        <p>Partners & Vendors</p>
+      </div>
+      <i class="small-box-icon bi bi-shop"></i>
+      <a href="/admin/vendors" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+        Manage vendors <i class="bi bi-arrow-right-circle"></i>
+      </a>
     </div>
-    <a href="/admin/logout"
-       class="btn-secondary !h-10 !px-5 !text-[11px] self-start sm:self-auto">
-      <span class="material-symbols-outlined text-[16px]">logout</span>
-      Sign out
-    </a>
   </div>
 
-  <!-- ── Stats cards ────────────────────────────────────────────────────── -->
-  <section>
-    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-4">
-      Overview
-    </p>
-    <div class="grid sm:grid-cols-3 gap-6">
-
-      {% for stat in [
-        ("storefront",  vendor_count,  "Vendors",        "/admin/vendors"),
-        ("travel_explore", product_count, "Products", "/admin/products"),
-        ("manage_accounts", admin_count,  "Admin Users",  "#"),
-      ] %}
-      <a href="{{ stat[3] }}"
-         class="card group hover:border-outline-variant/60 transition-all duration-200
-                hover:shadow-[0px_4px_20px_rgba(0,0,0,0.04)] block">
-        <span class="material-symbols-outlined text-[28px] text-on-surface-variant mb-3 block">
-          {{ stat[0] }}
-        </span>
-        <p class="text-headline-lg font-bold text-on-surface">{{ stat[1] }}</p>
-        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mt-1">
-          {{ stat[2] }}
-        </p>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success">
+      <div class="inner">
+        <h3>{{ product_count }}</h3>
+        <p>Vendor Products</p>
+      </div>
+      <i class="small-box-icon bi bi-car-front"></i>
+      <a href="/admin/products" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+        Manage products <i class="bi bi-arrow-right-circle"></i>
       </a>
-      {% endfor %}
-
     </div>
-  </section>
-
-  <!-- ── Quick actions ──────────────────────────────────────────────────── -->
-  <section>
-    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-4">
-      Quick Actions
-    </p>
-    <div class="grid sm:grid-cols-2 gap-4">
-
-      <a href="/admin/vendors" class="card flex items-center gap-4 group
-                                hover:border-outline-variant/60 transition-all duration-200">
-        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
-                     group-hover:text-primary transition-colors">storefront</span>
-        <div>
-          <p class="text-body-md font-semibold text-on-surface">Manage Vendors</p>
-          <p class="text-label-xs text-on-surface-variant">View, create, and update vendor listings</p>
-        </div>
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
-          arrow_forward
-        </span>
-      </a>
-
-      <a href="/admin/experiences" class="card flex items-center gap-4 group
-                                  hover:border-outline-variant/60 transition-all duration-200">
-        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
-                     group-hover:text-primary transition-colors">travel_explore</span>
-        <div>
-          <p class="text-body-md font-semibold text-on-surface">Manage Experiences</p>
-          <p class="text-label-xs text-on-surface-variant">Compose and publish tour packages</p>
-        </div>
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
-          arrow_forward
-        </span>
-      </a>
-
-      <a href="/admin/properties" class="card flex items-center gap-4 group
-                                  hover:border-outline-variant/60 transition-all duration-200">
-        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
-                     group-hover:text-primary transition-colors">map</span>
-        <div>
-          <p class="text-body-md font-semibold text-on-surface">Manage Properties</p>
-          <p class="text-label-xs text-on-surface-variant">Edit destinations, images, FAQ, and pricing</p>
-        </div>
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
-          arrow_forward
-        </span>
-      </a>
-
-      <a href="/admin/packages" class="card flex items-center gap-4 group
-                                  hover:border-outline-variant/60 transition-all duration-200">
-        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
-                     group-hover:text-primary transition-colors">package_2</span>
-        <div>
-          <p class="text-body-md font-semibold text-on-surface">Manage Packages</p>
-          <p class="text-label-xs text-on-surface-variant">Build routes, pricing previews, and package copywriting</p>
-        </div>
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
-          arrow_forward
-        </span>
-      </a>
-
-      <a href="/admin/categories" class="card flex items-center gap-4 group
-                                                hover:border-outline-variant/60 transition-all duration-200">
-        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
-                     group-hover:text-primary transition-colors">category</span>
-        <div>
-          <p class="text-body-md font-semibold text-on-surface">Categories</p>
-          <p class="text-label-xs text-on-surface-variant">Activity and experience categories</p>
-        </div>
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
-          arrow_forward
-        </span>
-      </a>
-
-      <a href="/admin/master-data/regions" class="card flex items-center gap-4 group
-                                              hover:border-outline-variant/60 transition-all duration-200">
-        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
-                     group-hover:text-primary transition-colors">location_on</span>
-        <div>
-          <p class="text-body-md font-semibold text-on-surface">Regions</p>
-          <p class="text-label-xs text-on-surface-variant">Bali geographical regions</p>
-        </div>
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
-          arrow_forward
-        </span>
-      </a>
-
-      <a href="/admin/master-data/tiers" class="card flex items-center gap-4 group
-                                              hover:border-outline-variant/60 transition-all duration-200">
-        <span class="material-symbols-outlined text-[24px] text-on-surface-variant
-                     group-hover:text-primary transition-colors">directions_car</span>
-        <div>
-          <p class="text-body-md font-semibold text-on-surface">Service Tiers</p>
-          <p class="text-label-xs text-on-surface-variant">Transport class (Standard, Premium, Luxury)</p>
-        </div>
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto">
-          arrow_forward
-        </span>
-      </a>
-
-    </div>
-  </section>
-
-  <!-- ── Session info ────────────────────────────────────────────────────── -->
-  <div class="border-t border-outline-variant/20 pt-stack-sm">
-    <p class="text-label-xs text-on-surface-variant/50">
-      Signed in as <strong>{{ admin.sub }}</strong> &nbsp;·&nbsp; Role: {{ admin.role }}
-    </p>
   </div>
 
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-warning">
+      <div class="inner">
+        <h3>{{ admin_count }}</h3>
+        <p>Active Admin Users</p>
+      </div>
+      <i class="small-box-icon bi bi-people"></i>
+      <a href="#" class="small-box-footer link-dark link-underline-opacity-0">
+        User access overview
+      </a>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-info">
+      <div class="inner">
+        <h3>MVP</h3>
+        <p>AdminLTE Ready</p>
+      </div>
+      <i class="small-box-icon bi bi-window-sidebar"></i>
+      <a href="/admin/dashboard" class="small-box-footer link-light link-underline-opacity-0">
+        Admin shell active
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">MVP Admin Modules</h3>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Purpose</th>
+                <th style="width: 140px;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Partners & Vendors</strong></td>
+                <td>Kelola penyedia internal, partner publik, kontak, status, dan visibility.</td>
+                <td><a class="btn btn-sm btn-primary" href="/admin/vendors">Open</a></td>
+              </tr>
+              <tr>
+                <td><strong>Vendor Products</strong></td>
+                <td>Kelola produk vendor seperti rental mobil, airport transfer, boat ticket, dan activity.</td>
+                <td><a class="btn btn-sm btn-primary" href="/admin/products">Open</a></td>
+              </tr>
+              <tr>
+                <td><strong>Destinations</strong></td>
+                <td>Review dan kelola data destinasi/properties yang tampil di website.</td>
+                <td><a class="btn btn-sm btn-primary" href="/admin/properties">Open</a></td>
+              </tr>
+              <tr>
+                <td><strong>Packages</strong></td>
+                <td>Bangun curated package, route, pricing preview, dan copywriting paket.</td>
+                <td><a class="btn btn-sm btn-primary" href="/admin/packages">Open</a></td>
+              </tr>
+              <tr>
+                <td><strong>Master Data</strong></td>
+                <td>Kelola category, region, dan transport service tier.</td>
+                <td><a class="btn btn-sm btn-secondary" href="/admin/categories">Open</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Session</h3>
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Name</dt>
+          <dd class="col-sm-8">{{ admin.name or "Admin" }}</dd>
+
+          <dt class="col-sm-4">Email</dt>
+          <dd class="col-sm-8 text-break">{{ admin.sub }}</dd>
+
+          <dt class="col-sm-4">Role</dt>
+          <dd class="col-sm-8"><span class="badge text-bg-dark">{{ admin.role }}</span></dd>
+        </dl>
+      </div>
+      <div class="card-footer d-flex gap-2">
+        <a href="/admin/logout" class="btn btn-outline-danger btn-sm">Sign out</a>
+        <a href="/" class="btn btn-outline-secondary btn-sm">Public site</a>
+      </div>
+    </div>
+
+    <div class="card card-outline card-secondary">
+      <div class="card-header">
+        <h3 class="card-title">Next Build</h3>
+      </div>
+      <div class="card-body">
+        <p class="mb-2">AdminLTE shell sudah siap. Setelah ini paling aman lanjutkan ke CRUD MVP:</p>
+        <ol class="mb-0 ps-3">
+          <li>Partners & Vendors</li>
+          <li>Vendor Products</li>
+          <li>Booking / inquiry flow</li>
+          <li>Payment monitor</li>
+        </ol>
+      </div>
+    </div>
+  </div>
 </div>
 
 {% endblock %}
