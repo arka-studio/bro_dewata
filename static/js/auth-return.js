@@ -16,7 +16,12 @@
     var menu = document.getElementById("mobile-menu");
     if (!toggle || !menu || toggle.dataset.boundAuthReturn === "1") return;
     toggle.dataset.boundAuthReturn = "1";
-    toggle.addEventListener("click", function () { menu.classList.toggle("open"); });
+    toggle.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      menu.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", menu.classList.contains("open") ? "true" : "false");
+    }, true);
   }
 
   function syncAirportResult() {
