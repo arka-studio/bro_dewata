@@ -1,7 +1,7 @@
 {% extends "admin/layouts/admin_base.html" %}
 
 {% block title %}Dashboard — Bro Dewata Admin{% endblock %}
-{% block description %}Bro Dewata admin dashboard — manage vendors, products, destinations, packages, and master data.{% endblock %}
+{% block description %}Bro Dewata admin dashboard — manage vendors, products, bookings, destinations, packages, and master data.{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
@@ -53,8 +53,8 @@
         <p>AdminLTE Ready</p>
       </div>
       <i class="small-box-icon bi bi-window-sidebar"></i>
-      <a href="/admin/dashboard" class="small-box-footer link-light link-underline-opacity-0">
-        Admin shell active
+      <a href="/admin/bookings" class="small-box-footer link-light link-underline-opacity-0">
+        Booking flow active
       </a>
     </div>
   </div>
@@ -86,6 +86,11 @@
                 <td><strong>Vendor Products</strong></td>
                 <td>Kelola produk vendor seperti rental mobil, airport transfer, boat ticket, dan activity.</td>
                 <td><a class="btn btn-sm btn-success" href="/admin/products">Ready</a></td>
+              </tr>
+              <tr>
+                <td><strong>Booking / Inquiry Flow</strong></td>
+                <td>Kelola request customer dari product, package, dan custom trip sampai siap payment.</td>
+                <td><a class="btn btn-sm btn-success" href="/admin/bookings">Ready</a></td>
               </tr>
               <tr>
                 <td><strong>Destinations</strong></td>
@@ -137,9 +142,8 @@
         <h3 class="card-title">Next Build</h3>
       </div>
       <div class="card-body">
-        <p class="mb-2">Partners & Vendors serta Vendor Products CRUD sudah masuk AdminLTE. Urutan berikutnya:</p>
+        <p class="mb-2">Partners & Vendors, Vendor Products, dan Booking / Inquiry Flow sudah masuk AdminLTE. Urutan berikutnya:</p>
         <ol class="mb-0 ps-3">
-          <li>Booking / inquiry flow</li>
           <li>Payment monitor</li>
         </ol>
       </div>
