@@ -1,0 +1,111 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Vendor Products — Bro Dewata Admin{% endblock %}
+{% block page_title %}Vendor Products{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3"><div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total }}</h3><p>Total Products</p></div><i class="small-box-icon bi bi-box-seam"></i></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><div class="small-box text-bg-success"><div class="inner"><h3>{{ stats.active }}</h3><p>Active</p></div><i class="small-box-icon bi bi-check2-circle"></i></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><div class="small-box text-bg-warning"><div class="inner"><h3>{{ stats.draft }}</h3><p>Draft</p></div><i class="small-box-icon bi bi-pencil-square"></i></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><div class="small-box text-bg-info"><div class="inner"><h3>{{ stats.public }}</h3><p>Public</p></div><i class="small-box-icon bi bi-globe2"></i></div></div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Vendor Product Directory</h3>
+    <div class="card-tools">
+      <a href="/admin/products/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Product</a>
+    </div>
+  </div>
+
+  <div class="card-body border-bottom">
+    <form method="get" action="/admin/products" class="row g-2 align-items-end">
+      <div class="col-12 col-lg-3">
+        <label class="form-label small text-muted" for="q">Search</label>
+        <input id="q" name="q" value="{{ current_q }}" type="search" class="form-control" placeholder="Product, vendor, slug...">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted" for="vendor">Vendor</label>
+        <select id="vendor" name="vendor" class="form-select">
+          <option value="all" {% if current_vendor == 'all' %}selected{% endif %}>All</option>
+          {% for item in vendors %}<option value="{{ item.slug }}" {% if current_vendor == item.slug %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted" for="category">Category</label>
+        <select id="category" name="category" class="form-select">
+          <option value="all" {% if current_category == 'all' %}selected{% endif %}>All</option>
+          {% for item in product_categories %}<option value="{{ item }}" {% if current_category == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="form-label small text-muted" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+          <option value="all" {% if current_status == 'all' %}selected{% endif %}>All</option>
+          {% for item in product_statuses %}<option value="{{ item }}" {% if current_status == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="form-label small text-muted" for="visibility">Visibility</label>
+        <select id="visibility" name="visibility" class="form-select">
+          <option value="all" {% if current_visibility == 'all' %}selected{% endif %}>All</option>
+          <option value="public" {% if current_visibility == 'public' %}selected{% endif %}>Public</option>
+          <option value="internal" {% if current_visibility == 'internal' %}selected{% endif %}>Internal</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="form-label small text-muted" for="featured">Featured</label>
+        <select id="featured" name="featured" class="form-select">
+          <option value="all" {% if current_featured == 'all' %}selected{% endif %}>All</option>
+          <option value="yes" {% if current_featured == 'yes' %}selected{% endif %}>Yes</option>
+          <option value="no" {% if current_featured == 'no' %}selected{% endif %}>No</option>
+        </select>
+      </div>
+      <div class="col-12 col-lg-2 d-grid"><button class="btn btn-dark" type="submit">Filter</button></div>
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Product</th><th>Vendor</th><th>Category</th><th>Price</th><th>Status</th><th>Visibility</th><th>Featured</th><th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in products %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded bg-body-secondary border overflow-hidden d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
+                  {% if product.cover_src %}<img src="{{ product.cover_src }}" class="w-100 h-100 object-fit-cover" alt="{{ product.name }}">{% else %}<i class="bi bi-image text-muted"></i>{% endif %}
+                </div>
+                <div><a href="/admin/products/{{ product.slug }}" class="fw-semibold text-decoration-none text-body">{{ product.name }}</a><div class="small text-muted">{{ product.slug }}</div></div>
+              </div>
+            </td>
+            <td>{{ product.vendor_name }}</td>
+            <td>{{ product.category|replace('_', ' ')|title }}</td>
+            <td>{% if product.base_price %}{{ product.currency }} {{ '{:,.0f}'.format(product.base_price).replace(',', '.') }} / {{ product.price_type|replace('_', ' ') }}{% else %}<span class="text-muted">N/A</span>{% endif %}</td>
+            <td>{% if product.status == 'active' %}<span class="badge text-bg-success">Active</span>{% elif product.status == 'hidden' %}<span class="badge text-bg-secondary">Hidden</span>{% else %}<span class="badge text-bg-warning">Draft</span>{% endif %}</td>
+            <td>{% if product.public_visibility %}<span class="badge text-bg-info">Public</span>{% else %}<span class="badge text-bg-dark">Internal</span>{% endif %}</td>
+            <td>{% if product.featured %}<i class="bi bi-star-fill text-warning"></i>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-primary" href="/admin/products/{{ product.slug }}"><i class="bi bi-eye"></i></a>
+                <a class="btn btn-outline-secondary" href="/admin/products/{{ product.slug }}/edit"><i class="bi bi-pencil"></i></a>
+                <a class="btn btn-outline-info" href="/admin/products/{{ product.slug }}/images"><i class="bi bi-images"></i></a>
+                <a class="btn btn-outline-dark" href="/admin/products/{{ product.slug }}/pricing"><i class="bi bi-cash"></i></a>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center py-5 text-muted"><i class="bi bi-inbox d-block fs-2 mb-2"></i>No vendor products found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
