@@ -1,0 +1,113 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Payment Monitor — Bro Dewata Admin{% endblock %}
+{% block page_title %}Payment Monitor{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total }}</h3><p>Total Payments</p></div><i class="small-box-icon bi bi-credit-card"></i></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-warning"><div class="inner"><h3>{{ stats.pending }}</h3><p>Pending</p></div><i class="small-box-icon bi bi-hourglass-split"></i></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success"><div class="inner"><h3>{{ stats.paid }}</h3><p>Paid</p></div><i class="small-box-icon bi bi-check2-circle"></i></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-danger"><div class="inner"><h3>{{ stats.failed }}</h3><p>Failed / Expired</p></div><i class="small-box-icon bi bi-x-circle"></i></div>
+  </div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Transactions</h3>
+    <div class="card-tools">
+      <a href="/admin/bookings" class="btn btn-outline-secondary btn-sm"><i class="bi bi-receipt me-1"></i>Bookings</a>
+    </div>
+  </div>
+
+  <div class="card-body border-bottom">
+    <form method="get" action="/admin/payments" class="row g-2 align-items-end">
+      <div class="col-12 col-lg-4">
+        <label for="q" class="form-label small text-muted">Search</label>
+        <input id="q" name="q" value="{{ current_q }}" type="search" class="form-control" placeholder="Payment code, order id, booking code, customer...">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="status" class="form-label small text-muted">Status</label>
+        <select id="status" name="status" class="form-select">
+          <option value="all" {% if current_status == 'all' %}selected{% endif %}>All</option>
+          {% for item in payment_statuses %}<option value="{{ item }}" {% if current_status == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="source" class="form-label small text-muted">Source</label>
+        <select id="source" name="source" class="form-select">
+          <option value="all" {% if current_source == 'all' %}selected{% endif %}>All</option>
+          <option value="bookings" {% if current_source == 'bookings' %}selected{% endif %}>Bookings</option>
+          <option value="booking" {% if current_source == 'booking' %}selected{% endif %}>Booking Module</option>
+          <option value="package" {% if current_source == 'package' %}selected{% endif %}>Package</option>
+          <option value="custom" {% if current_source == 'custom' %}selected{% endif %}>Custom</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="method" class="form-label small text-muted">Method</label>
+        <select id="method" name="method" class="form-select">
+          <option value="all" {% if current_method == 'all' %}selected{% endif %}>All</option>
+          {% for item in methods %}<option value="{{ item }}" {% if current_method == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-lg-2 d-grid"><button type="submit" class="btn btn-dark">Filter</button></div>
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Payment</th>
+            <th>Customer</th>
+            <th>Booking</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Updated</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for payment in payments %}
+          <tr>
+            <td>
+              <a href="/admin/payments/{{ payment.payment_code }}" class="fw-semibold text-decoration-none text-body">{{ payment.payment_code }}</a>
+              <div class="small text-muted">{{ payment.order_id or '-' }}</div>
+            </td>
+            <td>
+              <div class="fw-semibold">{{ payment.customer_name }}</div>
+              <div class="small text-muted">{{ payment.customer_phone or payment.customer_email or '-' }}</div>
+            </td>
+            <td>
+              {% if payment.booking_url %}<a href="{{ payment.booking_url }}" class="text-decoration-none">{{ payment.booking_code or payment.booking_id }}</a>{% else %}<span class="text-muted">-</span>{% endif %}
+              <div class="small text-muted">{{ payment.source_module }}</div>
+            </td>
+            <td>{{ payment.currency }} {{ '{:,.0f}'.format(payment.gross_amount).replace(',', '.') }}</td>
+            <td>{{ payment.selected_payment_method or payment.payment_type or '-' }}</td>
+            <td><span class="badge text-bg-{{ payment.status_badge }}">{{ payment.status|replace('_', ' ')|title }}</span></td>
+            <td><span class="small text-muted">{{ payment.updated_at or payment.created_at or '-' }}</span></td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="/admin/payments/{{ payment.payment_code }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i></a>
+                {% if payment.redirect_url %}<a href="{{ payment.redirect_url }}" target="_blank" rel="noopener" class="btn btn-outline-success"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center py-5 text-muted"><i class="bi bi-credit-card d-block fs-2 mb-2"></i>No payments found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
