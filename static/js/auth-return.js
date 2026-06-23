@@ -24,6 +24,15 @@
     }, true);
   }
 
+  function applyExploreMobileSearchLayout() {
+    if (window.location.pathname !== "/explore-experience") return;
+    if (document.getElementById("bd-explore-mobile-search-layout")) return;
+    var style = document.createElement("style");
+    style.id = "bd-explore-mobile-search-layout";
+    style.textContent = "@media(max-width:760px){#search-form.search-box{height:58px!important;min-height:58px!important;flex-wrap:nowrap!important;border-radius:999px!important;padding:0!important;}#search-form.search-box button{display:none!important;}#search-form.search-box input{height:100%!important;padding-right:22px!important;}#search-form.search-box span{flex:0 0 auto;}}";
+    document.head.appendChild(style);
+  }
+
   function syncAirportResult() {
     if (!window.location.pathname.startsWith("/transportation/airport-transfer/result")) return;
     try {
@@ -116,6 +125,7 @@
 
   function boot() {
     setupMobileMenu();
+    applyExploreMobileSearchLayout();
     wrapBookingHandlers();
     restoreAfterLogin();
     window.setTimeout(wrapBookingHandlers, 250);
