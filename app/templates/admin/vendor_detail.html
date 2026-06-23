@@ -1,219 +1,208 @@
-{% extends "base.html" %}
+{% extends "admin/layouts/admin_base.html" %}
 
 {% block title %}{{ vendor.name }} — Bro Dewata Admin{% endblock %}
+{% block page_title %}{{ vendor.name }}{% endblock %}
 
 {% block content %}
 
-<div class="space-y-stack-md">
-
-  <!-- ── Page header ────────────────────────────────────────────────────── -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
-              pb-stack-md border-b border-outline-variant/30">
-    <div class="flex items-center gap-3">
-      <a href="/admin/vendors" class="p-2 rounded-full hover:bg-surface-container transition-colors" aria-label="Back to vendors list">
-        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
-      </a>
-      <div>
-        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
-          Vendor Management
-        </p>
-        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
-          {{ vendor.name }}
-        </h1>
-      </div>
-    </div>
-    
-    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-      <button class="btn-secondary flex-1 sm:flex-none !h-10 !px-5 !text-[11px]">
-        <span class="material-symbols-outlined text-[16px]">edit</span>
-        Edit
-      </button>
-      {% if vendor.vendor_type == 'TRANSPORT' %}
-      <a href="/admin/vendor/experiences/add?vendor_slug={{ vendor.slug }}" 
-         class="btn-primary flex-1 sm:flex-none !h-10 !px-5 !text-[11px] !justify-center items-center flex gap-2 shadow-md">
-        <span class="material-symbols-outlined text-[16px]">add</span>
-        Add Product
-      </a>
-      {% else %}
-      <button hx-get="/admin/experiences/activity/modal?vendor_id={{ vendor._id }}" 
-              hx-target="body" 
-              hx-swap="beforeend" 
-              class="btn-primary flex-1 sm:flex-none !h-10 !px-5 !text-[11px] !justify-center shadow-md">
-        <span class="material-symbols-outlined text-[16px]">add</span>
-        Add Product
-      </button>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="grid lg:grid-cols-3 gap-y-20 lg:gap-x-stack-md items-start">
-    
-    <!-- ── Left Column: Vendor Profile ───────────────────────────────────── -->
-    <div class="lg:col-span-1 space-y-stack-md mb-stack-lg lg:mb-0">
-      <div class="card space-y-6">
-        
-        <!-- Logo & Main Info -->
-        <div class="flex flex-col items-center text-center space-y-4">
-          <div class="w-24 h-24 rounded-2xl bg-surface-container-highest flex items-center justify-center overflow-hidden border border-outline-variant/30">
-            {% if vendor.logo_url %}
-            <img src="/{{ vendor.logo_url }}" alt="{{ vendor.name }} logo" class="w-full h-full object-cover">
-            {% else %}
-            <span class="text-display font-bold text-on-surface-variant opacity-20">
-              {{ vendor.name[:1] | upper }}
-            </span>
-            {% endif %}
-          </div>
-          <div>
-            <h2 class="text-headline-md font-bold text-on-surface">{{ vendor.name }}</h2>
-            <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mt-1">
-              {{ vendor.slug }}
-            </p>
-          </div>
-          {% if vendor.is_active %}
-          <span class="chip-active !h-7 !px-3 !text-[10px]">Active Partner</span>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card card-outline card-primary">
+      <div class="card-body text-center">
+        <div class="mx-auto rounded bg-body-secondary border d-flex align-items-center justify-content-center overflow-hidden mb-3" style="width: 96px; height: 96px;">
+          {% if vendor.logo_src %}
+          <img src="{{ vendor.logo_src }}" alt="{{ vendor.name }} logo" class="w-100 h-100 object-fit-cover" />
           {% else %}
-          <span class="chip !h-7 !px-3 !text-[10px]">Inactive</span>
+          <span class="display-6 fw-bold text-muted">{{ vendor.name[:1]|upper }}</span>
           {% endif %}
         </div>
 
-        <div class="border-t border-outline-variant/20"></div>
+        <h3 class="profile-username mb-1">{{ vendor.name }}</h3>
+        <p class="text-muted mb-2">{{ vendor.slug }}</p>
 
-        <!-- Contact Info -->
-        <div class="space-y-4">
-          <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">Contact Details</p>
-          <div class="space-y-3">
-            <div class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[18px] text-on-surface-variant">mail</span>
-              <div class="min-w-0">
-                <p class="text-label-xs text-on-surface-variant opacity-60">Email</p>
-                <p class="text-body-md text-on-surface truncate">{{ vendor.email }}</p>
-              </div>
-            </div>
-            {% if vendor.phone %}
-            <div class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[18px] text-on-surface-variant">call</span>
-              <div class="min-w-0">
-                <p class="text-label-xs text-on-surface-variant opacity-60">Phone</p>
-                <p class="text-body-md text-on-surface">{{ vendor.phone }}</p>
-              </div>
-            </div>
-            {% endif %}
-            <div class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[18px] text-on-surface-variant">star</span>
-              <div class="min-w-0">
-                <p class="text-label-xs text-on-surface-variant opacity-60">Vendor Rating</p>
-                <p class="text-body-md text-on-surface font-semibold">{{ vendor.rating | default('0.0') }} / 5.0</p>
-              </div>
-            </div>
-          </div>
+        <div class="d-flex justify-content-center gap-2 flex-wrap mb-3">
+          <span class="badge text-bg-secondary">{{ vendor.type|title }}</span>
+          <span class="badge text-bg-light border text-body">{{ vendor.category|replace('_', ' ')|title }}</span>
+          {% if vendor.status == 'active' %}
+          <span class="badge text-bg-success">Active</span>
+          {% elif vendor.status == 'pending' %}
+          <span class="badge text-bg-warning">Pending</span>
+          {% elif vendor.status == 'blacklisted' %}
+          <span class="badge text-bg-danger">Blacklisted</span>
+          {% else %}
+          <span class="badge text-bg-secondary">Inactive</span>
+          {% endif %}
+          {% if vendor.public_visibility %}
+          <span class="badge text-bg-info">Public</span>
+          {% else %}
+          <span class="badge text-bg-dark">Internal</span>
+          {% endif %}
         </div>
 
-        <div class="border-t border-outline-variant/20"></div>
-
-        <!-- Bio -->
-        <div class="space-y-2">
-          <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">About</p>
-          <p class="text-body-md text-on-surface-variant leading-relaxed">
-            {{ vendor.description | default('No description provided.') }}
-          </p>
+        <div class="d-grid gap-2">
+          <a href="/admin/vendors/{{ vendor.slug }}/edit" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Edit Partner / Vendor
+          </a>
+          {% if vendor.category == 'transport' or vendor.vendor_type == 'TRANSPORT' %}
+          <a href="/admin/vendor/experiences/add?vendor_slug={{ vendor.slug }}" class="btn btn-outline-primary">
+            <i class="bi bi-plus-circle me-1"></i>Add Product
+          </a>
+          {% else %}
+          <button hx-get="/admin/experiences/activity/modal?vendor_id={{ vendor._id }}" hx-target="body" hx-swap="beforeend" class="btn btn-outline-primary">
+            <i class="bi bi-plus-circle me-1"></i>Add Product
+          </button>
+          {% endif %}
         </div>
       </div>
     </div>
 
-    <!-- ── Right Column: Products/Experiences ────────────────────────────── -->
-    <div class="lg:col-span-2 space-y-stack-md">
-      
-      <div class="flex items-center justify-between">
-        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">
-          Published Products ({{ products|length }})
-        </p>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Contact Details</h3>
       </div>
-
-      <div id="experience-list" class="space-y-6">
-        {% for product in products %}
-        <div class="card-tonal flex flex-col sm:flex-row items-start sm:items-center gap-4 group hover:bg-surface-container-highest transition-colors cursor-pointer">
-          <!-- Product Image -->
-          <div class="w-full sm:w-16 h-32 sm:h-16 rounded-xl bg-surface-container-lowest border border-outline-variant/20 overflow-hidden shrink-0">
-            {% set display_img = product.cover_url or (product.transport.exterior_photo_url if product.transport else None) or (product.tier.cover_url if product.tier else None) or (product.category.cover_url if product.category else None) %}
-            {% if display_img %}
-            <img src="/{{ display_img }}" alt="{{ product.name }}" class="w-full h-full object-cover">
-            {% else %}
-            <div class="w-full h-full flex items-center justify-center bg-surface-container">
-              <span class="material-symbols-outlined text-[32px] sm:text-[24px] text-on-surface-variant opacity-30">image</span>
-            </div>
-            {% endif %}
-          </div>
-          
-          <!-- Product Info -->
-          <div class="flex-1 min-w-0 w-full">
-            <h3 class="text-body-md font-semibold text-on-surface truncate sm:whitespace-normal">{{ product.name }}</h3>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
-              <span class="text-label-xs text-on-surface-variant opacity-70">{{ product.category_id | replace('-', ' ') | title }}</span>
-              <span class="hidden sm:inline w-1 h-1 rounded-full bg-outline-variant"></span>
-              <span class="text-label-xs font-bold text-primary flex items-center">
-                {% if product.starting_price %}
-                  Mulai Dari {{ product.starting_price | format_currency(product.currency) }}
+      <div class="card-body p-0">
+        <table class="table mb-0">
+          <tbody>
+            <tr>
+              <th style="width: 130px;">PIC</th>
+              <td>{{ vendor.contact_person or '-' }}</td>
+            </tr>
+            <tr>
+              <th>Email</th>
+              <td class="text-break">{{ vendor.email or '-' }}</td>
+            </tr>
+            <tr>
+              <th>Phone</th>
+              <td>{{ vendor.phone or '-' }}</td>
+            </tr>
+            <tr>
+              <th>WhatsApp</th>
+              <td>
+                {% if vendor.whatsapp %}
+                <a href="https://wa.me/{{ vendor.whatsapp }}" target="_blank" rel="noopener">{{ vendor.whatsapp }}</a>
                 {% else %}
-                  Mulai Dari N/A
-                  {% if product.category_id == 'transport' %}
-                  <span class="text-[9px] px-1.5 py-0.5 rounded bg-error/10 text-error/80 font-medium ml-2" title="Tier pricing configuration not found or service type candidates are empty.">
-                    Tier pricing missing
-                  </span>
-                  {% endif %}
+                -
                 {% endif %}
-              </span>
-            </div>
-          </div>
-
-          <!-- Status & Action -->
-          <div class="flex items-center gap-3">
-             <div id="publish-status-{{ product.slug }}">
-                 {% if product.is_published %}
-                 <button class="chip-active !h-6 !px-2 !text-[9px] !rounded-lg hover:opacity-80 transition-opacity"
-                         hx-patch="/products/{{ product.slug }}/publish?publish=false"
-                         hx-target="#publish-status-{{ product.slug }}"
-                         hx-swap="outerHTML">
-                     LIVE
-                 </button>
-                 {% else %}
-                 <button class="chip !h-6 !px-2 !text-[9px] !rounded-lg hover:bg-primary/20 hover:text-primary transition-all"
-                         hx-patch="/products/{{ product.slug }}/publish?publish=true"
-                         hx-target="#publish-status-{{ product.slug }}"
-                         hx-swap="outerHTML">
-                     DRAFT
-                 </button>
-                 {% endif %}
-             </div>
-             
-             <div class="flex items-center gap-1">
-                <a href="/admin/vendor/experiences/{{ product.slug }}/edit" 
-                   class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" 
-                   title="Edit Product">
-                    <span class="material-symbols-outlined text-[18px]">edit</span>
-                </a>
-                <button class="p-2 rounded-lg text-error/60 hover:bg-error/5 transition-colors" 
-                        hx-delete="/products/{{ product.slug }}"
-                        hx-confirm="Are you sure you want to delete this product?"
-                        hx-target="closest .card-tonal"
-                        hx-swap="outerHTML"
-                        title="Delete Product">
-                    <span class="material-symbols-outlined text-[18px]">delete</span>
-                </button>
-             </div>
-          </div>
-        </div>
-        {% else %}
-        <div class="card border-dashed border-2 text-center py-stack-md opacity-60">
-          <p class="text-body-md text-on-surface-variant">No products listed for this vendor yet.</p>
-          <a href="/admin/vendor/experiences/add?vendor_slug={{ vendor.slug }}" class="btn-tertiary mt-2">Create first product</a>
-        </div>
-        {% endfor %}
+              </td>
+            </tr>
+            <tr>
+              <th>Website</th>
+              <td class="text-break">
+                {% if vendor.website %}<a href="{{ vendor.website }}" target="_blank" rel="noopener">{{ vendor.website }}</a>{% else %}-{% endif %}
+              </td>
+            </tr>
+            <tr>
+              <th>Instagram</th>
+              <td class="text-break">
+                {% if vendor.instagram %}<a href="{{ vendor.instagram }}" target="_blank" rel="noopener">{{ vendor.instagram }}</a>{% else %}-{% endif %}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-
     </div>
 
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Status Quick Update</h3>
+      </div>
+      <div class="card-body">
+        <form method="post" action="/admin/vendors/{{ vendor.slug }}/status" class="d-flex gap-2">
+          <select name="status" class="form-select">
+            {% for item in vendor_statuses %}
+            <option value="{{ item }}" {% if vendor.status == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-dark">Update</button>
+        </form>
+      </div>
+    </div>
   </div>
 
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Profile</h3>
+      </div>
+      <div class="card-body">
+        <h5>Description</h5>
+        <p class="text-muted">{{ vendor.description or 'No description provided.' }}</p>
+
+        <h5 class="mt-4">Address</h5>
+        <p class="text-muted mb-0">{{ vendor.address or '-' }}</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Internal Notes</h3>
+      </div>
+      <div class="card-body">
+        <p class="text-muted mb-0" style="white-space: pre-wrap;">{{ vendor.internal_notes or 'No internal notes yet.' }}</p>
+      </div>
+    </div>
+
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">Vendor Products</h3>
+        <div class="card-tools">
+          <span class="badge text-bg-primary">{{ products|length }} products</span>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Starting Price</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for product in products %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ product.name }}</div>
+                  <div class="small text-muted">{{ product.slug }}</div>
+                </td>
+                <td>{{ product.category_id|default('product')|replace('-', ' ')|title }}</td>
+                <td>
+                  {% if product.starting_price %}
+                  {{ product.currency }} {{ '{:,.0f}'.format(product.starting_price).replace(',', '.') }}
+                  {% else %}
+                  <span class="text-muted">N/A</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if product.is_published %}
+                  <span class="badge text-bg-success">Live</span>
+                  {% else %}
+                  <span class="badge text-bg-secondary">Draft</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <a href="/admin/vendor/experiences/{{ product.slug }}/edit" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">
+                  <i class="bi bi-box d-block fs-2 mb-2"></i>
+                  No products listed for this vendor yet.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 {% endblock %}
