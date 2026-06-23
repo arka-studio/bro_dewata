@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ title or "Bro Dewata Admin" }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}Bro Dewata admin panel.{% endblock %}" />
+
+  <link
+    id="adminlte-css"
+    rel="stylesheet"
+    href="/admin/assets/adminlte/dist/css/adminlte.min.css"
+    onerror="this.onerror=null;this.href='/admin/assets/adminlte/dist/CSS/adminlte.min.css';"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+  />
+
+  <style>
+    :root {
+      --brod-admin-brand: #0f172a;
+    }
+
+    .brand-link {
+      text-decoration: none;
+    }
+
+    .brand-text {
+      letter-spacing: 0.01em;
+      font-weight: 700;
+    }
+
+    .app-sidebar .nav-link {
+      border-radius: 0.5rem;
+      margin-bottom: 0.125rem;
+    }
+
+    .app-sidebar .nav-link.active {
+      font-weight: 600;
+    }
+
+    .content-card-link {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .content-card-link:hover .card {
+      transform: translateY(-1px);
+    }
+
+    .card {
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+  </style>
+
+  {% block head_extra %}{% endblock %}
+</head>
+{% set current_path = request.url.path if request else '' %}
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+  <div class="app-wrapper">
+
+    <nav class="app-header navbar navbar-expand bg-body">
+      <div class="container-fluid">
+        <ul class="navbar-nav">
+          <li class="nav-item">
+            <button class="nav-link btn btn-link" type="button" data-lte-toggle="sidebar" aria-label="Toggle sidebar">
+              <i class="bi bi-list"></i>
+            </button>
+          </li>
+          <li class="nav-item d-none d-md-block">
+            <a href="/" class="nav-link">Public Site</a>
+          </li>
+          <li class="nav-item d-none d-md-block">
+            <a href="/health" class="nav-link">Health</a>
+          </li>
+        </ul>
+
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              {{ admin.name or admin.sub or "Admin" }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><span class="dropdown-item-text small text-muted">{{ admin.role or "admin" }}</span></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="/admin/logout">Sign out</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+      <div class="sidebar-brand">
+        <a href="/admin/dashboard" class="brand-link">
+          <span class="brand-text">Bro Dewata</span>
+        </a>
+      </div>
+
+      <div class="sidebar-wrapper">
+        <nav class="mt-2">
+          <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
+            <li class="nav-header">ADMIN</li>
+            <li class="nav-item">
+              <a href="/admin/dashboard" class="nav-link {% if current_path == '/admin/dashboard' %}active{% endif %}">
+                <i class="nav-icon bi bi-speedometer2"></i>
+                <p>Dashboard</p>
+              </a>
+            </li>
+
+            <li class="nav-header">CONTENT</li>
+            <li class="nav-item">
+              <a href="/admin/properties" class="nav-link {% if current_path.startswith('/admin/properties') %}active{% endif %}">
+                <i class="nav-icon bi bi-map"></i>
+                <p>Destinations</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/admin/packages" class="nav-link {% if current_path.startswith('/admin/packages') %}active{% endif %}">
+                <i class="nav-icon bi bi-box-seam"></i>
+                <p>Packages</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/admin/products" class="nav-link {% if current_path.startswith('/admin/products') %}active{% endif %}">
+                <i class="nav-icon bi bi-car-front"></i>
+                <p>Vendor Products</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/admin/experiences" class="nav-link {% if current_path.startswith('/admin/experiences') %}active{% endif %}">
+                <i class="nav-icon bi bi-compass"></i>
+                <p>Experiences</p>
+              </a>
+            </li>
+
+            <li class="nav-header">NETWORK</li>
+            <li class="nav-item">
+              <a href="/admin/vendors" class="nav-link {% if current_path.startswith('/admin/vendors') %}active{% endif %}">
+                <i class="nav-icon bi bi-shop"></i>
+                <p>Partners & Vendors</p>
+              </a>
+            </li>
+
+            <li class="nav-header">MASTER DATA</li>
+            <li class="nav-item">
+              <a href="/admin/categories" class="nav-link {% if current_path.startswith('/admin/categories') or current_path.startswith('/admin/master-data/categories') %}active{% endif %}">
+                <i class="nav-icon bi bi-tags"></i>
+                <p>Categories</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/admin/master-data/regions" class="nav-link {% if current_path.startswith('/admin/master-data/regions') %}active{% endif %}">
+                <i class="nav-icon bi bi-geo-alt"></i>
+                <p>Regions</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/admin/master-data/tiers" class="nav-link {% if current_path.startswith('/admin/master-data/tiers') %}active{% endif %}">
+                <i class="nav-icon bi bi-layers"></i>
+                <p>Service Tiers</p>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="app-content-header">
+        <div class="container-fluid">
+          {% block content_header %}
+          <div class="row">
+            <div class="col-sm-6">
+              <h1 class="mb-0">{% block page_title %}{{ title or "Admin" }}{% endblock %}</h1>
+            </div>
+            <div class="col-sm-6">
+              <ol class="breadcrumb float-sm-end">
+                <li class="breadcrumb-item"><a href="/admin/dashboard">Admin</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ self.page_title() }}</li>
+              </ol>
+            </div>
+          </div>
+          {% endblock %}
+        </div>
+      </div>
+
+      <div class="app-content">
+        <div class="container-fluid">
+          {% block content %}{% endblock %}
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="float-end d-none d-sm-inline">Bro Dewata Admin</div>
+      <strong>&copy; {{ now.year if now else 2026 }} Bro Dewata.</strong> All rights reserved.
+    </footer>
+  </div>
+
+  <script src="/admin/assets/adminlte/dist/js/adminlte.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
