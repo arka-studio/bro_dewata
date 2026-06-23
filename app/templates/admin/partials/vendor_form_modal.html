@@ -1,57 +1,42 @@
-<div id="vendor-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-  <!-- Backdrop -->
-  <div class="absolute inset-0 bg-surface-container-highest/60 backdrop-blur-sm" onclick="this.parentElement.remove()">
-  </div>
-
-  <!-- Modal Content -->
-  <div
-    class="relative w-full max-w-lg bg-surface rounded-3xl shadow-2xl border border-outline-variant/30 overflow-hidden animate-fade-in animate-zoom-in">
-
-    <div class="p-8 space-y-6">
-      <div class="flex items-center justify-between">
-        <h2 class="text-headline-md font-bold text-on-surface tracking-tight">Add New Vendor</h2>
-        <button onclick="document.getElementById('vendor-modal').remove()"
-          class="p-2 rounded-full hover:bg-surface-container transition-colors">
-          <span class="material-symbols-outlined">close</span>
+<div id="vendor-modal" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3" style="z-index: 2000; background: rgba(15, 23, 42, .55);">
+  <div class="card shadow-lg" style="max-width: 540px; width: 100%;">
+    <div class="card-header">
+      <h3 class="card-title mb-0">Invite New Vendor</h3>
+      <div class="card-tools">
+        <button type="button" class="btn btn-tool" onclick="document.getElementById('vendor-modal').remove()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
         </button>
       </div>
+    </div>
 
-      <form hx-post="/admin/vendors/register" hx-swap="none"
-        hx-on::after-request="if(event.detail.successful) document.getElementById('vendor-modal').remove()"
-        class="space-y-5">
-
-        <div class="space-y-2">
-          <label for="name" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Vendor
-            Name</label>
-          <input type="text" id="name" name="name" required placeholder="e.g. Dewata Surf School"
-            class="input-field w-full">
+    <form method="post" action="/admin/vendors/register">
+      <div class="card-body">
+        <div class="mb-3">
+          <label for="invite-name" class="form-label">Vendor Name</label>
+          <input type="text" id="invite-name" name="name" required placeholder="e.g. Dewata Surf School" class="form-control" />
         </div>
 
-        <div class="space-y-2">
-          <label for="email" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Email
-            Address</label>
-          <input type="email" id="email" name="email" required placeholder="vendor@example.com"
-            class="input-field w-full">
+        <div class="mb-3">
+          <label for="invite-email" class="form-label">Email Address</label>
+          <input type="email" id="invite-email" name="email" required placeholder="vendor@example.com" class="form-control" />
         </div>
 
-        <div class="space-y-2">
-          <label for="vendor_type" class="text-label-sm text-on-surface-variant uppercase tracking-widest px-1">Vendor
-            Type</label>
-          <select id="vendor_type" name="vendor_type" required class="input-field w-full appearance-none">
+        <div class="mb-0">
+          <label for="invite-vendor-type" class="form-label">Vendor Type</label>
+          <select id="invite-vendor-type" name="vendor_type" required class="form-select">
             <option value="ACTIVITY">Activity (Tours, Surf, etc)</option>
             <option value="TRANSPORT">Transport (Car Rental, Driver)</option>
           </select>
+          <div class="form-text">Invitation flow membuat akun vendor pending dan mengirim activation email.</div>
         </div>
+      </div>
 
-        <div class="pt-4 flex gap-3">
-          <button type="button" onclick="document.getElementById('vendor-modal').remove()"
-            class="btn-secondary flex-1">Cancel</button>
-          <button type="submit" class="btn-primary flex-1">
-            <span class="material-symbols-outlined text-[18px]">send</span>
-            Send Invitation
-          </button>
-        </div>
-      </form>
-    </div>
+      <div class="card-footer d-flex justify-content-end gap-2">
+        <button type="button" onclick="document.getElementById('vendor-modal').remove()" class="btn btn-outline-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-send me-1"></i>Send Invitation
+        </button>
+      </div>
+    </form>
   </div>
 </div>
