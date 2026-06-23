@@ -198,56 +198,15 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     return f"""
   <style id="bd-auth-aware-navbar-style">
     .site-header.bd-public-header {{ position: sticky; top: 0; z-index: 50; background: rgba(248,249,250,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(229,231,235,.9); }}
-    .bd-nav-container {{ width: min(1180px, calc(100% - 40px)); margin: 0 auto; }}
-    .bd-nav-inner {{ height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }}
-    .bd-brand {{ display: flex; align-items: center; gap: 12px; font-weight: 800; color: var(--green-dark, #006e2e); letter-spacing: -.02em; text-decoration: none; }}
-    .bd-brand-mark {{ width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 800; flex: 0 0 auto; }}
-    .bd-desktop-nav {{ display: flex; align-items: center; gap: 30px; }}
-    .bd-nav-link {{ position: relative; font-size: 14px; font-weight: 600; color: #3d4a3d; text-decoration: none; }}
-    .bd-nav-link:hover, .bd-nav-link.active {{ color: var(--green-dark, #006e2e); }}
-    .bd-desktop-nav .bd-nav-link.active::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 2px; border-radius: 999px; background: var(--green, #00b14f); }}
-    .bd-nav-btn {{ display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 0 22px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; transition: .2s; }}
-    .bd-nav-btn:hover {{ transform: translateY(-1px); }}
-    .bd-nav-btn-primary {{ background: var(--green, #00b14f); color: #fff; border: 1px solid var(--green, #00b14f); }}
-    .bd-nav-btn-primary:hover {{ background: var(--green-dark, #006e2e); border-color: var(--green-dark, #006e2e); }}
-    .bd-nav-btn-secondary {{ background: var(--card, #fff); color: var(--text, #111827); border: 1px solid var(--border, #e5e7eb); }}
-    .bd-nav-btn-secondary:hover {{ color: var(--green-dark, #006e2e); border-color: var(--green, #00b14f); }}
-    .bd-nav-auth-actions, .bd-nav-user {{ display: flex; align-items: center; gap: 12px; }}
-    .bd-nav-account {{ position: relative; }}
-    .bd-nav-account summary {{ list-style: none; display: inline-flex; min-height: 46px; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: #fff; padding: 4px 14px 4px 5px; color: var(--text, #111827); font-weight: 800; }}
-    .bd-nav-account summary::-webkit-details-marker {{ display: none; }}
-    .bd-nav-avatar {{ width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 900; flex: 0 0 auto; }}
-    .bd-nav-name {{ max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }}
-    .bd-nav-dropdown {{ position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 18px; background: #fff; box-shadow: 0 18px 42px rgba(17,24,39,.14); }}
-    .bd-nav-dropdown a {{ padding: 10px 12px; border-radius: 12px; color: #374151; font-size: 14px; font-weight: 700; text-decoration: none; }}
-    .bd-nav-dropdown a:hover {{ background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); }}
-    .bd-mobile-toggle {{ display: none; width: 42px; height: 42px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: var(--card, #fff); color: var(--green-dark, #006e2e); place-items: center; padding: 0; }}
-    .bd-mobile-nav {{ display: none; padding: 0 0 18px; gap: 14px; }}
-    .bd-mobile-nav.open {{ display: grid; }}
-    .bd-mobile-account-chip {{ display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 16px; background: #fff; font-weight: 800; color: var(--text, #111827); }}
-    @media (max-width: 980px) {{ .bd-desktop-nav, .bd-nav-auth-actions, .bd-nav-user {{ display: none; }} .bd-mobile-toggle {{ display: inline-grid; }} }}
-    @media (max-width: 640px) {{ .bd-nav-container {{ width: min(100% - 32px, 1180px); }} .bd-nav-inner {{ height: 68px; }} .bd-mobile-nav .bd-nav-btn {{ width: 100%; }} }}
+    .bd-nav-container {{ width: min(1180px, calc(100% - 40px)); margin: 0 auto; }} .bd-nav-inner {{ height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }} .bd-brand {{ display: flex; align-items: center; gap: 12px; font-weight: 800; color: var(--green-dark, #006e2e); letter-spacing: -.02em; text-decoration: none; }} .bd-brand-mark {{ width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 800; flex: 0 0 auto; }}
+    .bd-desktop-nav {{ display: flex; align-items: center; gap: 30px; }} .bd-nav-link {{ position: relative; font-size: 14px; font-weight: 600; color: #3d4a3d; text-decoration: none; }} .bd-nav-link:hover, .bd-nav-link.active {{ color: var(--green-dark, #006e2e); }} .bd-desktop-nav .bd-nav-link.active::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 2px; border-radius: 999px; background: var(--green, #00b14f); }}
+    .bd-nav-btn {{ display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 0 22px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; transition: .2s; }} .bd-nav-btn:hover {{ transform: translateY(-1px); }} .bd-nav-btn-primary {{ background: var(--green, #00b14f); color: #fff; border: 1px solid var(--green, #00b14f); }} .bd-nav-btn-primary:hover {{ background: var(--green-dark, #006e2e); border-color: var(--green-dark, #006e2e); }} .bd-nav-btn-secondary {{ background: var(--card, #fff); color: var(--text, #111827); border: 1px solid var(--border, #e5e7eb); }} .bd-nav-btn-secondary:hover {{ color: var(--green-dark, #006e2e); border-color: var(--green, #00b14f); }}
+    .bd-nav-auth-actions, .bd-nav-user {{ display: flex; align-items: center; gap: 12px; }} .bd-nav-account {{ position: relative; }} .bd-nav-account summary {{ list-style: none; display: inline-flex; min-height: 46px; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: #fff; padding: 4px 14px 4px 5px; color: var(--text, #111827); font-weight: 800; }} .bd-nav-account summary::-webkit-details-marker {{ display: none; }} .bd-nav-avatar {{ width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 900; flex: 0 0 auto; }} .bd-nav-name {{ max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }} .bd-nav-dropdown {{ position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 18px; background: #fff; box-shadow: 0 18px 42px rgba(17,24,39,.14); }} .bd-nav-dropdown a {{ padding: 10px 12px; border-radius: 12px; color: #374151; font-size: 14px; font-weight: 700; text-decoration: none; }} .bd-nav-dropdown a:hover {{ background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); }}
+    .bd-mobile-toggle {{ display: none; width: 42px; height: 42px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: var(--card, #fff); color: var(--green-dark, #006e2e); place-items: center; padding: 0; }} .bd-mobile-nav {{ display: none; padding: 0 0 18px; gap: 14px; }} .bd-mobile-nav.open {{ display: grid; }} .bd-mobile-account-chip {{ display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 16px; background: #fff; font-weight: 800; color: var(--text, #111827); }}
+    @media (max-width: 980px) {{ .bd-desktop-nav, .bd-nav-auth-actions, .bd-nav-user {{ display: none; }} .bd-mobile-toggle {{ display: inline-grid; }} }} @media (max-width: 640px) {{ .bd-nav-container {{ width: min(100% - 32px, 1180px); }} .bd-nav-inner {{ height: 68px; }} .bd-mobile-nav .bd-nav-btn {{ width: 100%; }} }}
   </style>
-  <header class="site-header bd-public-header">
-    <div class="bd-nav-container bd-nav-inner">
-      <a class="bd-brand" href="/" aria-label="Bro Dewata home"><span class="bd-brand-mark">BD</span><span>Bro Dewata</span></a>
-      <nav class="bd-desktop-nav" aria-label="Main navigation">
-        <a class="{home_class}" href="/">Home</a>
-        <a class="{transportation_class}" href="/transportation">Transportation</a>
-        <a class="{packages_class}" href="/packages">Packages</a>
-      </nav>
-      {desktop_actions}
-      <button id="mobile-toggle" class="bd-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
-    </div>
-    <nav id="mobile-menu" class="bd-nav-container bd-mobile-nav" aria-label="Mobile navigation">
-      <a class="{home_class}" href="/">Home</a>
-      <a class="{transportation_class}" href="/transportation">Transportation</a>
-      <a class="{packages_class}" href="/packages">Packages</a>
-      {mobile_actions}
-    </nav>
-  </header>
-  <script id="bd-customer-auth-state">window.BRO_DEWATA_CUSTOMER_AUTH = {auth_state_json};</script>
-  <script defer src="/static/js/auth-return.js?v=1"></script>
+  <header class="site-header bd-public-header"><div class="bd-nav-container bd-nav-inner"><a class="bd-brand" href="/" aria-label="Bro Dewata home"><span class="bd-brand-mark">BD</span><span>Bro Dewata</span></a><nav class="bd-desktop-nav" aria-label="Main navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a></nav>{desktop_actions}<button id="mobile-toggle" class="bd-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button></div><nav id="mobile-menu" class="bd-nav-container bd-mobile-nav" aria-label="Mobile navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a>{mobile_actions}</nav></header>
+  <script id="bd-customer-auth-state">window.BRO_DEWATA_CUSTOMER_AUTH = {auth_state_json};</script><script defer src="/static/js/auth-return.js?v=1"></script>
 """
 
 
@@ -273,24 +232,12 @@ async def _public_nav_middleware(request, call_next):
     try:
         html_text = body.decode("utf-8")
     except UnicodeDecodeError:
-        return Response(
-            content=body,
-            status_code=response.status_code,
-            headers=dict(response.headers),
-            media_type=getattr(response, "media_type", None),
-            background=getattr(response, "background", None),
-        )
+        return Response(content=body, status_code=response.status_code, headers=dict(response.headers), media_type=getattr(response, "media_type", None), background=getattr(response, "background", None))
 
     updated_html = _replace_public_nav(html_text, request, _read_customer_user(request))
     headers = dict(response.headers)
     headers.pop("content-length", None)
-    return Response(
-        content=updated_html,
-        status_code=response.status_code,
-        headers=headers,
-        media_type=getattr(response, "media_type", None),
-        background=getattr(response, "background", None),
-    )
+    return Response(content=updated_html, status_code=response.status_code, headers=headers, media_type=getattr(response, "media_type", None), background=getattr(response, "background", None))
 
 
 # ---------------------------------------------------------------------------
@@ -333,24 +280,13 @@ def _provider_label(profile: dict) -> str:
     return "Email / Firebase"
 
 
-def _profile_value(customer_user: dict, profile: dict, *keys, fallback="-") -> str:
-    for key in keys:
-        if profile.get(key) not in (None, ""):
-            return str(profile.get(key)).strip()
-        if customer_user.get(key) not in (None, ""):
-            return str(customer_user.get(key)).strip()
-    return fallback
-
-
 async def _load_customer_profile(customer_user: dict) -> dict:
     try:
         from app.core.database import get_collection
-
         users_col = get_collection("users")
         firebase_uid = customer_user.get("sub")
         email = customer_user.get("email")
-        query = {"firebase_uid": firebase_uid} if firebase_uid else {"email": email}
-        profile = await users_col.find_one(query)
+        profile = await users_col.find_one({"firebase_uid": firebase_uid} if firebase_uid else {"email": email})
         return profile or {}
     except Exception:
         return {}
@@ -361,89 +297,9 @@ def _build_account_shell(title: str, heading: str, subtitle: str, body: str, cus
     safe_title = html.escape(title)
     safe_heading = html.escape(heading)
     safe_subtitle = html.escape(subtitle)
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{safe_title} - Bro Dewata</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <style>
-    :root {{ --surface:#f8f9fa; --card:#fff; --text:#111827; --muted:#6b7280; --green:#00b14f; --green-dark:#006e2e; --green-soft:#e6f7ed; --border:#e5e7eb; --shadow:0 24px 70px rgba(17,24,39,.10); }}
-    * {{ box-sizing: border-box; }}
-    html {{ scroll-behavior: smooth; }}
-    body {{ margin:0; background:radial-gradient(circle at 18% 0%, rgba(0,177,79,.10), transparent 34%), var(--surface); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }}
-    a {{ color:inherit; text-decoration:none; }}
-    .account-main {{ width:min(1180px, calc(100% - 40px)); margin:0 auto; padding:56px 0 96px; }}
-    .account-hero {{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:end; margin-bottom:24px; }}
-    .account-eyebrow {{ margin:0 0 12px; color:var(--green-dark); font-size:12px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; }}
-    .account-title {{ margin:0 0 12px; font-size:clamp(38px, 5vw, 68px); line-height:.98; letter-spacing:-.055em; font-weight:900; }}
-    .account-copy {{ margin:0; max-width:680px; color:var(--muted); font-size:17px; line-height:1.75; }}
-    .account-top-actions {{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }}
-    .account-btn {{ min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:999px; padding:0 18px; font-size:12px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--border); background:#fff; transition:.18s ease; }}
-    .account-btn:hover {{ transform:translateY(-1px); border-color:var(--green); color:var(--green-dark); }}
-    .account-btn.primary {{ background:var(--green); border-color:var(--green); color:#fff; box-shadow:0 14px 28px rgba(0,177,79,.20); }}
-    .account-btn.primary:hover {{ background:var(--green-dark); border-color:var(--green-dark); color:#fff; }}
-    .account-grid {{ display:grid; grid-template-columns:minmax(0, 1.18fr) minmax(320px, .82fr); gap:24px; align-items:start; }}
-    .account-card {{ background:rgba(255,255,255,.94); border:1px solid rgba(229,231,235,.9); border-radius:30px; padding:28px; box-shadow:var(--shadow); }}
-    .profile-head {{ display:flex; align-items:center; gap:18px; margin-bottom:22px; }}
-    .profile-avatar {{ width:76px; height:76px; border-radius:24px; display:grid; place-items:center; background:linear-gradient(135deg, var(--green-soft), #fff); color:var(--green-dark); font-size:24px; font-weight:900; border:1px solid rgba(0,110,46,.12); overflow:hidden; flex:0 0 auto; }}
-    .profile-avatar img {{ width:100%; height:100%; object-fit:cover; }}
-    .profile-name {{ margin:0 0 6px; font-size:28px; line-height:1.1; letter-spacing:-.035em; font-weight:900; overflow-wrap:anywhere; }}
-    .profile-email {{ margin:0; color:var(--muted); line-height:1.45; overflow-wrap:anywhere; }}
-    .badge-row {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }}
-    .badge {{ display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 11px; border-radius:999px; background:var(--green-soft); color:var(--green-dark); font-size:12px; font-weight:900; }}
-    .badge.neutral {{ background:#f3f4f6; color:#374151; }}
-    .detail-grid {{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }}
-    .detail-item {{ border:1px solid var(--border); border-radius:20px; padding:16px; background:#fbfffc; min-width:0; }}
-    .detail-label {{ margin:0 0 8px; color:var(--muted); font-size:11px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }}
-    .detail-value {{ margin:0; font-size:15px; font-weight:800; color:var(--text); overflow-wrap:anywhere; line-height:1.45; }}
-    .section-title {{ margin:0 0 14px; font-size:20px; line-height:1.2; letter-spacing:-.025em; font-weight:900; }}
-    .quick-stack {{ display:grid; gap:11px; }}
-    .quick-link {{ display:flex; align-items:center; justify-content:space-between; gap:16px; border:1px solid var(--border); border-radius:20px; background:#fff; padding:15px 16px; transition:.18s ease; }}
-    .quick-link:hover {{ transform:translateY(-1px); border-color:var(--green); box-shadow:0 14px 28px rgba(17,24,39,.08); }}
-    .quick-link strong {{ display:block; font-size:14px; margin-bottom:3px; }}
-    .quick-link span {{ color:var(--muted); font-size:12px; line-height:1.35; }}
-    .icon-pill {{ width:38px; height:38px; border-radius:14px; display:grid; place-items:center; background:var(--green-soft); color:var(--green-dark); flex:0 0 auto; }}
-    .empty-state {{ margin-top:24px; border:1px dashed rgba(0,110,46,.28); border-radius:24px; padding:22px; background:linear-gradient(135deg, rgba(230,247,237,.65), rgba(255,255,255,.92)); }}
-    .empty-state p {{ margin:0 0 16px; color:var(--muted); line-height:1.65; }}
-    .draft-chip {{ display:inline-flex; align-items:center; gap:8px; border-radius:999px; background:#fff; border:1px solid var(--border); padding:9px 12px; color:#374151; font-size:12px; font-weight:800; }}
-    @media (max-width: 900px) {{
-      .account-main {{ width:min(100% - 32px, 1180px); padding:38px 0 72px; }}
-      .account-hero {{ grid-template-columns:1fr; gap:16px; align-items:start; }}
-      .account-top-actions {{ justify-content:flex-start; }}
-      .account-grid {{ grid-template-columns:1fr; }}
-      .account-card {{ border-radius:26px; padding:22px; }}
-      .detail-grid {{ grid-template-columns:1fr; }}
-      .profile-head {{ align-items:flex-start; }}
-      .profile-avatar {{ width:64px; height:64px; border-radius:20px; }}
-      .profile-name {{ font-size:24px; }}
-      .account-title {{ font-size:42px; }}
-      .account-copy {{ font-size:15px; }}
-    }}
-  </style>
-</head>
-<body>
-  <header class="site-header"></header>
-  <main class="account-main">
-    <section class="account-hero">
-      <div>
-        <p class="account-eyebrow">Customer Account</p>
-        <h1 class="account-title">{safe_heading}</h1>
-        <p class="account-copy">Hi {name}, {safe_subtitle}</p>
-      </div>
-      <div class="account-top-actions">
-        <a class="account-btn" href="/transportation">Continue Booking</a>
-        <a class="account-btn primary" href="/account/bookings">My Bookings</a>
-      </div>
-    </section>
-    {body}
-  </main>
-</body>
-</html>"""
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{safe_title} - Bro Dewata</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"><style>
+    :root {{ --surface:#f8f9fa; --card:#fff; --text:#111827; --muted:#6b7280; --green:#00b14f; --green-dark:#006e2e; --green-soft:#e6f7ed; --border:#e5e7eb; --shadow:0 24px 70px rgba(17,24,39,.10); }} * {{ box-sizing: border-box; }} body {{ margin:0; background:radial-gradient(circle at 18% 0%, rgba(0,177,79,.10), transparent 34%), var(--surface); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }} a {{ color:inherit; text-decoration:none; }} .account-main {{ width:min(1180px, calc(100% - 40px)); margin:0 auto; padding:56px 0 96px; }} .account-hero {{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:end; margin-bottom:24px; }} .account-eyebrow {{ margin:0 0 12px; color:var(--green-dark); font-size:12px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; }} .account-title {{ margin:0 0 12px; font-size:clamp(38px,5vw,68px); line-height:.98; letter-spacing:-.055em; font-weight:900; }} .account-copy {{ margin:0; max-width:680px; color:var(--muted); font-size:17px; line-height:1.75; }} .account-top-actions {{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }} .account-btn {{ min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:999px; padding:0 18px; font-size:12px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--border); background:#fff; }} .account-btn.primary {{ background:var(--green); border-color:var(--green); color:#fff; }} .account-grid {{ display:grid; grid-template-columns:minmax(0,1.18fr) minmax(320px,.82fr); gap:24px; align-items:start; }} .account-card {{ background:rgba(255,255,255,.94); border:1px solid rgba(229,231,235,.9); border-radius:30px; padding:28px; box-shadow:var(--shadow); }} .profile-head {{ display:flex; align-items:center; gap:18px; margin-bottom:22px; }} .profile-avatar {{ width:76px; height:76px; border-radius:24px; display:grid; place-items:center; background:linear-gradient(135deg,var(--green-soft),#fff); color:var(--green-dark); font-size:24px; font-weight:900; border:1px solid rgba(0,110,46,.12); overflow:hidden; flex:0 0 auto; }} .profile-avatar img {{ width:100%; height:100%; object-fit:cover; }} .profile-name {{ margin:0 0 6px; font-size:28px; line-height:1.1; letter-spacing:-.035em; font-weight:900; overflow-wrap:anywhere; }} .profile-email {{ margin:0; color:var(--muted); line-height:1.45; overflow-wrap:anywhere; }} .badge-row {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }} .badge {{ display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 11px; border-radius:999px; background:var(--green-soft); color:var(--green-dark); font-size:12px; font-weight:900; }} .badge.neutral {{ background:#f3f4f6; color:#374151; }} .detail-grid {{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }} .detail-item {{ border:1px solid var(--border); border-radius:20px; padding:16px; background:#fbfffc; min-width:0; }} .detail-label {{ margin:0 0 8px; color:var(--muted); font-size:11px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }} .detail-value {{ margin:0; font-size:15px; font-weight:800; color:var(--text); overflow-wrap:anywhere; line-height:1.45; }} .section-title {{ margin:0 0 14px; font-size:20px; line-height:1.2; letter-spacing:-.025em; font-weight:900; }} .quick-stack {{ display:grid; gap:11px; }} .quick-link {{ display:flex; align-items:center; justify-content:space-between; gap:16px; border:1px solid var(--border); border-radius:20px; background:#fff; padding:15px 16px; }} .quick-link strong {{ display:block; font-size:14px; margin-bottom:3px; }} .quick-link span {{ color:var(--muted); font-size:12px; line-height:1.35; }} .icon-pill {{ width:38px; height:38px; border-radius:14px; display:grid; place-items:center; background:var(--green-soft); color:var(--green-dark); flex:0 0 auto; }} .empty-state {{ margin-top:24px; border:1px dashed rgba(0,110,46,.28); border-radius:24px; padding:22px; background:linear-gradient(135deg,rgba(230,247,237,.65),rgba(255,255,255,.92)); }} .empty-state p {{ margin:0 0 16px; color:var(--muted); line-height:1.65; }} .draft-chip {{ display:inline-flex; align-items:center; gap:8px; border-radius:999px; background:#fff; border:1px solid var(--border); padding:9px 12px; color:#374151; font-size:12px; font-weight:800; }} @media(max-width:900px) {{ .account-main {{ width:min(100% - 32px,1180px); padding:38px 0 72px; }} .account-hero,.account-grid {{ grid-template-columns:1fr; }} .account-top-actions {{ justify-content:flex-start; }} .account-card {{ border-radius:26px; padding:22px; }} .detail-grid {{ grid-template-columns:1fr; }} .profile-head {{ align-items:flex-start; }} .profile-avatar {{ width:64px; height:64px; border-radius:20px; }} .profile-name {{ font-size:24px; }} .account-title {{ font-size:42px; }} .account-copy {{ font-size:15px; }} }}
+  </style></head><body><header class="site-header"></header><main class="account-main"><section class="account-hero"><div><p class="account-eyebrow">Customer Account</p><h1 class="account-title">{safe_heading}</h1><p class="account-copy">Hi {name}, {safe_subtitle}</p></div><div class="account-top-actions"><a class="account-btn" href="/transportation">Continue Booking</a><a class="account-btn primary" href="/account/bookings">My Bookings</a></div></section>{body}</main></body></html>"""
 
 
 def _profile_dashboard_body(customer_user: dict, profile: dict) -> str:
@@ -456,96 +312,19 @@ def _profile_dashboard_body(customer_user: dict, profile: dict) -> str:
     verified_class = "badge" if verified else "badge neutral"
     member_since = html.escape(_format_account_date(profile.get("created_at")))
     last_login = html.escape(_format_account_date(profile.get("last_login_at")))
-    firebase_uid = _coalesce(profile.get("firebase_uid"), customer_user.get("sub"), fallback="-")
-    short_uid = firebase_uid[:8] + "..." if firebase_uid and firebase_uid != "-" and len(firebase_uid) > 12 else firebase_uid
     photo_url = str(profile.get("photo_url") or "").strip()
     if photo_url.startswith(("http://", "https://")):
         avatar = f'<span class="profile-avatar"><img src="{html.escape(photo_url)}" alt="{html.escape(display_name)} avatar"></span>'
     else:
         avatar = f'<span class="profile-avatar">{initials}</span>'
-
     return f"""
-    <section class="account-grid">
-      <div>
-        <article class="account-card">
-          <div class="profile-head">
-            {avatar}
-            <div>
-              <h2 class="profile-name">{html.escape(display_name)}</h2>
-              <p class="profile-email">{html.escape(email)}</p>
-              <div class="badge-row">
-                <span class="{verified_class}"><span class="material-symbols-outlined" style="font-size:16px">verified</span>{verified_label}</span>
-                <span class="badge neutral"><span class="material-symbols-outlined" style="font-size:16px">passkey</span>{provider}</span>
-              </div>
-            </div>
-          </div>
-          <div class="detail-grid">
-            <div class="detail-item"><p class="detail-label">Name</p><p class="detail-value">{html.escape(display_name)}</p></div>
-            <div class="detail-item"><p class="detail-label">Email</p><p class="detail-value">{html.escape(email)}</p></div>
-            <div class="detail-item"><p class="detail-label">Provider</p><p class="detail-value">{provider}</p></div>
-            <div class="detail-item"><p class="detail-label">Email Status</p><p class="detail-value">{verified_label}</p></div>
-            <div class="detail-item"><p class="detail-label">Member Since</p><p class="detail-value">{member_since}</p></div>
-            <div class="detail-item"><p class="detail-label">Last Login</p><p class="detail-value">{last_login}</p></div>
-          </div>
-          <div class="empty-state">
-            <h3 class="section-title">Booking draft</h3>
-            <p id="booking-draft-copy">We will restore unfinished booking details in this browser after login when available.</p>
-            <span id="booking-draft-status" class="draft-chip"><span class="material-symbols-outlined" style="font-size:17px">inventory_2</span>No active draft detected</span>
-          </div>
-        </article>
-      </div>
-      <aside class="account-card">
-        <h3 class="section-title">Quick actions</h3>
-        <div class="quick-stack">
-          <a class="quick-link" href="/account/bookings"><div><strong>My Bookings</strong><span>View upcoming and previous Bro Dewata bookings.</span></div><span class="icon-pill"><span class="material-symbols-outlined">luggage</span></span></a>
-          <a class="quick-link" href="/transportation"><div><strong>Continue Booking</strong><span>Start or resume a transport booking flow.</span></div><span class="icon-pill"><span class="material-symbols-outlined">route</span></span></a>
-          <a class="quick-link" href="/forgot-password"><div><strong>Reset Password</strong><span>Send a Firebase password reset link to your email.</span></div><span class="icon-pill"><span class="material-symbols-outlined">lock_reset</span></span></a>
-          <a class="quick-link" href="/logout"><div><strong>Logout</strong><span>End this customer session on the current device.</span></div><span class="icon-pill"><span class="material-symbols-outlined">logout</span></span></a>
-        </div>
-        <div class="empty-state">
-          <h3 class="section-title">Booking history</h3>
-          <p>Your booking timeline is ready to connect once booking ownership is finalized. For now, new booking flows will preserve your page context after login.</p>
-          <a class="account-btn primary" href="/transportation">Browse Services</a>
-        </div>
-      </aside>
-    </section>
-    <script>
-      (function () {{
-        var status = document.getElementById('booking-draft-status');
-        var copy = document.getElementById('booking-draft-copy');
-        if (!status) return;
-        try {{
-          var draft = sessionStorage.getItem('brodewata_booking_draft');
-          var search = sessionStorage.getItem('last_search_payload');
-          if (draft || search) {{
-            status.innerHTML = '<span class="material-symbols-outlined" style="font-size:17px">task_alt</span>Booking draft available';
-            if (copy) copy.textContent = 'A booking draft exists in this browser. Continue from the booking page to restore it.';
-          }}
-        }} catch (_) {{}}
-      }})();
-    </script>
+    <section class="account-grid"><div><article class="account-card"><div class="profile-head">{avatar}<div><h2 class="profile-name">{html.escape(display_name)}</h2><p class="profile-email">{html.escape(email)}</p><div class="badge-row"><span class="{verified_class}"><span class="material-symbols-outlined" style="font-size:16px">verified</span>{verified_label}</span><span class="badge neutral"><span class="material-symbols-outlined" style="font-size:16px">passkey</span>{provider}</span></div></div></div><div class="detail-grid"><div class="detail-item"><p class="detail-label">Name</p><p class="detail-value">{html.escape(display_name)}</p></div><div class="detail-item"><p class="detail-label">Email</p><p class="detail-value">{html.escape(email)}</p></div><div class="detail-item"><p class="detail-label">Provider</p><p class="detail-value">{provider}</p></div><div class="detail-item"><p class="detail-label">Email Status</p><p class="detail-value">{verified_label}</p></div><div class="detail-item"><p class="detail-label">Member Since</p><p class="detail-value">{member_since}</p></div><div class="detail-item"><p class="detail-label">Last Login</p><p class="detail-value">{last_login}</p></div></div><div class="empty-state"><h3 class="section-title">Booking draft</h3><p>We will restore unfinished booking details in this browser after login when available.</p><span class="draft-chip"><span class="material-symbols-outlined" style="font-size:17px">inventory_2</span>Context restore enabled</span></div></article></div><aside class="account-card"><h3 class="section-title">Quick actions</h3><div class="quick-stack"><a class="quick-link" href="/account/bookings"><div><strong>My Bookings</strong><span>View upcoming and previous Bro Dewata bookings.</span></div><span class="icon-pill"><span class="material-symbols-outlined">luggage</span></span></a><a class="quick-link" href="/transportation"><div><strong>Continue Booking</strong><span>Start or resume a transport booking flow.</span></div><span class="icon-pill"><span class="material-symbols-outlined">route</span></span></a><a class="quick-link" href="/forgot-password"><div><strong>Reset Password</strong><span>Send a Firebase password reset link to your email.</span></div><span class="icon-pill"><span class="material-symbols-outlined">lock_reset</span></span></a><a class="quick-link" href="/logout"><div><strong>Logout</strong><span>End this customer session on the current device.</span></div><span class="icon-pill"><span class="material-symbols-outlined">logout</span></span></a></div><div class="empty-state"><h3 class="section-title">Booking history</h3><p>Your booking timeline is ready to connect once booking ownership is finalized. For now, new booking flows will preserve your page context after login.</p><a class="account-btn primary" href="/transportation">Browse Services</a></div></aside></section>
     """
 
 
 def _bookings_body() -> str:
     return """
-    <section class="account-grid">
-      <article class="account-card">
-        <h2 class="section-title">My Bookings</h2>
-        <div class="empty-state">
-          <h3 class="section-title">No booking timeline yet</h3>
-          <p>Your customer booking area is ready. Booking data can be connected here after the booking ownership flow is finalized.</p>
-          <div class="account-top-actions" style="justify-content:flex-start">
-            <a class="account-btn primary" href="/transportation">Book Transportation</a>
-            <a class="account-btn" href="/packages">Browse Packages</a>
-          </div>
-        </div>
-      </article>
-      <aside class="account-card">
-        <h3 class="section-title">Need help?</h3>
-        <p class="account-copy">Contact Bro Dewata support from the booking flow if you need availability confirmation or itinerary help.</p>
-      </aside>
-    </section>
+    <section class="account-grid"><article class="account-card"><h2 class="section-title">My Bookings</h2><div class="empty-state"><h3 class="section-title">No booking timeline yet</h3><p>Your customer booking area is ready. Booking data can be connected here after the booking ownership flow is finalized.</p><div class="account-top-actions" style="justify-content:flex-start"><a class="account-btn primary" href="/transportation">Book Transportation</a><a class="account-btn" href="/packages">Browse Packages</a></div></div></article><aside class="account-card"><h3 class="section-title">Need help?</h3><p class="account-copy">Contact Bro Dewata support from the booking flow if you need availability confirmation or itinerary help.</p></aside></section>
     """
 
 
@@ -556,52 +335,30 @@ def _register_customer_account_routes(app):
     @app.get("/account/profile", response_class=HTMLResponse, include_in_schema=False)
     async def customer_profile_page(request: fastapi.Request):
         from app.core.user_session import get_current_customer_user
-
         customer_user = get_current_customer_user(request)
         profile = await _load_customer_profile(customer_user)
         body = _profile_dashboard_body(customer_user, profile)
-        return HTMLResponse(
-            _build_account_shell(
-                "Profile",
-                "Your profile",
-                "manage your Bro Dewata customer journey from here.",
-                body,
-                customer_user,
-            )
-        )
+        return HTMLResponse(_build_account_shell("Profile", "Your profile", "manage your Bro Dewata customer journey from here.", body, customer_user))
 
     @app.get("/account/bookings", response_class=HTMLResponse, include_in_schema=False)
     async def customer_bookings_page(request: fastapi.Request):
         from app.core.user_session import get_current_customer_user
-
         customer_user = get_current_customer_user(request)
-        return HTMLResponse(
-            _build_account_shell(
-                "My Bookings",
-                "My Bookings",
-                "track booking activity and continue your Bali journey from here.",
-                _bookings_body(),
-                customer_user,
-            )
-        )
+        return HTMLResponse(_build_account_shell("My Bookings", "My Bookings", "track booking activity and continue your Bali journey from here.", _bookings_body(), customer_user))
 
     app.state.brod_customer_account_routes_registered = True
 
 
 def _custom_fastapi_init(self, *args, **kwargs):
     _ORIGINAL_FASTAPI_INIT(self, *args, **kwargs)
-
     if not getattr(self.state, "brod_user_auth_router_registered", False):
         try:
             from app.routes import user_auth
-
             self.include_router(user_auth.router, tags=["Public User Auth"])
             self.state.brod_user_auth_router_registered = True
         except Exception:
             self.state.brod_user_auth_router_registered = False
-
     _register_customer_account_routes(self)
-
     if not getattr(self.state, "brod_public_nav_middleware_registered", False):
         self.middleware("http")(_public_nav_middleware)
         self.state.brod_public_nav_middleware_registered = True
