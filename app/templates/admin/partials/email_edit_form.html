@@ -1,14 +1,9 @@
-<form hx-patch="/admin/vendors/{{ slug }}/email" 
-      hx-target="this" 
-      hx-swap="outerHTML" 
-      class="flex items-center gap-2">
-  <input type="email" name="email" value="{{ email }}" 
-         class="input-field !h-7 !px-2 !py-0 !text-[12px] !rounded-md w-48 border-primary" 
-         autofocus onfocus="this.select()">
-  <button type="submit" class="text-primary hover:text-primary-container">
-    <span class="material-symbols-outlined text-[16px]">check</span>
+<form hx-patch="/admin/vendors/{{ slug }}/email" hx-target="this" hx-swap="outerHTML" class="d-inline-flex align-items-center gap-1">
+  <input type="email" name="email" value="{{ email }}" class="form-control form-control-sm" style="width: 220px;" autofocus onfocus="this.select()" />
+  <button type="submit" class="btn btn-sm btn-outline-primary" title="Save">
+    <i class="bi bi-check"></i>
   </button>
-  <button type="button" onclick="location.reload()" class="text-on-surface-variant opacity-50">
-    <span class="material-symbols-outlined text-[16px]">close</span>
+  <button type="button" onclick="location.reload()" class="btn btn-sm btn-outline-secondary" title="Cancel">
+    <i class="bi bi-x"></i>
   </button>
 </form>
