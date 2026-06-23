@@ -1,0 +1,101 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Bookings & Inquiries — Bro Dewata Admin{% endblock %}
+{% block page_title %}Bookings & Inquiries{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total }}</h3><p>Total Requests</p></div><i class="small-box-icon bi bi-inbox"></i></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-info"><div class="inner"><h3>{{ stats.new }}</h3><p>New</p></div><i class="small-box-icon bi bi-bell"></i></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-warning"><div class="inner"><h3>{{ stats.waiting_payment }}</h3><p>Waiting Payment</p></div><i class="small-box-icon bi bi-hourglass-split"></i></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success"><div class="inner"><h3>{{ stats.confirmed }}</h3><p>Confirmed</p></div><i class="small-box-icon bi bi-check2-circle"></i></div>
+  </div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Booking / Inquiry Queue</h3>
+    <div class="card-tools">
+      <a href="/admin/bookings/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Booking</a>
+    </div>
+  </div>
+
+  <div class="card-body border-bottom">
+    <form method="get" action="/admin/bookings" class="row g-2 align-items-end">
+      <div class="col-12 col-lg-5">
+        <label for="q" class="form-label small text-muted">Search</label>
+        <input id="q" name="q" value="{{ current_q }}" type="search" class="form-control" placeholder="Booking code, customer, WhatsApp, product, vendor...">
+      </div>
+      <div class="col-6 col-lg-3">
+        <label for="status" class="form-label small text-muted">Status</label>
+        <select id="status" name="status" class="form-select">
+          <option value="all" {% if current_status == 'all' %}selected{% endif %}>All</option>
+          {% for item in booking_statuses %}<option value="{{ item }}" {% if current_status == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="booking_type" class="form-label small text-muted">Type</label>
+        <select id="booking_type" name="booking_type" class="form-select">
+          <option value="all" {% if current_type == 'all' %}selected{% endif %}>All</option>
+          {% for item in booking_types %}<option value="{{ item }}" {% if current_type == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-lg-2 d-grid"><button type="submit" class="btn btn-dark">Filter</button></div>
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Booking</th>
+            <th>Customer</th>
+            <th>Type</th>
+            <th>Product / Package</th>
+            <th>Travel Date</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for booking in bookings %}
+          <tr>
+            <td>
+              <a href="/admin/bookings/{{ booking.booking_code or booking._id }}" class="fw-semibold text-decoration-none text-body">{{ booking.booking_code or booking._id }}</a>
+              <div class="small text-muted">{{ booking.created_at or '-' }}</div>
+            </td>
+            <td>
+              <div class="fw-semibold">{{ booking.customer_name }}</div>
+              <div class="small text-muted">{{ booking.customer_whatsapp or booking.customer_email or '-' }}</div>
+            </td>
+            <td><span class="badge text-bg-light border text-body">{{ booking.booking_type|title }}</span></td>
+            <td>
+              <div>{{ booking.product_name }}</div>
+              <div class="small text-muted">Vendor: {{ booking.vendor_name }}</div>
+            </td>
+            <td>{{ booking.travel_date or '-' }}</td>
+            <td><span class="badge text-bg-{{ booking.status_badge }}">{{ booking.status|replace('_', ' ')|title }}</span></td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="/admin/bookings/{{ booking.booking_code or booking._id }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i></a>
+                <a href="/admin/bookings/{{ booking.booking_code or booking._id }}/edit" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-inbox d-block fs-2 mb-2"></i>No bookings or inquiries found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
