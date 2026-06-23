@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import re
 from decimal import Decimal
@@ -108,6 +108,7 @@ def _prepare_payment(doc: dict) -> dict:
     booking_code = item.get("booking_code") or source.get("booking_code")
     booking_id = source.get("id")
     collection = source.get("collection") or source.get("type") or "booking"
+    source_module = source.get("module") or source.get("type") or source.get("collection") or "booking"
 
     item.update(
         {
@@ -128,7 +129,7 @@ def _prepare_payment(doc: dict) -> dict:
             "customer_phone": item.get("customer_whatsapp") or _customer_phone(customer),
             "customer_email": item.get("customer_email") or customer.get("email"),
             "source_collection": collection,
-            "source_module": source.get("module") or item.get("source") or "booking",
+            "source_module": source_module,
             "booking_code": booking_code,
             "booking_id": booking_id,
             "booking_url": f"/admin/bookings/{booking_code or booking_id}" if (booking_code or booking_id) else None,
@@ -263,7 +264,7 @@ async def payment_detail(request: Request, payment_id: str, admin: dict = Depend
 @router.post("/admin/payments/{payment_id}/notes", response_class=HTMLResponse)
 async def payment_notes_update(
     payment_id: str,
-    admin_notes: str = Form(None),
+    admin_notes: str | None = Form(None),
     admin: dict = Depends(require_admin),
 ):
     collection = get_collection("payments")
@@ -272,7 +273,7 @@ async def payment_notes_update(
         raise HTTPException(status_code=404, detail="Payment not found")
     await collection.update_one(
         {"_id": payment_doc["_id"]},
-        {"$set": {"admin_notes": _clean(admin_notes), "updated_at": datetime.utcnow()}},
+        {"$set": {"admin_notes": _clean(admin_notes), "updated_at": datetime.now(timezone.utc)}},
     )
     return RedirectResponse(url=f"/admin/payments/{payment_doc.get('payment_code') or payment_id}?notes_updated=1", status_code=303)
 
