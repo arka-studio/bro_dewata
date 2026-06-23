@@ -1,7 +1,7 @@
 {% extends "admin/layouts/admin_base.html" %}
 
 {% block title %}Dashboard — Bro Dewata Admin{% endblock %}
-{% block description %}Bro Dewata admin dashboard — manage vendors, products, bookings, destinations, packages, and master data.{% endblock %}
+{% block description %}Bro Dewata admin dashboard — manage vendors, products, bookings, payments, destinations, packages, and master data.{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
@@ -53,8 +53,8 @@
         <p>AdminLTE Ready</p>
       </div>
       <i class="small-box-icon bi bi-window-sidebar"></i>
-      <a href="/admin/bookings" class="small-box-footer link-light link-underline-opacity-0">
-        Booking flow active
+      <a href="/admin/payments" class="small-box-footer link-light link-underline-opacity-0">
+        Payment monitor active
       </a>
     </div>
   </div>
@@ -91,6 +91,11 @@
                 <td><strong>Booking / Inquiry Flow</strong></td>
                 <td>Kelola request customer dari product, package, dan custom trip sampai siap payment.</td>
                 <td><a class="btn btn-sm btn-success" href="/admin/bookings">Ready</a></td>
+              </tr>
+              <tr>
+                <td><strong>Payment Monitor</strong></td>
+                <td>Pantau transaksi Midtrans, status payment, Snap URL, dan relasi booking.</td>
+                <td><a class="btn btn-sm btn-success" href="/admin/payments">Ready</a></td>
               </tr>
               <tr>
                 <td><strong>Destinations</strong></td>
@@ -142,9 +147,11 @@
         <h3 class="card-title">Next Build</h3>
       </div>
       <div class="card-body">
-        <p class="mb-2">Partners & Vendors, Vendor Products, dan Booking / Inquiry Flow sudah masuk AdminLTE. Urutan berikutnya:</p>
+        <p class="mb-2">AdminLTE MVP operations sudah siap. Rekomendasi berikutnya:</p>
         <ol class="mb-0 ps-3">
-          <li>Payment monitor</li>
+          <li>Hubungkan form publik product/package ke inquiry endpoint</li>
+          <li>Tampilkan payment summary di booking detail</li>
+          <li>Runtime QA di VPS</li>
         </ol>
       </div>
     </div>
