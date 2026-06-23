@@ -1,80 +1,80 @@
 {% for vendor in vendors %}
-<div class="card flex flex-col sm:flex-row items-start sm:items-center gap-4 group 
-            hover:border-outline-variant/60 transition-all duration-200"
-     id="vendor-{{ vendor.slug }}">
-  
-  <!-- Vendor Logo/Initials -->
-  <div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center overflow-hidden shrink-0 border border-outline-variant/20">
-    {% if vendor.logo_url %}
-    <img src="/{{ vendor.logo_url }}" alt="{{ vendor.name }} logo" class="w-full h-full object-cover">
-    {% else %}
-    <span class="text-headline-md font-bold text-on-surface-variant opacity-30">
-      {{ vendor.name[:1] | upper }}
-    </span>
-    {% endif %}
-  </div>
-
-  <!-- Vendor Details -->
-  <div class="flex-1 min-w-0 w-full">
-    <div class="flex items-center gap-2 mb-1">
-      <h3 class="text-body-md font-semibold text-on-surface truncate">{{ vendor.name }}</h3>
-      {% if vendor.is_active %}
-      <span class="chip-active !h-5 !px-2 !text-[9px] !rounded-md">ACTIVE</span>
-      {% else %}
-      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 text-[9px] font-bold uppercase tracking-wider">
-        <span class="w-1 h-1 rounded-full bg-orange-500"></span>
-        PENDING
-      </span>
-      {% endif %}
-      <span class="text-[10px] text-on-surface-variant/50 px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/20">
-        {{ vendor.vendor_type }}
-      </span>
-    </div>
-    
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-label-xs text-on-surface-variant opacity-70">
-      <!-- Email with Inline Edit -->
-      <div class="flex items-center gap-1 group/email">
-        <span class="material-symbols-outlined text-[14px]">mail</span>
-        <span id="email-{{ vendor.slug }}" 
-              class="truncate">{{ vendor.email }}</span>
-        
-        {% if not vendor.is_active %}
-        <button class="opacity-0 group-hover/email:opacity-100 transition-opacity p-1 rounded-md hover:bg-surface-container"
-                hx-get="/admin/vendors/{{ vendor.slug }}/edit-email-form"
-                hx-target="#email-{{ vendor.slug }}"
-                hx-swap="outerHTML">
-          <span class="material-symbols-outlined text-[12px]">edit</span>
-        </button>
+<tr id="vendor-{{ vendor.slug }}">
+  <td>
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded bg-body-secondary border d-flex align-items-center justify-content-center overflow-hidden" style="width: 44px; height: 44px;">
+        {% if vendor.logo_src %}
+        <img src="{{ vendor.logo_src }}" alt="{{ vendor.name }} logo" class="w-100 h-100 object-fit-cover" />
+        {% else %}
+        <span class="fw-bold text-muted">{{ vendor.name[:1] | upper }}</span>
         {% endif %}
       </div>
-
-      <span class="flex items-center gap-1">
-        <span class="material-symbols-outlined text-[14px]">star</span>
-        {{ vendor.rating | default('0.0') }}
-      </span>
+      <div class="min-w-0">
+        <a href="/admin/vendors/{{ vendor.slug }}" class="fw-semibold text-decoration-none text-body d-block">
+          {{ vendor.name }}
+        </a>
+        <div class="small text-muted text-truncate" style="max-width: 280px;">{{ vendor.slug }}</div>
+        {% if vendor.contact_person %}
+        <div class="small text-muted">PIC: {{ vendor.contact_person }}</div>
+        {% endif %}
+      </div>
     </div>
-  </div>
-
-  <!-- Actions -->
-  <div class="flex items-center gap-2 self-end sm:self-auto ml-auto pt-3 sm:pt-0 border-t sm:border-0 border-outline-variant/10 w-full sm:w-auto justify-end">
-    {% if not vendor.is_active %}
-    <button class="btn-tertiary !h-8 !px-3 !text-[10px] gap-1.5"
-            hx-post="/admin/vendors/{{ vendor.slug }}/resend"
-            hx-swap="none">
-      <span class="material-symbols-outlined text-[14px]">history</span>
-      Resend
-    </button>
+  </td>
+  <td>
+    <span class="badge text-bg-secondary">{{ vendor.type|title }}</span>
+  </td>
+  <td>{{ vendor.category|replace('_', ' ')|title }}</td>
+  <td>
+    <div class="small">
+      {% if vendor.email %}<div><i class="bi bi-envelope me-1"></i>{{ vendor.email }}</div>{% endif %}
+      {% if vendor.display_phone != '-' %}<div><i class="bi bi-whatsapp me-1"></i>{{ vendor.display_phone }}</div>{% endif %}
+      {% if not vendor.email and vendor.display_phone == '-' %}<span class="text-muted">No contact</span>{% endif %}
+    </div>
+  </td>
+  <td>
+    {% if vendor.status == 'active' %}
+    <span class="badge text-bg-success">Active</span>
+    {% elif vendor.status == 'pending' %}
+    <span class="badge text-bg-warning">Pending</span>
+    {% elif vendor.status == 'blacklisted' %}
+    <span class="badge text-bg-danger">Blacklisted</span>
+    {% else %}
+    <span class="badge text-bg-secondary">Inactive</span>
     {% endif %}
-    
-    <a href="/admin/vendors/{{ vendor.slug }}" 
-       class="p-2 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary transition-all" 
-       aria-label="View vendor detail">
-      <span class="material-symbols-outlined text-[20px]">visibility</span>
-    </a>
-  </div>
-</div>
+  </td>
+  <td>
+    {% if vendor.public_visibility %}
+    <span class="badge text-bg-info">Public</span>
+    {% else %}
+    <span class="badge text-bg-dark">Internal</span>
+    {% endif %}
+  </td>
+  <td class="text-center">
+    <span class="badge text-bg-light border">{{ vendor.product_count or 0 }}</span>
+  </td>
+  <td class="text-end">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Vendor actions">
+      <a href="/admin/vendors/{{ vendor.slug }}" class="btn btn-outline-primary" title="View">
+        <i class="bi bi-eye"></i>
+      </a>
+      <a href="/admin/vendors/{{ vendor.slug }}/edit" class="btn btn-outline-secondary" title="Edit">
+        <i class="bi bi-pencil"></i>
+      </a>
+      {% if vendor.status != 'active' and vendor.email %}
+      <form method="post" action="/admin/vendors/{{ vendor.slug }}/resend" class="d-inline">
+        <button type="submit" class="btn btn-outline-info" title="Resend invitation">
+          <i class="bi bi-send"></i>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </td>
+</tr>
 {% else %}
-<div class="card border-dashed border-2 text-center py-stack-lg opacity-40">
-  <p class="text-body-md text-on-surface-variant">No vendors match your filter.</p>
-</div>
+<tr>
+  <td colspan="8" class="text-center py-5 text-muted">
+    <i class="bi bi-inbox d-block fs-2 mb-2"></i>
+    No partners or vendors match your filter.
+  </td>
+</tr>
 {% endfor %}
