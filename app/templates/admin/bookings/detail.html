@@ -1,0 +1,67 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}{{ booking.booking_code or booking._id }} — Bro Dewata Admin{% endblock %}
+{% block page_title %}{{ booking.booking_code or 'Booking Detail' }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card card-outline card-primary">
+      <div class="card-body text-center">
+        <div class="display-6 mb-2"><i class="bi bi-receipt"></i></div>
+        <h3 class="profile-username mb-1">{{ booking.booking_code or booking._id }}</h3>
+        <p class="text-muted mb-2">{{ booking.booking_type|title }} inquiry</p>
+        <span class="badge text-bg-{{ booking.status_badge }} fs-6">{{ booking.status|replace('_', ' ')|title }}</span>
+        <div class="d-grid gap-2 mt-4">
+          <a href="/admin/bookings/{{ booking.booking_code or booking._id }}/edit" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit Booking</a>
+          {% if booking.customer_whatsapp %}<a href="https://wa.me/{{ booking.customer_whatsapp }}" target="_blank" rel="noopener" class="btn btn-success"><i class="bi bi-whatsapp me-1"></i>Contact WhatsApp</a>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Quick Status Update</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/bookings/{{ booking.booking_code or booking._id }}/status">
+          <div class="mb-3"><select name="status" class="form-select">{% for item in booking_statuses %}<option value="{{ item }}" {% if booking.status == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+          <div class="mb-3"><textarea name="admin_notes" rows="4" class="form-control" placeholder="Internal follow-up note">{{ booking.admin_notes or '' }}</textarea></div>
+          <button type="submit" class="btn btn-dark w-100">Update Status</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Timeline</h3></div>
+      <div class="card-body">
+        {% for item in booking.status_history or [] %}
+        <div class="mb-3"><div class="fw-semibold">{{ item.status|replace('_', ' ')|title }}</div><div class="small text-muted">{{ item.at or '-' }} · {{ item.by or 'system' }}</div>{% if item.note %}<div class="small">{{ item.note }}</div>{% endif %}</div>
+        {% else %}<p class="text-muted mb-0">No status history yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card"><div class="card-header"><h3 class="card-title">Customer</h3></div><div class="card-body p-0"><table class="table mb-0"><tbody>
+      <tr><th style="width:180px;">Name</th><td>{{ booking.customer_name }}</td></tr>
+      <tr><th>WhatsApp</th><td>{% if booking.customer_whatsapp %}<a href="https://wa.me/{{ booking.customer_whatsapp }}" target="_blank" rel="noopener">{{ booking.customer_whatsapp }}</a>{% else %}-{% endif %}</td></tr>
+      <tr><th>Email</th><td class="text-break">{{ booking.customer_email or '-' }}</td></tr>
+      <tr><th>Guests</th><td>{{ booking.guest_count or '-' }}</td></tr>
+    </tbody></table></div></div>
+
+    <div class="card"><div class="card-header"><h3 class="card-title">Booking Item</h3></div><div class="card-body p-0"><table class="table mb-0"><tbody>
+      <tr><th style="width:180px;">Type</th><td>{{ booking.booking_type|title }}</td></tr>
+      <tr><th>Product / Package</th><td>{{ booking.product_name }}{% if booking.product_slug %}<div class="small text-muted">{{ booking.product_slug }}</div>{% endif %}</td></tr>
+      <tr><th>Vendor</th><td>{{ booking.vendor_name }}{% if booking.vendor_slug %}<div><a href="/admin/vendors/{{ booking.vendor_slug }}" class="small">Open vendor</a></div>{% endif %}</td></tr>
+      <tr><th>Travel Date</th><td>{{ booking.travel_date or '-' }}</td></tr>
+    </tbody></table></div></div>
+
+    <div class="card"><div class="card-header"><h3 class="card-title">Trip Details</h3></div><div class="card-body">
+      <h5>Pickup Location</h5><p class="text-muted" style="white-space:pre-wrap;">{{ booking.pickup_location or '-' }}</p>
+      <h5>Dropoff Location</h5><p class="text-muted" style="white-space:pre-wrap;">{{ booking.dropoff_location or '-' }}</p>
+      <h5>Customer Notes</h5><p class="text-muted mb-0" style="white-space:pre-wrap;">{{ booking.notes or '-' }}</p>
+    </div></div>
+
+    <div class="card card-outline card-secondary"><div class="card-header"><h3 class="card-title">Internal Notes</h3></div><div class="card-body"><p class="text-muted mb-0" style="white-space:pre-wrap;">{{ booking.admin_notes or 'No internal notes yet.' }}</p></div></div>
+  </div>
+</div>
+{% endblock %}
