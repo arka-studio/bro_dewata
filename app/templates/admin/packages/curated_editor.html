@@ -1,0 +1,239 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Curated Package Editor — Bro Dewata Admin{% endblock %}
+{% block description %}Edit curated package content, pricing, availability, SEO metadata, and JSON-LD preview.{% endblock %}
+{% block page_title %}Curated Package Editor{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card card-outline card-primary">
+      <div class="card-body d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center">
+        <div>
+          <h3 class="mb-1">{{ package.name }}</h3>
+          <div class="text-muted small">{{ package.slug }} · {{ package.package_type or 'curated_experience' }}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/admin/packages" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+          <a href="/admin/packages/{{ package.slug }}/copywriting" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-text me-1"></i>Copywriting</a>
+          <a href="/packages/{{ package.slug }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>Public URL</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="editor-error" class="alert alert-danger d-none" role="alert"></div>
+<div id="editor-status" class="small text-muted mb-3"></div>
+
+<div class="row g-3 align-items-start">
+  <div class="col-lg-8">
+    <div class="card card-outline card-primary">
+      <div class="card-header"><h3 class="card-title">Basic Info</h3></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label" for="pkg-name">Package Name</label>
+            <input id="pkg-name" class="form-control" value="{{ package.name or '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="pkg-slug">Slug <span class="text-muted small">auto</span></label>
+            <input id="pkg-slug" class="form-control" value="{{ package.slug or '' }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="pkg-subtitle">Subtitle</label>
+            <input id="pkg-subtitle" class="form-control" value="{{ package.subtitle or '' }}" placeholder="An Exclusive Spiritual Journey to Batukaru">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="pkg-theme">Theme</label>
+            <select id="pkg-theme" class="form-select">
+              {% for value, label in theme_options.items() %}
+              <option value="{{ value }}" {% if package.experience_theme == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="pkg-vendor">Vendor Slug</label>
+            <input id="pkg-vendor" class="form-control" value="{{ package.vendor_slug or 'bro-dewata' }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="pkg-cover">Cover / OG Image URL</label>
+            <input id="pkg-cover" class="form-control" value="{{ package.cover_url or '' }}" placeholder="https://cdn.brodewata.com/...">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="pkg-audience">Target Audience <span class="text-muted small">one per line</span></label>
+            <textarea id="pkg-audience" rows="3" class="form-control">{{ (package.target_audience or [])|join('\n') }}</textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="pkg-overview">Overview</label>
+            <textarea id="pkg-overview" rows="8" class="form-control">{{ package.overview or '' }}</textarea>
+          </div>
+          <div class="col-12">
+            <div class="form-check form-switch d-inline-block me-4">
+              <input id="pkg-popular" type="checkbox" class="form-check-input" {% if package.is_popular %}checked{% endif %}>
+              <label class="form-check-label" for="pkg-popular">Popular</label>
+            </div>
+            <div class="form-check form-switch d-inline-block">
+              <input id="pkg-published" type="checkbox" class="form-check-input" {% if package.is_published %}checked{% endif %}>
+              <label class="form-check-label" for="pkg-published">Published</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Story Sections</h3>
+        <button id="add-story" type="button" class="btn btn-primary btn-sm ms-auto"><i class="bi bi-plus-circle me-1"></i>Add Story</button>
+      </div>
+      <div class="card-body"><div id="story-list" class="vstack gap-3"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Itinerary</h3>
+        <button id="add-itinerary" type="button" class="btn btn-primary btn-sm ms-auto"><i class="bi bi-plus-circle me-1"></i>Add Itinerary</button>
+      </div>
+      <div class="card-body"><div id="itinerary-list" class="vstack gap-3"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Pricing & Capacity</h3></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-3"><label class="form-label" for="price-currency">Currency</label><input id="price-currency" class="form-control" value="{{ package.pricing.currency or 'USD' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="price-amount">Amount</label><input id="price-amount" type="number" min="0" step="any" class="form-control" value="{{ package.pricing.amount if package.pricing.amount is not none else '' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="price-unit">Unit</label><select id="price-unit" class="form-select">{% for value, label in price_units.items() %}<option value="{{ value }}" {% if package.pricing.unit == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><label class="form-label" for="price-label">Display Label</label><input id="price-label" class="form-control" value="{{ package.pricing.label or '' }}" placeholder="$270 USD per couple"></div>
+          <div class="col-md-4"><label class="form-label" for="min-pax">Min Pax</label><input id="min-pax" type="number" min="1" class="form-control" value="{{ package.pricing.min_pax or 1 }}"></div>
+          <div class="col-md-4"><label class="form-label" for="max-pax">Max Pax</label><input id="max-pax" type="number" min="1" class="form-control" value="{{ package.pricing.max_pax or '' }}"></div>
+          <div class="col-md-4"><label class="form-label" for="max-couples">Max Couples</label><input id="max-couples" type="number" min="1" class="form-control" value="{{ package.pricing.max_couples or '' }}"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Availability</h3></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Available Days</label>
+            <div class="d-flex flex-wrap gap-3">
+              {% for value, label in weekdays.items() %}
+              <div class="form-check">
+                <input class="form-check-input weekday-check" type="checkbox" value="{{ value }}" id="day-{{ value }}" {% if value in package.availability.available_days %}checked{% endif %}>
+                <label class="form-check-label" for="day-{{ value }}">{{ label }}</label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-md-6"><label class="form-label" for="booking-mode">Booking Mode</label><select id="booking-mode" class="form-select"><option value="request_only" {% if package.availability.booking_mode == 'request_only' %}selected{% endif %}>Request Only</option><option value="instant_booking" {% if package.availability.booking_mode == 'instant_booking' %}selected{% endif %}>Instant Booking</option></select></div>
+          <div class="col-md-6"><label class="form-label" for="availability-notes">Availability Notes</label><input id="availability-notes" class="form-control" value="{{ package.availability.notes or '' }}"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Inclusions / Exclusions / Notes</h3></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-lg-4"><label class="form-label" for="inclusions">Inclusions <span class="text-muted small">one per line</span></label><textarea id="inclusions" rows="12" class="form-control">{{ (package.inclusions or [])|join('\n') }}</textarea></div>
+          <div class="col-lg-4"><label class="form-label" for="exclusions">Exclusions <span class="text-muted small">one per line</span></label><textarea id="exclusions" rows="12" class="form-control">{{ (package.exclusions or [])|join('\n') }}</textarea></div>
+          <div class="col-lg-4"><label class="form-label" for="important-notes">Important Notes <span class="text-muted small">one per line</span></label><textarea id="important-notes" rows="12" class="form-control">{{ (package.important_notes or [])|join('\n') }}</textarea></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">FAQs</h3>
+        <button id="add-faq" type="button" class="btn btn-primary btn-sm ms-auto"><i class="bi bi-plus-circle me-1"></i>Add FAQ</button>
+      </div>
+      <div class="card-body"><div id="faq-list" class="vstack gap-3"></div></div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card card-outline card-primary sticky-top" style="top:1rem;">
+      <div class="card-header"><h3 class="card-title">SEO & Schema</h3></div>
+      <div class="card-body">
+        <div id="publish-errors" class="alert alert-warning {% if not package.publish_errors %}d-none{% endif %}">
+          <div class="fw-semibold mb-2">Publish checklist</div>
+          <ul class="mb-0 ps-3">
+            {% for error in package.publish_errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        </div>
+        <div class="mb-3"><label class="form-label" for="seo-title">Meta Title</label><input id="seo-title" class="form-control" value="{{ package.seo.meta_title or '' }}"></div>
+        <div class="mb-3"><label class="form-label" for="seo-description">Meta Description</label><textarea id="seo-description" rows="4" class="form-control">{{ package.seo.meta_description or '' }}</textarea></div>
+        <div class="mb-3"><label class="form-label" for="canonical-url">Canonical URL</label><input id="canonical-url" class="form-control" value="{{ package.seo.canonical_url or '' }}"></div>
+        <div class="mb-3"><label class="form-label" for="robots">Robots</label><input id="robots" class="form-control" value="{{ package.seo.robots or 'index,follow' }}"></div>
+        <div class="mb-3"><label class="form-label" for="og-image">OG / Twitter Image</label><input id="og-image" class="form-control" value="{{ package.seo.og_image or package.cover_url or '' }}"></div>
+        <div class="mb-3"><label class="form-label" for="seo-keywords">Keywords <span class="text-muted small">one per line</span></label><textarea id="seo-keywords" rows="4" class="form-control">{{ (package.seo.keywords or [])|join('\n') }}</textarea></div>
+        <div class="form-check form-switch mb-3"><input id="schema-enabled" type="checkbox" class="form-check-input" {% if package.seo.schema_enabled %}checked{% endif %}><label class="form-check-label" for="schema-enabled">Schema enabled</label></div>
+        <div class="d-grid gap-2">
+          <button id="generate-seo" type="button" class="btn btn-outline-secondary"><i class="bi bi-magic me-1"></i>Generate SEO from Content</button>
+          <button id="preview-jsonld" type="button" class="btn btn-outline-dark"><i class="bi bi-code-slash me-1"></i>Preview JSON-LD</button>
+          <button id="save-package" type="button" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Package</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="jsonLdModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">JSON-LD Preview</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><pre id="jsonld-preview" class="bg-body-tertiary border rounded p-3 small mb-0" style="white-space:pre-wrap;"></pre></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let pkg = {{ package_json | safe }};
+const originalSlug = "{{ package.slug }}";
+let storySections = Array.isArray(pkg.story_sections) ? [...pkg.story_sections] : [];
+let itinerary = Array.isArray(pkg.itinerary) ? [...pkg.itinerary] : [];
+let faqs = Array.isArray(pkg.faqs) ? [...pkg.faqs] : [];
+
+function esc(v){return String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
+function value(id){return (document.getElementById(id)?.value || '').trim();}
+function lines(id){return value(id).split('\n').map(v=>v.trim()).filter(Boolean);}
+function numberOrNull(id){const v=value(id); return v==='' ? null : Number(v);}
+function setStatus(message, ok=true){const el=document.getElementById('editor-status'); el.textContent=message; el.className=ok?'small text-success mb-3':'small text-danger mb-3';}
+function showError(message){const el=document.getElementById('editor-error'); el.textContent=message; el.classList.remove('d-none'); setStatus('', false);}
+function clearError(){const el=document.getElementById('editor-error'); el.textContent=''; el.classList.add('d-none');}
+function slugify(v){return (v||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+
+let slugTouched = true;
+document.getElementById('pkg-slug').addEventListener('input',()=>slugTouched=true);
+document.getElementById('pkg-name').addEventListener('input',(e)=>{if(!slugTouched){document.getElementById('pkg-slug').value=slugify(e.target.value);}});
+
+function cardRow(title, body, index, type){
+  const isStory = type === 'story';
+  return `<div class="card border shadow-none mb-0"><div class="card-header"><h3 class="card-title">${isStory?'Story':'Itinerary'} ${index+1}</h3><div class="card-tools btn-group btn-group-sm"><button type="button" data-type="${type}" data-action="up" data-index="${index}" class="btn btn-outline-secondary">Up</button><button type="button" data-type="${type}" data-action="down" data-index="${index}" class="btn btn-outline-secondary">Down</button><button type="button" data-type="${type}" data-action="remove" data-index="${index}" class="btn btn-outline-danger">Remove</button></div></div><div class="card-body"><div class="mb-3"><label class="form-label">Title</label><input data-type="${type}" data-field="title" data-index="${index}" class="form-control" value="${esc(title || '')}"></div><label class="form-label">${isStory?'Body':'Description'}</label><textarea data-type="${type}" data-field="${isStory?'body':'description'}" data-index="${index}" rows="5" class="form-control">${esc(body || '')}</textarea>${!isStory?'<div class="row g-2 mt-1"><div class="col-md-6"><label class="form-label">Time</label><input data-type="itinerary" data-field="time" data-index="'+index+'" class="form-control" value="'+esc((itinerary[index]||{}).time || '')+'"></div><div class="col-md-6"><label class="form-label">Location</label><input data-type="itinerary" data-field="location" data-index="'+index+'" class="form-control" value="'+esc((itinerary[index]||{}).location || '')+'"></div></div>':''}</div></div>`;
+}
+function renderStory(){document.getElementById('story-list').innerHTML = storySections.length ? storySections.map((s,i)=>cardRow(s.title,s.body,i,'story')).join('') : '<div class="text-muted border rounded p-4 text-center">No story sections yet.</div>';}
+function renderItinerary(){document.getElementById('itinerary-list').innerHTML = itinerary.length ? itinerary.map((s,i)=>cardRow(s.title,s.description,i,'itinerary')).join('') : '<div class="text-muted border rounded p-4 text-center">No itinerary yet.</div>';}
+function faqRow(faq,index){return `<div class="card border shadow-none mb-0"><div class="card-header"><h3 class="card-title">FAQ ${index+1}</h3><div class="card-tools btn-group btn-group-sm"><button type="button" data-type="faq" data-action="up" data-index="${index}" class="btn btn-outline-secondary">Up</button><button type="button" data-type="faq" data-action="down" data-index="${index}" class="btn btn-outline-secondary">Down</button><button type="button" data-type="faq" data-action="remove" data-index="${index}" class="btn btn-outline-danger">Remove</button></div></div><div class="card-body"><div class="mb-3"><label class="form-label">Question</label><input data-type="faq" data-field="question" data-index="${index}" class="form-control" value="${esc(faq.question || '')}"></div><label class="form-label">Answer</label><textarea data-type="faq" data-field="answer" data-index="${index}" rows="4" class="form-control">${esc(faq.answer || '')}</textarea></div></div>`;}
+function renderFaqs(){document.getElementById('faq-list').innerHTML = faqs.length ? faqs.map(faqRow).join('') : '<div class="text-muted border rounded p-4 text-center">No FAQs yet.</div>';}
+
+function mutateList(type, action, index){const list = type==='story'?storySections:type==='itinerary'?itinerary:faqs; if(action==='remove')list.splice(index,1); if(action==='up'&&index>0)[list[index-1],list[index]]=[list[index],list[index-1]]; if(action==='down'&&index<list.length-1)[list[index+1],list[index]]=[list[index],list[index+1]]; renderAllLists();}
+function renderAllLists(){renderStory(); renderItinerary(); renderFaqs();}
+['story-list','itinerary-list','faq-list'].forEach(id=>{document.getElementById(id).addEventListener('input',(e)=>{const el=e.target.closest('[data-field]'); if(!el)return; const list=el.dataset.type==='story'?storySections:el.dataset.type==='itinerary'?itinerary:faqs; list[Number(el.dataset.index)][el.dataset.field]=el.value;}); document.getElementById(id).addEventListener('click',(e)=>{const b=e.target.closest('button[data-action]'); if(!b)return; mutateList(b.dataset.type,b.dataset.action,Number(b.dataset.index));});});
+document.getElementById('add-story').addEventListener('click',()=>{storySections.push({title:'',body:''}); renderStory();});
+document.getElementById('add-itinerary').addEventListener('click',()=>{itinerary.push({title:'',description:'',time:'',location:''}); renderItinerary();});
+document.getElementById('add-faq').addEventListener('click',()=>{faqs.push({question:'',answer:''}); renderFaqs();});
+
+function buildPayload(){return {name:value('pkg-name'), slug:value('pkg-slug'), subtitle:value('pkg-subtitle'), experience_theme:value('pkg-theme'), vendor_slug:value('pkg-vendor'), cover_url:value('pkg-cover'), target_audience:lines('pkg-audience'), overview:value('pkg-overview'), is_popular:document.getElementById('pkg-popular').checked, is_published:document.getElementById('pkg-published').checked, story_sections:storySections, itinerary, pricing:{currency:value('price-currency'), amount:numberOrNull('price-amount'), unit:value('price-unit'), label:value('price-label'), min_pax:numberOrNull('min-pax'), max_pax:numberOrNull('max-pax'), max_couples:numberOrNull('max-couples')}, availability:{available_days:[...document.querySelectorAll('.weekday-check:checked')].map(el=>el.value), booking_mode:value('booking-mode'), notes:value('availability-notes')}, inclusions:lines('inclusions'), exclusions:lines('exclusions'), important_notes:lines('important-notes'), faqs, seo:{meta_title:value('seo-title'), meta_description:value('seo-description'), canonical_url:value('canonical-url'), robots:value('robots'), og_title:'', og_description:'', og_image:value('og-image'), twitter_title:'', twitter_description:'', twitter_image:value('og-image'), keywords:lines('seo-keywords'), schema_enabled:document.getElementById('schema-enabled').checked}};}
+async function savePackage(){clearError(); setStatus('Saving package...'); try{const res=await fetch(`/api/admin/packages/${originalSlug}/curated`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildPayload())}); const data=await res.json(); if(!res.ok)throw new Error(data.detail || 'Save failed'); pkg=data; setStatus('Package saved.'); if(data.slug && data.slug !== originalSlug) window.location.href=`/admin/packages/${data.slug}/edit`; await refreshPreview();}catch(err){showError(err.message || 'Save failed.');}}
+async function refreshPreview(){try{const res=await fetch(`/api/admin/packages/${originalSlug}/seo-preview`); const data=await res.json(); if(!res.ok)return; document.getElementById('jsonld-preview').textContent=JSON.stringify(data.json_ld,null,2); const box=document.getElementById('publish-errors'); if(data.publish_errors && data.publish_errors.length){box.classList.remove('d-none'); box.innerHTML='<div class="fw-semibold mb-2">Publish checklist</div><ul class="mb-0 ps-3">'+data.publish_errors.map(e=>`<li>${esc(e)}</li>`).join('')+'</ul>';}else{box.classList.add('d-none');}}catch(_){}}
+document.getElementById('save-package').addEventListener('click',savePackage);
+document.getElementById('preview-jsonld').addEventListener('click',async()=>{await refreshPreview(); const modal=new bootstrap.Modal(document.getElementById('jsonLdModal')); modal.show();});
+document.getElementById('generate-seo').addEventListener('click',()=>{const title=value('pkg-subtitle')?`${value('pkg-name')}: ${value('pkg-subtitle')} | Bro Dewata`:`${value('pkg-name')} | Bro Dewata`; document.getElementById('seo-title').value=title.slice(0,70); const desc=value('pkg-overview').replace(/\s+/g,' ').slice(0,155); document.getElementById('seo-description').value=desc; document.getElementById('canonical-url').value=`https://brodewata.com/packages/${value('pkg-slug')}`; document.getElementById('og-image').value=value('pkg-cover');});
+renderAllLists(); refreshPreview();
+</script>
+{% endblock %}
