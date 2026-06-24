@@ -24,6 +24,7 @@ from app.routes import public_package_routes  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
 from app.routes import admin_package_route_ordering  # noqa: F401
 from app.routes import admin_vendor_delete_patch  # noqa: F401
+from app.routes import admin_package_delete_patch  # noqa: F401
 from app.routes import user_auth_mount_patch  # noqa: F401
 
 
