@@ -1,7 +1,7 @@
 {% extends "admin/layouts/admin_base.html" %}
 
 {% block title %}Packages — Bro Dewata Admin{% endblock %}
-{% block description %}Manage Bro Dewata tour packages with AdminLTE.{% endblock %}
+{% block description %}Manage Bro Dewata curated packages with AdminLTE.{% endblock %}
 {% block page_title %}Packages{% endblock %}
 
 {% block content %}
@@ -59,7 +59,7 @@
     <h3 class="card-title">Package Directory</h3>
     <div class="card-tools">
       <a href="/admin/packages/new" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-circle me-1"></i>New Package
+        <i class="bi bi-plus-circle me-1"></i>New Curated Package
       </a>
     </div>
   </div>
@@ -99,10 +99,9 @@
         <thead>
           <tr>
             <th>Package</th>
-            <th>Category</th>
-            <th>Unit</th>
-            <th>Destinations</th>
-            <th>Route</th>
+            <th>Type</th>
+            <th>Price</th>
+            <th>Capacity</th>
             <th>Status</th>
             <th>Popular</th>
             <th class="text-end">Action</th>
@@ -121,25 +120,14 @@
                   {% endif %}
                 </div>
                 <div class="min-w-0">
-                  <a href="/admin/packages/{{ item.slug }}/builder" class="fw-semibold text-decoration-none text-body d-block">{{ item.name or 'Untitled' }}</a>
+                  <a href="/admin/packages/{{ item.slug }}/edit" class="fw-semibold text-decoration-none text-body d-block">{{ item.name or 'Untitled' }}</a>
                   <div class="small text-muted text-truncate" style="max-width: 320px;">{{ item.slug }}</div>
                 </div>
               </div>
             </td>
             <td>{{ item.category_id or 'tour-package' }}</td>
-            <td>{{ item.unit_name or 'No unit' }}</td>
-            <td><span class="badge text-bg-light border">{{ item.destination_count }}</span></td>
-            <td>
-              {% if item.route_status == 'good' %}
-              <span class="badge text-bg-success">Good</span>
-              {% elif item.route_status == 'blocked' %}
-              <span class="badge text-bg-danger">Blocked</span>
-              {% elif item.route_status == 'warning' %}
-              <span class="badge text-bg-warning">Warning</span>
-              {% else %}
-              <span class="badge text-bg-secondary">{{ item.route_status or 'Unchecked' }}</span>
-              {% endif %}
-            </td>
+            <td><span class="text-muted">Managed in editor</span></td>
+            <td><span class="badge text-bg-light border">{{ item.destination_count or '-' }}</span></td>
             <td>
               {% if item.is_listing_published %}
               <span class="badge text-bg-success">Published</span>
@@ -156,10 +144,9 @@
             </td>
             <td class="text-end">
               <div class="btn-group btn-group-sm" role="group" aria-label="Package actions">
-                <a href="/admin/packages/{{ item.slug }}/builder" class="btn btn-outline-primary" title="Builder"><i class="bi bi-tools"></i></a>
-                <a href="/admin/packages/{{ item.slug }}/pricing-preview" class="btn btn-outline-dark" title="Pricing"><i class="bi bi-cash"></i></a>
+                <a href="/admin/packages/{{ item.slug }}/edit" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
                 <a href="/admin/packages/{{ item.slug }}/copywriting" class="btn btn-outline-secondary" title="Copywriting"><i class="bi bi-file-text"></i></a>
-                <a href="/products?category_id={{ item.category_id or 'tour-package' }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info" title="View public"><i class="bi bi-box-arrow-up-right"></i></a>
+                <a href="/packages/{{ item.slug }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info" title="View public"><i class="bi bi-box-arrow-up-right"></i></a>
                 <form method="post" action="/admin/packages/{{ item.slug }}/delete" class="d-inline" onsubmit="return confirm('Are you sure you wanna delete this package?');">
                   <input type="hidden" name="confirm_delete" value="true">
                   <button type="submit" class="btn btn-outline-danger" title="Delete package"><i class="bi bi-trash"></i></button>
@@ -169,9 +156,9 @@
           </tr>
           {% else %}
           <tr>
-            <td colspan="8" class="text-center py-5 text-muted">
+            <td colspan="7" class="text-center py-5 text-muted">
               <i class="bi bi-box-seam d-block fs-2 mb-2"></i>
-              No packages found. Create the first package to start the builder flow.
+              No packages found. Create the first curated package to start.
             </td>
           </tr>
           {% endfor %}
