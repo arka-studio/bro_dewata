@@ -1,54 +1,95 @@
-{% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Package Copywriting — Bro Dewata Admin{% endblock %}
+{% block description %}Generate and edit package copywriting with Gemini.{% endblock %}
+{% block page_title %}Package Copywriting{% endblock %}
+
 {% block content %}
-<div class="max-w-6xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
-    <div>
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Package Copywriting</p>
-      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">{{ package.name }}</h1>
-      <p class="text-body-sm text-on-surface-variant mt-1">{{ package.slug }}</p>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">Gemini Copywriting</h3>
+        <div class="card-tools">
+          <button id="generate-copy" class="btn btn-primary btn-sm" type="button"><i class="bi bi-stars me-1"></i>Generate with Gemini</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="text-muted">Gemini writes copy only. It does not determine package prices.</p>
+        <div id="copy-error" class="alert alert-danger d-none" role="alert"></div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="seo-title">SEO Title</label>
+            <input id="seo-title" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="seo-description">SEO Description</label>
+            <input id="seo-description" class="form-control">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="short-description">Short Description</label>
+            <textarea id="short-description" rows="4" class="form-control"></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="long-description">Long Description</label>
+            <textarea id="long-description" rows="12" class="form-control"></textarea>
+          </div>
+          <div class="col-lg-4">
+            <label class="form-label" for="highlights">Highlights, one per line</label>
+            <textarea id="highlights" rows="9" class="form-control"></textarea>
+          </div>
+          <div class="col-lg-4">
+            <label class="form-label" for="itinerary">Itinerary JSON</label>
+            <textarea id="itinerary" rows="9" class="form-control font-monospace small"></textarea>
+          </div>
+          <div class="col-lg-4">
+            <label class="form-label" for="faqs">FAQs JSON</label>
+            <textarea id="faqs" rows="9" class="form-control font-monospace small"></textarea>
+          </div>
+          <div class="col-12">
+            <div class="form-check form-switch d-inline-block me-4">
+              <input id="copy-short" type="checkbox" class="form-check-input">
+              <label class="form-check-label" for="copy-short">Copy short description to package</label>
+            </div>
+            <div class="form-check form-switch d-inline-block">
+              <input id="copy-long" type="checkbox" class="form-check-input">
+              <label class="form-check-label" for="copy-long">Copy long description to package</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer d-flex flex-column flex-md-row justify-content-between gap-2">
+        <div id="copy-status" class="small text-muted"></div>
+        <button id="save-copy" class="btn btn-primary" type="button"><i class="bi bi-save me-1"></i>Save Copywriting</button>
+      </div>
     </div>
-    <a href="/admin/packages/{{ package.slug }}/builder" class="btn-secondary !h-10 !px-5 !text-[11px]">Back to Builder</a>
   </div>
 
-  <div id="copy-error" class="hidden rounded-lg border border-error/30 bg-error-container/30 p-4 text-body-sm text-on-error-container"></div>
-  <p id="copy-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
-
-  <section class="card space-y-5">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h2 class="text-title-medium font-bold text-on-surface">Gemini Copywriting</h2>
-        <p class="text-label-sm text-on-surface-variant mt-1">Gemini writes copy only. It does not determine package prices.</p>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Package</h3></div>
+      <div class="card-body">
+        <h5 class="mb-1">{{ package.name }}</h5>
+        <p class="text-muted small mb-3">{{ package.slug }}</p>
+        <div class="d-grid gap-2">
+          <a href="/admin/packages/{{ package.slug }}/builder" class="btn btn-outline-primary"><i class="bi bi-tools me-1"></i>Back to Builder</a>
+          <a href="/admin/packages/{{ package.slug }}/pricing-preview" class="btn btn-outline-dark"><i class="bi bi-cash me-1"></i>Pricing Preview</a>
+          <a href="/admin/packages" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Packages</a>
+        </div>
       </div>
-      <button id="generate-copy" class="btn-primary !h-11 !px-5" type="button">Generate Copywriting with Gemini</button>
     </div>
-    <div class="grid sm:grid-cols-2 gap-4">
-      <label class="space-y-2"><span class="input-label">SEO Title</span><input id="seo-title" class="input-field w-full"></label>
-      <label class="space-y-2"><span class="input-label">SEO Description</span><input id="seo-description" class="input-field w-full"></label>
-    </div>
-    <label class="space-y-2 block"><span class="input-label">Short Description</span><textarea id="short-description" class="input-field w-full min-h-[120px] py-3"></textarea></label>
-    <label class="space-y-2 block"><span class="input-label">Long Description</span><textarea id="long-description" class="input-field w-full min-h-[320px] py-3 leading-relaxed"></textarea></label>
-    <div class="grid lg:grid-cols-3 gap-4">
-      <label class="space-y-2"><span class="input-label">Highlights, one per line</span><textarea id="highlights" class="input-field w-full min-h-[180px] py-3"></textarea></label>
-      <label class="space-y-2"><span class="input-label">Itinerary JSON</span><textarea id="itinerary" class="input-field w-full min-h-[180px] py-3 font-mono text-xs"></textarea></label>
-      <label class="space-y-2"><span class="input-label">FAQs JSON</span><textarea id="faqs" class="input-field w-full min-h-[180px] py-3 font-mono text-xs"></textarea></label>
-    </div>
-    <div class="flex flex-wrap gap-4">
-      <label class="flex items-center gap-2 text-label-sm"><input id="copy-short" type="checkbox" class="w-4 h-4"> Copy short description to package</label>
-      <label class="flex items-center gap-2 text-label-sm"><input id="copy-long" type="checkbox" class="w-4 h-4"> Copy long description to package</label>
-    </div>
-    <button id="save-copy" class="btn-primary !h-11 !px-5" type="button">Save Copywriting</button>
-  </section>
+  </div>
 </div>
 {% endblock %}
+
 {% block scripts %}
 <script>
 const SLUG = "{{ package.slug }}";
 let pkg = {{ package_json | safe }};
 let copy = pkg.copywriting || {};
 const status = (m) => document.getElementById("copy-status").textContent = m;
-const error = (m) => {const el=document.getElementById("copy-error"); el.textContent=m; el.classList.remove("hidden");};
-const clearError = () => {const el=document.getElementById("copy-error"); el.textContent=""; el.classList.add("hidden");};
+const error = (m) => {const el=document.getElementById("copy-error"); el.textContent=m; el.classList.remove("d-none");};
+const clearError = () => {const el=document.getElementById("copy-error"); el.textContent=""; el.classList.add("d-none");};
 function fill(){
   document.getElementById("seo-title").value = copy.seo_title || "";
   document.getElementById("seo-description").value = copy.seo_description || "";
