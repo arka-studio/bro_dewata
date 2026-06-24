@@ -1,0 +1,229 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Destinations — Bro Dewata Admin{% endblock %}
+{% block description %}Manage Bro Dewata destinations/properties with AdminLTE.{% endblock %}
+{% block page_title %}Destinations{% endblock %}
+
+{% block content %}
+
+{% if request.query_params.get('status_updated') %}
+<div class="alert alert-success" role="alert">
+  <i class="bi bi-check-circle me-1"></i>Destination status updated successfully.
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary">
+      <div class="inner"><h3>{{ stats.total }}</h3><p>Total Destinations</p></div>
+      <i class="small-box-icon bi bi-map"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success">
+      <div class="inner"><h3>{{ stats.published }}</h3><p>Published</p></div>
+      <i class="small-box-icon bi bi-check2-circle"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-info">
+      <div class="inner"><h3>{{ stats.with_images }}</h3><p>With Images</p></div>
+      <i class="small-box-icon bi bi-images"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-warning">
+      <div class="inner"><h3>{{ stats.quality }}</h3><p>Quality Ready</p></div>
+      <i class="small-box-icon bi bi-star"></i>
+    </div>
+  </div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Destination Directory</h3>
+    <div class="card-tools">
+      <span class="badge text-bg-light border">{{ pagination.total_items }} results</span>
+    </div>
+  </div>
+
+  <div class="card-body border-bottom">
+    <form method="get" action="/admin/properties" class="row g-2 align-items-end">
+      <div class="col-12 col-lg-3">
+        <label for="q" class="form-label small text-muted">Search</label>
+        <input id="q" name="q" value="{{ current_q }}" type="search" class="form-control" placeholder="Name, slug, address, type...">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="status" class="form-label small text-muted">Status</label>
+        <select id="status" name="status" class="form-select">
+          <option value="all" {% if current_status == 'all' %}selected{% endif %}>All</option>
+          <option value="published" {% if current_status == 'published' %}selected{% endif %}>Published</option>
+          <option value="hidden" {% if current_status == 'hidden' %}selected{% endif %}>Hidden</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="category" class="form-label small text-muted">Type</label>
+        <select id="category" name="category" class="form-select">
+          <option value="all" {% if current_category == 'all' %}selected{% endif %}>All</option>
+          {% for item in categories %}
+          <option value="{{ item }}" {% if current_category == item %}selected{% endif %}>{{ item|replace('_', ' ')|replace('-', ' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="image" class="form-label small text-muted">Images</label>
+        <select id="image" name="image" class="form-select">
+          <option value="all" {% if current_image == 'all' %}selected{% endif %}>All</option>
+          <option value="with_image" {% if current_image == 'with_image' %}selected{% endif %}>With Image</option>
+          <option value="without_image" {% if current_image == 'without_image' %}selected{% endif %}>Without Image</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="quality" class="form-label small text-muted">Quality</label>
+        <select id="quality" name="quality" class="form-select">
+          <option value="all" {% if current_quality == 'all' %}selected{% endif %}>All</option>
+          <option value="high_quality" {% if current_quality == 'high_quality' %}selected{% endif %}>Rating 4+ / Reviews 50+ / Image</option>
+          <option value="needs_review" {% if current_quality == 'needs_review' %}selected{% endif %}>Needs Review</option>
+        </select>
+      </div>
+      <div class="col-12 col-lg-1 d-grid">
+        <button type="submit" class="btn btn-dark">Filter</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Destination</th>
+            <th>Type</th>
+            <th>Rating</th>
+            <th>Reviews</th>
+            <th>Images</th>
+            <th>Status</th>
+            <th>Quality</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in destinations %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded bg-body-secondary border overflow-hidden d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                  {% if item.cover_src %}
+                  <img src="{{ item.cover_src }}" alt="{{ item.name }}" class="w-100 h-100 object-fit-cover">
+                  {% else %}
+                  <i class="bi bi-image text-muted"></i>
+                  {% endif %}
+                </div>
+                <div class="min-w-0">
+                  <a href="/admin/properties/{{ item.slug }}/edit" class="fw-semibold text-decoration-none text-body d-block">
+                    {{ item.name }}
+                  </a>
+                  <div class="small text-muted text-truncate" style="max-width: 320px;">{{ item.slug }}</div>
+                  <div class="small text-muted text-truncate" style="max-width: 320px;">{{ item.location }}</div>
+                </div>
+              </div>
+            </td>
+            <td>{{ item.category|replace('_', ' ')|replace('-', ' ')|title }}</td>
+            <td>
+              {% if item.rating %}
+              <span class="fw-semibold">{{ '%.1f'|format(item.rating) }}</span>
+              {% else %}
+              <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td>{{ item.reviews or 0 }}</td>
+            <td>
+              {% if item.has_image %}
+              <span class="badge text-bg-info">{{ item.image_count or 1 }}</span>
+              {% else %}
+              <span class="badge text-bg-secondary">0</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.is_published %}
+              <span class="badge text-bg-success">Published</span>
+              {% else %}
+              <span class="badge text-bg-secondary">Hidden</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.quality_ok %}
+              <span class="badge text-bg-success">Ready</span>
+              {% else %}
+              <span class="badge text-bg-warning">Review</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm" role="group" aria-label="Destination actions">
+                <a class="btn btn-outline-secondary" href="/admin/properties/{{ item.slug }}/edit" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <a class="btn btn-outline-info" href="/admin/properties/{{ item.slug }}/images" title="Images">
+                  <i class="bi bi-images"></i>
+                </a>
+                <a class="btn btn-outline-dark" href="/admin/properties/{{ item.slug }}/pricing" title="Pricing">
+                  <i class="bi bi-cash"></i>
+                </a>
+                <form method="post" action="/admin/properties/{{ item.slug }}/status" class="d-inline">
+                  {% if item.is_published %}
+                  <input type="hidden" name="status" value="hidden">
+                  <button type="submit" class="btn btn-outline-warning" title="Hide">
+                    <i class="bi bi-eye-slash"></i>
+                  </button>
+                  {% else %}
+                  <input type="hidden" name="status" value="published">
+                  <button type="submit" class="btn btn-outline-success" title="Publish">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  {% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">
+              <i class="bi bi-map d-block fs-2 mb-2"></i>
+              No destinations match your filter.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card-footer d-flex flex-column flex-md-row justify-content-between gap-2 align-items-md-center">
+    <div class="small text-muted">
+      Showing {{ pagination.start_item }}–{{ pagination.end_item }} of {{ pagination.total_items }} destinations.
+    </div>
+    {% if pagination.total_pages > 1 %}
+    <nav aria-label="Destination pagination">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+          <a class="page-link" href="/admin/properties?q={{ current_q|urlencode }}&status={{ current_status }}&category={{ current_category }}&image={{ current_image }}&quality={{ current_quality }}&page={{ pagination.prev_page }}">Prev</a>
+        </li>
+        {% for item in pagination.page_items %}
+          {% if item == '...' %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% else %}
+          <li class="page-item {% if item == pagination.page %}active{% endif %}">
+            <a class="page-link" href="/admin/properties?q={{ current_q|urlencode }}&status={{ current_status }}&category={{ current_category }}&image={{ current_image }}&quality={{ current_quality }}&page={{ item }}">{{ item }}</a>
+          </li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+          <a class="page-link" href="/admin/properties?q={{ current_q|urlencode }}&status={{ current_status }}&category={{ current_category }}&image={{ current_image }}&quality={{ current_quality }}&page={{ pagination.next_page }}">Next</a>
+        </li>
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
