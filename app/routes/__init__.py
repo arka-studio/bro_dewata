@@ -35,12 +35,14 @@ def _prepend_adminlte_admin_routes() -> None:
         from app.routes import admin_bookings as _admin_bookings
         from app.routes import admin_payments as _admin_payments
         from app.routes import admin_destinations as _admin_destinations
+        from app.routes import admin_destination_children as _admin_destination_children
     except Exception:
         return
 
     merged_routes = []
     seen = set()
     for route in [
+        *_admin_destination_children.router.routes,
         *_admin_destinations.router.routes,
         *_admin_payments.router.routes,
         *_admin_bookings.router.routes,
