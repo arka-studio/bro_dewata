@@ -57,7 +57,12 @@
 <div class="card card-outline card-primary">
   <div class="card-header">
     <h3 class="card-title">Package Directory</h3>
-    <div class="card-tools">
+    <div class="card-tools d-flex gap-2">
+      <form method="post" action="/admin/packages/seed/sacred-union" onsubmit="return confirm('Seed or refresh Sacred Union & Purification package from the approved PDF content?');">
+        <button type="submit" class="btn btn-outline-success btn-sm">
+          <i class="bi bi-stars me-1"></i>Seed Sacred Union
+        </button>
+      </form>
       <a href="/admin/packages/new" class="btn btn-primary btn-sm">
         <i class="bi bi-plus-circle me-1"></i>New Curated Package
       </a>
