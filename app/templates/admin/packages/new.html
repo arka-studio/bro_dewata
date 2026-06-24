@@ -1,64 +1,97 @@
 {% extends "admin/layouts/admin_base.html" %}
 
-{% block title %}New Package — Bro Dewata Admin{% endblock %}
-{% block description %}Create a Bro Dewata package shell before opening the package builder.{% endblock %}
-{% block page_title %}New Package{% endblock %}
+{% block title %}New Curated Package — Bro Dewata Admin{% endblock %}
+{% block description %}Create a curated Bro Dewata package with automatic slug and SEO-ready structure.{% endblock %}
+{% block page_title %}New Curated Package{% endblock %}
 
 {% block content %}
 <div class="row g-3">
   <div class="col-lg-8">
     <form id="new-package-form" class="card card-outline card-primary">
       <div class="card-header">
-        <h3 class="card-title">Create Package Shell</h3>
+        <h3 class="card-title">Create Curated Package</h3>
       </div>
       <div class="card-body">
-        <p class="text-muted">Create the shell first, then continue to the package builder for transport, destinations, route checks, pricing preview, and copywriting.</p>
+        <p class="text-muted">Create the shell first. Slug, base SEO, and JSON-LD preview are generated automatically from the content and can be refined in the editor.</p>
         <div id="new-package-error" class="alert alert-danger d-none" role="alert"></div>
         <div class="row g-3">
-          <div class="col-md-8">
-            <label class="form-label" for="name">Name <span class="text-danger">*</span></label>
-            <input id="name" name="name" class="form-control" required placeholder="Uluwatu Sunset Tour">
+          <div class="col-12">
+            <label class="form-label" for="name">Package Name <span class="text-danger">*</span></label>
+            <input id="name" name="name" class="form-control" required placeholder="Sacred Union & Purification">
+            <div class="form-text">Slug will be generated automatically from this name.</div>
           </div>
-          <div class="col-md-4">
-            <label class="form-label" for="slug">Slug</label>
-            <input id="slug" name="slug" class="form-control" placeholder="uluwatu-sunset-tour">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label" for="category_id">Category</label>
-            <select id="category_id" name="category_id" class="form-select">
-              {% for category in categories %}
-              <option value="{{ category.id }}" {{ 'selected' if category.id == 'tour-package' else '' }}>{{ category.label }}</option>
-              {% endfor %}
-            </select>
+          <div class="col-12">
+            <label class="form-label" for="subtitle">Subtitle</label>
+            <input id="subtitle" name="subtitle" class="form-control" placeholder="An Exclusive Spiritual Journey to Batukaru">
           </div>
           <div class="col-md-6">
-            <label class="form-label" for="package_area">Package Area</label>
-            <select id="package_area" name="package_area" class="form-select" required>
-              {% for value, label in package_areas.items() %}
-              <option value="{{ value }}" {{ 'selected' if value == 'custom' else '' }}>{{ label }}</option>
-              {% endfor %}
+            <label class="form-label" for="experience_theme">Theme</label>
+            <select id="experience_theme" name="experience_theme" class="form-select">
+              <option value="spiritual">Spiritual</option>
+              <option value="culture">Culture</option>
+              <option value="nature">Nature</option>
+              <option value="romantic">Romantic</option>
+              <option value="adventure">Adventure</option>
+              <option value="family">Family</option>
+              <option value="wellness">Wellness</option>
+              <option value="custom">Custom</option>
             </select>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="vendor_slug">Vendor Slug</label>
             <input id="vendor_slug" name="vendor_slug" value="bro-dewata" class="form-control">
           </div>
-          <div class="col-md-6">
-            <label class="form-label" for="cover_url">Cover URL</label>
-            <input id="cover_url" name="cover_url" class="form-control" placeholder="/static/uploads/...">
+          <div class="col-md-4">
+            <label class="form-label" for="currency">Currency</label>
+            <input id="currency" name="currency" value="USD" class="form-control">
           </div>
-          <div class="col-md-6">
-            <div class="form-check form-switch mt-4">
-              <input id="is_popular" type="checkbox" name="is_popular" class="form-check-input">
-              <label class="form-check-label" for="is_popular">Popular package</label>
-              <div class="form-text">Show this package in popular sections.</div>
+          <div class="col-md-4">
+            <label class="form-label" for="price_amount">Price Amount</label>
+            <input id="price_amount" name="price_amount" type="number" min="0" step="any" class="form-control" placeholder="270">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="price_unit">Price Unit</label>
+            <select id="price_unit" name="price_unit" class="form-select">
+              <option value="per_person">Per Person</option>
+              <option value="per_couple">Per Couple</option>
+              <option value="per_group">Per Group</option>
+              <option value="per_package">Per Package</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="max_pax">Max Pax</label>
+            <input id="max_pax" name="max_pax" type="number" min="1" class="form-control" placeholder="8">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="max_couples">Max Couples</label>
+            <input id="max_couples" name="max_couples" type="number" min="1" class="form-control" placeholder="4">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="cover_url">Cover / OG Image URL</label>
+            <input id="cover_url" name="cover_url" class="form-control" placeholder="https://cdn.brodewata.com/...">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Available Days</label>
+            <div class="d-flex flex-wrap gap-3">
+              {% for value, label in {'monday':'Monday','tuesday':'Tuesday','wednesday':'Wednesday','thursday':'Thursday','friday':'Friday','saturday':'Saturday','sunday':'Sunday'}.items() %}
+              <div class="form-check">
+                <input class="form-check-input weekday-check" type="checkbox" value="{{ value }}" id="day-{{ value }}">
+                <label class="form-check-label" for="day-{{ value }}">{{ label }}</label>
+              </div>
+              {% endfor %}
             </div>
           </div>
           <div class="col-md-6">
-            <div class="form-check form-switch mt-4">
-              <input id="is_published" type="checkbox" name="is_published" class="form-check-input">
+            <div class="form-check form-switch mt-3">
+              <input id="is_popular" type="checkbox" name="is_popular" class="form-check-input">
+              <label class="form-check-label" for="is_popular">Popular package</label>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-check form-switch mt-3">
+              <input id="is_published" type="checkbox" name="is_published" class="form-check-input" disabled>
               <label class="form-check-label" for="is_published">Published</label>
-              <div class="form-text">Publishing is enabled only after builder checks pass.</div>
+              <div class="form-text">Publish after completing content, SEO, itinerary, inclusions, and notes.</div>
             </div>
           </div>
         </div>
@@ -67,7 +100,7 @@
         <div id="new-package-status" class="small text-muted"></div>
         <div class="d-flex gap-2 justify-content-end">
           <a href="/admin/packages" class="btn btn-outline-secondary">Cancel</a>
-          <button type="submit" class="btn btn-primary"><i class="bi bi-arrow-right-circle me-1"></i>Create & Open Builder</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-arrow-right-circle me-1"></i>Create & Open Editor</button>
         </div>
       </div>
     </form>
@@ -75,15 +108,15 @@
 
   <div class="col-lg-4">
     <div class="card">
-      <div class="card-header"><h3 class="card-title">Package Build Flow</h3></div>
+      <div class="card-header"><h3 class="card-title">Curated Package Flow</h3></div>
       <div class="card-body">
         <ol class="mb-0 ps-3 text-muted">
           <li>Create package shell</li>
-          <li>Select unit / transport</li>
-          <li>Select destinations</li>
-          <li>Check route with Mapbox</li>
-          <li>Review pricing preview</li>
-          <li>Generate and edit copywriting</li>
+          <li>Add story and overview</li>
+          <li>Add itinerary narrative</li>
+          <li>Set pricing, capacity, and availability</li>
+          <li>Add inclusions, exclusions, notes, and FAQ</li>
+          <li>Review SEO metadata and JSON-LD</li>
         </ol>
       </div>
     </div>
@@ -94,33 +127,35 @@
 {% block scripts %}
 <script>
 const form = document.getElementById("new-package-form");
-const slugify = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function showError(message){const el=document.getElementById('new-package-error'); el.textContent=message; el.classList.remove('d-none');}
 function clearError(){const el=document.getElementById('new-package-error'); el.textContent=''; el.classList.add('d-none');}
-form.elements.name.addEventListener("input", () => {
-  if (!form.elements.slug.dataset.touched) form.elements.slug.value = slugify(form.elements.name.value);
-});
-form.elements.slug.addEventListener("input", () => form.elements.slug.dataset.touched = "1");
+function value(name){return (form.elements[name]?.value || '').trim();}
+function numberOrNull(name){const v=value(name); return v==='' ? null : Number(v);}
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearError();
   const status = document.getElementById("new-package-status");
-  status.textContent = "Creating package...";
+  status.textContent = "Creating curated package...";
   const payload = {
-    name: form.elements.name.value,
-    slug: form.elements.slug.value,
-    category_id: form.elements.category_id.value,
-    package_area: form.elements.package_area.value,
-    vendor_slug: form.elements.vendor_slug.value,
-    cover_url: form.elements.cover_url.value,
+    name: value('name'),
+    subtitle: value('subtitle'),
+    experience_theme: value('experience_theme'),
+    vendor_slug: value('vendor_slug'),
+    currency: value('currency'),
+    price_amount: numberOrNull('price_amount'),
+    price_unit: value('price_unit'),
+    max_pax: numberOrNull('max_pax'),
+    max_couples: numberOrNull('max_couples'),
+    cover_url: value('cover_url'),
+    available_days: [...document.querySelectorAll('.weekday-check:checked')].map(el=>el.value),
     is_popular: form.elements.is_popular.checked,
-    is_published: form.elements.is_published.checked
+    is_published: false
   };
   try {
     const response = await fetch("/api/admin/packages", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Create failed");
-    window.location.href = `/admin/packages/${data.slug}/builder`;
+    window.location.href = `/admin/packages/${data.slug}/edit`;
   } catch (error) {
     showError(error.message);
     status.textContent = "";
