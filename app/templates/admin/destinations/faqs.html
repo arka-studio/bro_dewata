@@ -1,0 +1,64 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Destination FAQ — Bro Dewata Admin{% endblock %}
+{% block page_title %}Destination FAQ{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">FAQs</h3>
+        <div class="card-tools"><button id="add-faq-btn" type="button" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add FAQ</button></div>
+      </div>
+      <div class="card-body">
+        <div id="faq-list" class="vstack gap-3"></div>
+      </div>
+      <div class="card-footer d-flex flex-column flex-md-row justify-content-between gap-2">
+        <div id="faq-status" class="small text-muted"></div>
+        <button id="save-faqs-btn" type="button" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save FAQs</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Destination</h3></div>
+      <div class="card-body">
+        <h5 class="mb-1">{{ item.name }}</h5>
+        <p class="text-muted small mb-3">{{ item.slug }}</p>
+        <div class="d-grid gap-2">
+          <a href="/admin/properties/{{ item.slug }}/edit" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit Destination</a>
+          <a href="/admin/properties/{{ item.slug }}/images" class="btn btn-outline-info"><i class="bi bi-images me-1"></i>Manage Images</a>
+          <a href="/admin/properties/{{ item.slug }}/pricing" class="btn btn-outline-dark"><i class="bi bi-cash me-1"></i>Manage Pricing</a>
+          <a href="/admin/properties" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SLUG = "{{ item.slug }}";
+const ITEM = {{ item_json | safe }};
+let faqs = Array.isArray(ITEM.faqs) ? [...ITEM.faqs] : [];
+function esc(v){return String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
+function setStatus(message, ok=true){const el=document.getElementById('faq-status'); el.textContent=message; el.className=ok?'small text-success':'small text-danger';}
+function renderFaqs(){
+  const c=document.getElementById('faq-list'); c.innerHTML='';
+  if(!faqs.length){c.innerHTML='<div class="text-center py-5 text-muted border rounded"><i class="bi bi-question-circle d-block fs-2 mb-2"></i>No FAQs yet.</div>'; return;}
+  faqs.forEach((faq,i)=>{
+    const row=document.createElement('div'); row.className='card border shadow-none mb-0';
+    row.innerHTML=`<div class="card-header"><h3 class="card-title">FAQ ${i+1}</h3><div class="card-tools btn-group btn-group-sm"><button type="button" data-action="up" data-index="${i}" class="btn btn-outline-secondary">Up</button><button type="button" data-action="down" data-index="${i}" class="btn btn-outline-secondary">Down</button><button type="button" data-action="remove" data-index="${i}" class="btn btn-outline-danger">Remove</button></div></div><div class="card-body"><div class="mb-3"><label class="form-label">Question</label><input data-field="question" data-index="${i}" value="${esc(faq.question || '')}" class="form-control" placeholder="Question"></div><div><label class="form-label">Answer</label><textarea data-field="answer" data-index="${i}" rows="5" class="form-control" placeholder="Answer">${esc(faq.answer || '')}</textarea></div></div>`;
+    c.appendChild(row);
+  });
+}
+document.getElementById('add-faq-btn').addEventListener('click',()=>{faqs.push({question:'', answer:''}); renderFaqs();});
+document.getElementById('faq-list').addEventListener('input',(e)=>{const el=e.target.closest('[data-field]'); if(!el)return; faqs[Number(el.dataset.index)][el.dataset.field]=el.value;});
+document.getElementById('faq-list').addEventListener('click',(e)=>{const b=e.target.closest('button[data-action]'); if(!b)return; const i=Number(b.dataset.index); if(b.dataset.action==='remove')faqs.splice(i,1); if(b.dataset.action==='up'&&i>0)[faqs[i-1],faqs[i]]=[faqs[i],faqs[i-1]]; if(b.dataset.action==='down'&&i<faqs.length-1)[faqs[i+1],faqs[i]]=[faqs[i],faqs[i+1]]; renderFaqs();});
+document.getElementById('save-faqs-btn').addEventListener('click',async()=>{setStatus('Saving...'); try{const res=await fetch(`/api/admin/properties/${SLUG}/faqs`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({faqs})}); if(!res.ok){setStatus(await res.text() || 'Save failed.', false); return;} setStatus('FAQs saved successfully.');}catch(err){setStatus(err.message || 'Save failed.', false);}});
+renderFaqs();
+</script>
+{% endblock %}
