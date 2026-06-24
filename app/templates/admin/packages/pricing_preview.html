@@ -1,42 +1,69 @@
-{% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Package Pricing Preview — Bro Dewata Admin{% endblock %}
+{% block description %}Review package pricing preview, ticket totals, and overtime policy.{% endblock %}
+{% block page_title %}Package Pricing Preview{% endblock %}
+
 {% block content %}
-<div class="max-w-4xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
-    <div>
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Package Pricing</p>
-      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">{{ package.name }}</h1>
-      <p class="text-body-sm text-on-surface-variant mt-1">{{ package.slug }}</p>
-    </div>
-    <a href="/admin/packages/{{ package.slug }}/builder" class="btn-secondary !h-10 !px-5 !text-[11px]">Back to Builder</a>
-  </div>
-  <section class="card space-y-5">
-    <h2 class="text-title-medium font-bold text-on-surface">Pricing Preview</h2>
-    <div class="grid sm:grid-cols-2 gap-4">
-      {% for row in [
-        ("Unit price", pricing_preview.unit_price),
-        ("Adult ticket total / person", pricing_preview.adult_ticket_total_per_person),
-        ("Child ticket total / person", pricing_preview.child_ticket_total_per_person),
-        ("Estimated total for 2 adults", pricing_preview.estimated_total_2_adults),
-        ("Estimated total for 2 adults + 1 child", pricing_preview.estimated_total_2_adults_1_child)
-      ] %}
-      <div class="rounded-lg bg-surface-container p-4">
-        <p class="text-label-xs text-on-surface-variant uppercase tracking-widest">{{ row[0] }}</p>
-        <p class="text-title-large font-black text-primary mt-1">{{ (row[1] or 0) | format_currency(pricing_preview.currency) }}</p>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">Pricing Preview</h3>
       </div>
-      {% endfor %}
+      <div class="card-body">
+        <div class="row g-3">
+          {% for row in [
+            ("Unit price", pricing_preview.unit_price, "bi-car-front"),
+            ("Adult ticket total / person", pricing_preview.adult_ticket_total_per_person, "bi-person"),
+            ("Child ticket total / person", pricing_preview.child_ticket_total_per_person, "bi-person-heart"),
+            ("Estimated total for 2 adults", pricing_preview.estimated_total_2_adults, "bi-people"),
+            ("Estimated total for 2 adults + 1 child", pricing_preview.estimated_total_2_adults_1_child, "bi-people-fill")
+          ] %}
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+              <div class="d-flex align-items-center justify-content-between gap-3">
+                <div>
+                  <div class="small text-muted text-uppercase">{{ row[0] }}</div>
+                  <div class="fs-4 fw-bold text-primary mt-1">{{ (row[1] or 0) | format_currency(pricing_preview.currency) }}</div>
+                </div>
+                <i class="bi {{ row[2] }} fs-2 text-muted"></i>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if pricing_preview.missing_ticket_pricing %}
+        <div class="alert alert-danger mt-4" role="alert">
+          <div class="fw-semibold mb-2">Missing ticket pricing</div>
+          {% for item in pricing_preview.missing_ticket_pricing %}
+          <div>Ticket pricing missing for {{ item }}.</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="alert alert-info mt-4 mb-0" role="alert">
+          <p class="mb-2">{{ pricing_preview.note }}</p>
+          <p class="mb-0">Overtime charge: {{ (package.overtime_policy.overtime_per_hour or 0) | format_currency(pricing_preview.currency) }} per additional hour after {{ package.overtime_policy.included_duration_hours or '-' }} hours. Overtime is not included in the initial package price and will only be charged if the trip exceeds the included duration.</p>
+        </div>
+      </div>
     </div>
-    {% if pricing_preview.missing_ticket_pricing %}
-    <div class="rounded-lg border border-error/30 bg-error-container/30 p-4 text-body-sm text-on-error-container">
-      {% for item in pricing_preview.missing_ticket_pricing %}
-      <p>Ticket pricing missing for {{ item }}.</p>
-      {% endfor %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Package</h3></div>
+      <div class="card-body">
+        <h5 class="mb-1">{{ package.name }}</h5>
+        <p class="text-muted small mb-3">{{ package.slug }}</p>
+        <div class="d-grid gap-2">
+          <a href="/admin/packages/{{ package.slug }}/builder" class="btn btn-outline-primary"><i class="bi bi-tools me-1"></i>Back to Builder</a>
+          <a href="/admin/packages/{{ package.slug }}/copywriting" class="btn btn-outline-secondary"><i class="bi bi-file-text me-1"></i>Copywriting</a>
+          <a href="/admin/packages" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Packages</a>
+        </div>
+      </div>
     </div>
-    {% endif %}
-    <div class="rounded-lg bg-surface-container p-4 text-body-sm text-on-surface-variant">
-      <p>{{ pricing_preview.note }}</p>
-      <p class="mt-2">Overtime charge: {{ (package.overtime_policy.overtime_per_hour or 0) | format_currency(pricing_preview.currency) }} per additional hour after {{ package.overtime_policy.included_duration_hours or '-' }} hours. Overtime is not included in the initial package price and will only be charged if the trip exceeds the included duration.</p>
-    </div>
-  </section>
+  </div>
 </div>
 {% endblock %}
