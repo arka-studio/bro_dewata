@@ -1,0 +1,77 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Destination Images — Bro Dewata Admin{% endblock %}
+{% block page_title %}Destination Images{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">Images</h3>
+        <div class="card-tools"><span id="image-count" class="badge text-bg-light border">0 images</span></div>
+      </div>
+      <div class="card-body">
+        <div class="input-group mb-3">
+          <input id="new-image-url" type="text" class="form-control" placeholder="Add image URL/path">
+          <button id="add-image-btn" type="button" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add</button>
+        </div>
+        <div id="property-images" class="row g-3"></div>
+      </div>
+      <div class="card-footer d-flex flex-column flex-md-row justify-content-between gap-2">
+        <div id="image-status" class="small text-muted"></div>
+        <button id="save-images-btn" type="button" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Images</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Destination</h3></div>
+      <div class="card-body">
+        <h5 class="mb-1">{{ item.name }}</h5>
+        <p class="text-muted small mb-3">{{ item.slug }}</p>
+        <div class="d-grid gap-2">
+          <a href="/admin/properties/{{ item.slug }}/edit" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit Destination</a>
+          <a href="/admin/properties/{{ item.slug }}/faqs" class="btn btn-outline-secondary"><i class="bi bi-question-circle me-1"></i>Manage FAQ</a>
+          <a href="/admin/properties/{{ item.slug }}/pricing" class="btn btn-outline-dark"><i class="bi bi-cash me-1"></i>Manage Pricing</a>
+          <a href="/admin/properties" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-outline card-info">
+      <div class="card-body small text-muted">
+        Image pertama akan dipakai sebagai thumbnail utama di beberapa section publik. Gunakan tombol <strong>Set thumbnail</strong> untuk memindahkan gambar ke urutan pertama.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SLUG = "{{ item.slug }}";
+const ITEM = {{ item_json | safe }};
+let propertyImages = Array.isArray(ITEM.images) ? [...ITEM.images] : [];
+function clean(v){return (v||'').trim();}
+function src(v){v=clean(v); return (!v || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('/')) ? v : `/${v}`;}
+function esc(v){return String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
+function setStatus(message, ok=true){const el=document.getElementById('image-status'); el.textContent=message; el.className=ok?'small text-success':'small text-danger';}
+function renderPropertyImages(){
+  const c=document.getElementById('property-images');
+  document.getElementById('image-count').textContent = `${propertyImages.length} images`;
+  c.innerHTML='';
+  if(!propertyImages.length){c.innerHTML='<div class="col-12"><div class="text-center py-5 text-muted border rounded"><i class="bi bi-images d-block fs-2 mb-2"></i>No images yet.</div></div>';return;}
+  propertyImages.forEach((url,i)=>{
+    const div=document.createElement('div'); div.className='col-md-6';
+    div.innerHTML=`<div class="card h-100"><div class="ratio ratio-4x3 bg-body-secondary"><img src="${esc(src(url))}" class="object-fit-cover rounded-top" onerror="this.style.display='none';"></div><div class="card-body"><div class="small text-muted text-break mb-3">${esc(url)}</div><div class="btn-group btn-group-sm flex-wrap"><button type="button" data-action="thumb" data-index="${i}" class="btn btn-outline-primary">${i===0?'Thumbnail':'Set thumbnail'}</button><button type="button" data-action="up" data-index="${i}" class="btn btn-outline-secondary">Up</button><button type="button" data-action="down" data-index="${i}" class="btn btn-outline-secondary">Down</button><button type="button" data-action="remove" data-index="${i}" class="btn btn-outline-danger">Remove</button></div></div></div>`;
+    c.appendChild(div);
+  });
+}
+document.getElementById('add-image-btn').addEventListener('click',()=>{const input=document.getElementById('new-image-url'); const url=clean(input.value); if(url && !propertyImages.includes(url)){propertyImages.push(url); input.value=''; renderPropertyImages();}});
+document.getElementById('property-images').addEventListener('click',(e)=>{const b=e.target.closest('button[data-action]'); if(!b)return; const i=Number(b.dataset.index); if(b.dataset.action==='remove')propertyImages.splice(i,1); if(b.dataset.action==='thumb'&&i>0){const [x]=propertyImages.splice(i,1); propertyImages.unshift(x);} if(b.dataset.action==='up'&&i>0)[propertyImages[i-1],propertyImages[i]]=[propertyImages[i],propertyImages[i-1]]; if(b.dataset.action==='down'&&i<propertyImages.length-1)[propertyImages[i+1],propertyImages[i]]=[propertyImages[i],propertyImages[i+1]]; renderPropertyImages();});
+document.getElementById('save-images-btn').addEventListener('click',async()=>{setStatus('Saving...'); try{const res=await fetch(`/api/admin/properties/${SLUG}/images`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({images:propertyImages})}); if(!res.ok){setStatus(await res.text() || 'Save failed.', false); return;} setStatus('Images saved successfully.');}catch(err){setStatus(err.message || 'Save failed.', false);}});
+renderPropertyImages();
+</script>
+{% endblock %}
