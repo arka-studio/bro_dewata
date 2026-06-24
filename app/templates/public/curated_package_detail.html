@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ package.seo.canonical_url }}">
+  <meta name="robots" content="{{ package.seo.robots or 'index,follow' }}">
+  <meta property="og:title" content="{{ package.seo.og_title or title }}">
+  <meta property="og:description" content="{{ package.seo.og_description or description }}">
+  <meta property="og:type" content="product">
+  <meta property="og:url" content="{{ package.seo.canonical_url }}">
+  {% if package.seo.og_image %}<meta property="og:image" content="{{ package.seo.og_image }}">{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ package.seo.twitter_title or package.seo.og_title or title }}">
+  <meta name="twitter:description" content="{{ package.seo.twitter_description or description }}">
+  {% if package.seo.twitter_image %}<meta name="twitter:image" content="{{ package.seo.twitter_image }}">{% endif %}
+  {% if package.seo.schema_enabled %}<script type="application/ld+json">{{ json_ld | safe }}</script>{% endif %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <style>
+    :root{--surface:#f8f9fa;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--card:#fff;--gold:#b8872b}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}img{max-width:100%;display:block}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}.container{width:min(1060px,calc(100% - 40px));margin:0 auto}.header{position:sticky;top:0;z-index:30;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;gap:12px;align-items:center;font-weight:800;color:var(--green-dark)}.mark{width:38px;height:38px;border-radius:999px;background:var(--green-soft);display:grid;place-items:center;font-size:12px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:13px 22px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;transition:.2s;border:1px solid transparent}.btn:hover{transform:translateY(-1px)}.btn-primary{background:var(--green);color:white;border-color:var(--green)}.btn-primary:hover{background:var(--green-dark);border-color:var(--green-dark)}.btn-light{background:white;border-color:var(--border);color:var(--text)}.btn-light:hover{border-color:var(--green);color:var(--green-dark)}.hero{padding:64px 0 42px}.badge{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:9px 14px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.04em}.eyebrow{margin:0 0 12px;color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.hero-title{margin:18px 0 14px;font-size:clamp(40px,6vw,76px);line-height:.98;letter-spacing:-.055em;font-weight:800}.subtitle{margin:0;color:#4b5563;font-size:clamp(17px,2.2vw,22px);line-height:1.55}.hero-media{margin-top:34px;border-radius:32px;overflow:hidden;background:#e7e8e9;border:1px solid rgba(188,203,185,.55);box-shadow:0 24px 60px -38px rgba(15,23,42,.45)}.hero-media img{width:100%;aspect-ratio:16/9;object-fit:cover}.placeholder{display:grid;place-items:center;aspect-ratio:16/9;color:rgba(61,74,61,.35);background:linear-gradient(135deg,#e6f7ed,#e7e8e9)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:28px 0 0}.stat,.card{background:var(--card);border:1px solid rgba(188,203,185,.58);border-radius:24px;box-shadow:0 16px 34px -30px rgba(15,23,42,.34)}.stat{padding:24px}.stat-label{color:var(--muted);font-size:13px;margin-bottom:7px}.stat-value{font-size:24px;font-weight:800;color:var(--text)}.stat-value.green{color:var(--green-dark)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}.stack{display:grid;gap:24px}.card{padding:28px}.card h2{font-size:28px;margin:0 0 18px;letter-spacing:-.03em}.card h3{margin:0 0 8px;font-size:18px}.prose{color:#4b5563;font-size:16px;line-height:1.8}.timeline{display:grid;gap:16px}.timeline-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}.timeline-item:last-child{border-bottom:0;padding-bottom:0}.timeline-number{width:42px;height:42px;border-radius:999px;background:var(--green-dark);color:white;display:grid;place-items:center;font-weight:800}.list{display:grid;gap:12px;margin:0;padding:0;list-style:none}.list li{display:flex;gap:12px;align-items:flex-start;color:#4b5563;line-height:1.65}.list .material-symbols-outlined{color:var(--green);font-size:21px;flex:0 0 auto;margin-top:2px}.list.exclusions .material-symbols-outlined,.list.notes .material-symbols-outlined{color:var(--gold)}.chips{display:flex;flex-wrap:wrap;gap:9px}.chip{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;background:#f3f4f5;color:#3d4a3d;font-size:12px;font-weight:800}.sidebar{position:sticky;top:96px;display:grid;gap:18px}.price{font-size:36px;font-weight:800;color:var(--green-dark);letter-spacing:-.04em}.small{font-size:13px;color:var(--muted);line-height:1.6}.divider{height:1px;background:var(--border);margin:20px 0}.cta-actions{display:grid;gap:12px}.faq{display:grid;gap:14px}.faq-item{border:1px solid var(--border);border-radius:18px;padding:18px;background:#fff}.footer{background:#fff;border-top:1px solid var(--border);padding:40px 0;margin-top:70px;color:var(--muted)}@media(max-width:860px){.layout{grid-template-columns:1fr}.sidebar{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{height:68px}.hero{padding:44px 0 32px}.card{padding:22px}.hero-media{border-radius:22px}}@media(max-width:560px){.container{width:min(100% - 32px,1060px)}.hero-title{font-size:38px}.stats{grid-template-columns:1fr}.btn{width:100%}.nav .btn{width:auto;padding:10px 14px;font-size:11px}.timeline-item{grid-template-columns:34px minmax(0,1fr)}.timeline-number{width:34px;height:34px}}
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav">
+      <a class="brand" href="/"><span class="mark">BD</span><span>Bro Dewata</span></a>
+      <a class="btn btn-light" href="/packages">Back to Packages</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <span class="badge"><span class="material-symbols-outlined">auto_awesome</span>{{ package.experience_theme|replace('_',' ')|title if package.experience_theme else 'Curated Package' }}</span>
+        <h1 class="hero-title">{{ package.name }}</h1>
+        {% if package.subtitle %}<p class="subtitle">{{ package.subtitle }}</p>{% endif %}
+
+        <div class="hero-media">
+          {% if package.cover_url %}
+          <img src="{{ package.cover_url }}" alt="{{ package.name }}" onerror="this.parentElement.innerHTML='<div class=&quot;placeholder&quot;><span class=&quot;material-symbols-outlined&quot; style=&quot;font-size:64px&quot;>travel_explore</span></div>'">
+          {% else %}
+          <div class="placeholder"><span class="material-symbols-outlined" style="font-size:64px">travel_explore</span></div>
+          {% endif %}
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Price</div><div class="stat-value green">{{ package.pricing_summary.label }}</div><div class="small">{{ package.pricing_summary.unit_label }}</div></div>
+          <div class="stat"><div class="stat-label">Capacity</div><div class="stat-value">{% if package.pricing_summary.max_pax %}{{ package.pricing_summary.max_pax }} pax{% else %}On request{% endif %}</div>{% if package.pricing_summary.max_couples %}<div class="small">Max {{ package.pricing_summary.max_couples }} couples</div>{% endif %}</div>
+          <div class="stat"><div class="stat-label">Availability</div><div class="stat-value">{{ (package.availability.available_days or [])|length }} days</div><div class="small">{{ (package.availability.available_days or [])|join(', ')|title if package.availability.available_days else 'On request' }}</div></div>
+          <div class="stat"><div class="stat-label">Booking</div><div class="stat-value">{{ package.availability.booking_mode|replace('_',' ')|title if package.availability.booking_mode else 'Request Only' }}</div><div class="small">Confirmed by Bro Dewata</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container layout">
+      <div class="stack">
+        {% if package.overview %}
+        <article class="card">
+          <p class="eyebrow">Tour Overview</p>
+          <h2>{{ package.name }}</h2>
+          <div class="prose">{{ package.overview }}</div>
+        </article>
+        {% endif %}
+
+        {% if package.story_sections %}
+        {% for story in package.story_sections %}
+        <article class="card">
+          <p class="eyebrow">Experience Story</p>
+          <h2>{{ story.title }}</h2>
+          <div class="prose">{{ story.body }}</div>
+        </article>
+        {% endfor %}
+        {% endif %}
+
+        {% if package.itinerary %}
+        <article class="card">
+          <p class="eyebrow">Itinerary Concept</p>
+          <h2>Journey Flow</h2>
+          <div class="timeline">
+            {% for item in package.itinerary %}
+            <div class="timeline-item">
+              <div class="timeline-number">{{ loop.index }}</div>
+              <div>
+                <h3>{{ item.title }}</h3>
+                {% if item.location or item.time %}<div class="small">{% if item.time %}{{ item.time }}{% endif %}{% if item.time and item.location %} · {% endif %}{% if item.location %}{{ item.location }}{% endif %}</div>{% endif %}
+                <div class="prose">{{ item.description }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </article>
+        {% endif %}
+
+        <div class="grid-two" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+          {% if package.inclusions %}
+          <article class="card">
+            <p class="eyebrow">Inclusions</p>
+            <h2>Included</h2>
+            <ul class="list">
+              {% for item in package.inclusions %}<li><span class="material-symbols-outlined">check_circle</span><span>{{ item }}</span></li>{% endfor %}
+            </ul>
+          </article>
+          {% endif %}
+          {% if package.exclusions %}
+          <article class="card">
+            <p class="eyebrow">Exclusions</p>
+            <h2>Not Included</h2>
+            <ul class="list exclusions">
+              {% for item in package.exclusions %}<li><span class="material-symbols-outlined">info</span><span>{{ item }}</span></li>{% endfor %}
+            </ul>
+          </article>
+          {% endif %}
+        </div>
+
+        {% if package.important_notes %}
+        <article class="card">
+          <p class="eyebrow">Important Notes & Guidelines</p>
+          <h2>Before You Join</h2>
+          <ul class="list notes">
+            {% for item in package.important_notes %}<li><span class="material-symbols-outlined">warning</span><span>{{ item }}</span></li>{% endfor %}
+          </ul>
+        </article>
+        {% endif %}
+
+        {% if package.faqs %}
+        <article class="card">
+          <p class="eyebrow">FAQ</p>
+          <h2>Common Questions</h2>
+          <div class="faq">
+            {% for faq in package.faqs %}
+            <div class="faq-item">
+              <h3>{{ faq.question }}</h3>
+              <div class="prose">{{ faq.answer }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </article>
+        {% endif %}
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <p class="eyebrow">Tour Pricing</p>
+          <div class="price">{{ package.pricing_summary.label }}</div>
+          <div class="small">{{ package.pricing_summary.unit_label }}</div>
+          <div class="divider"></div>
+          <div class="chips">
+            {% if package.pricing_summary.min_pax %}<span class="chip">Min {{ package.pricing_summary.min_pax }} pax</span>{% endif %}
+            {% if package.pricing_summary.max_pax %}<span class="chip">Max {{ package.pricing_summary.max_pax }} pax</span>{% endif %}
+            {% if package.pricing_summary.max_couples %}<span class="chip">Max {{ package.pricing_summary.max_couples }} couples</span>{% endif %}
+          </div>
+          {% if package.availability.available_days %}
+          <div class="divider"></div>
+          <p class="small"><strong>Available:</strong> {{ package.availability.available_days|join(', ')|title }}</p>
+          {% endif %}
+          {% if package.availability.notes %}<p class="small">{{ package.availability.notes }}</p>{% endif %}
+          <div class="divider"></div>
+          <div class="cta-actions">
+            <a href="{{ package.whatsapp_url }}" class="btn btn-primary">Ask via WhatsApp</a>
+            <a href="/packages" class="btn btn-light">View Other Packages</a>
+          </div>
+        </div>
+
+        {% if package.target_audience %}
+        <div class="card">
+          <p class="eyebrow">Best For</p>
+          <div class="chips">
+            {% for item in package.target_audience %}<span class="chip">{{ item }}</span>{% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </aside>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="container"><strong style="color:#006e2e">Bro Dewata</strong><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div></footer>
+
+  <script>
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      document.querySelectorAll('.grid-two').forEach(el => el.style.gridTemplateColumns = '1fr');
+    }
+  </script>
+</body>
+</html>
