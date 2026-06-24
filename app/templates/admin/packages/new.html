@@ -1,76 +1,109 @@
-{% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}New Package — Bro Dewata Admin{% endblock %}
+{% block description %}Create a Bro Dewata package shell before opening the package builder.{% endblock %}
+{% block page_title %}New Package{% endblock %}
+
 {% block content %}
-<div class="max-w-3xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
-  <div class="border-b border-outline-variant/30 pb-stack-md">
-    <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Packages</p>
-    <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">New Package</h1>
-    <p class="text-body-sm text-on-surface-variant mt-1">Create the shell first, then continue to the package builder.</p>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form id="new-package-form" class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">Create Package Shell</h3>
+      </div>
+      <div class="card-body">
+        <p class="text-muted">Create the shell first, then continue to the package builder for transport, destinations, route checks, pricing preview, and copywriting.</p>
+        <div id="new-package-error" class="alert alert-danger d-none" role="alert"></div>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label" for="name">Name <span class="text-danger">*</span></label>
+            <input id="name" name="name" class="form-control" required placeholder="Uluwatu Sunset Tour">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="slug">Slug</label>
+            <input id="slug" name="slug" class="form-control" placeholder="uluwatu-sunset-tour">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="category_id">Category</label>
+            <select id="category_id" name="category_id" class="form-select">
+              {% for category in categories %}
+              <option value="{{ category.id }}" {{ 'selected' if category.id == 'tour-package' else '' }}>{{ category.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="package_area">Package Area</label>
+            <select id="package_area" name="package_area" class="form-select" required>
+              {% for value, label in package_areas.items() %}
+              <option value="{{ value }}" {{ 'selected' if value == 'custom' else '' }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="vendor_slug">Vendor Slug</label>
+            <input id="vendor_slug" name="vendor_slug" value="bro-dewata" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="cover_url">Cover URL</label>
+            <input id="cover_url" name="cover_url" class="form-control" placeholder="/static/uploads/...">
+          </div>
+          <div class="col-md-6">
+            <div class="form-check form-switch mt-4">
+              <input id="is_popular" type="checkbox" name="is_popular" class="form-check-input">
+              <label class="form-check-label" for="is_popular">Popular package</label>
+              <div class="form-text">Show this package in popular sections.</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-check form-switch mt-4">
+              <input id="is_published" type="checkbox" name="is_published" class="form-check-input">
+              <label class="form-check-label" for="is_published">Published</label>
+              <div class="form-text">Publishing is enabled only after builder checks pass.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer d-flex flex-column flex-md-row justify-content-between gap-2">
+        <div id="new-package-status" class="small text-muted"></div>
+        <div class="d-flex gap-2 justify-content-end">
+          <a href="/admin/packages" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-arrow-right-circle me-1"></i>Create & Open Builder</button>
+        </div>
+      </div>
+    </form>
   </div>
 
-  <form id="new-package-form" class="card space-y-5">
-    <div class="grid sm:grid-cols-2 gap-4">
-      <label class="space-y-2">
-        <span class="input-label">Name</span>
-        <input name="name" class="input-field w-full" required placeholder="Uluwatu Sunset Tour">
-      </label>
-      <label class="space-y-2">
-        <span class="input-label">Slug</span>
-        <input name="slug" class="input-field w-full" placeholder="uluwatu-sunset-tour">
-      </label>
-      <label class="space-y-2">
-        <span class="input-label">Category</span>
-        <select name="category_id" class="input-field w-full">
-          {% for category in categories %}
-          <option value="{{ category.id }}" {{ 'selected' if category.id == 'tour-package' else '' }}>{{ category.label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label class="space-y-2">
-        <span class="input-label">Package Area</span>
-        <select name="package_area" class="input-field w-full" required>
-          {% for value, label in package_areas.items() %}
-          <option value="{{ value }}" {{ 'selected' if value == 'custom' else '' }}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label class="space-y-2">
-        <span class="input-label">Vendor Slug</span>
-        <input name="vendor_slug" value="bro-dewata" class="input-field w-full">
-      </label>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Package Build Flow</h3></div>
+      <div class="card-body">
+        <ol class="mb-0 ps-3 text-muted">
+          <li>Create package shell</li>
+          <li>Select unit / transport</li>
+          <li>Select destinations</li>
+          <li>Check route with Mapbox</li>
+          <li>Review pricing preview</li>
+          <li>Generate and edit copywriting</li>
+        </ol>
+      </div>
     </div>
-    <label class="space-y-2 block">
-      <span class="input-label">Cover URL</span>
-      <input name="cover_url" class="input-field w-full">
-    </label>
-    <div class="grid sm:grid-cols-2 gap-4">
-      <label class="flex items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-low p-4">
-        <input type="checkbox" name="is_popular" class="w-4 h-4 mt-1">
-        <span><span class="text-label-md text-on-surface block">Popular</span><span class="text-label-xs text-on-surface-variant">Show this package in popular sections.</span></span>
-      </label>
-      <label class="flex items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-low p-4">
-        <input type="checkbox" name="is_published" class="w-4 h-4 mt-1">
-        <span><span class="text-label-md text-on-surface block">Published</span><span class="text-label-xs text-on-surface-variant">Publishing is enabled only after builder checks pass.</span></span>
-      </label>
-    </div>
-    <div class="flex flex-col sm:flex-row gap-3 pt-2">
-      <a href="/admin/packages" class="btn-secondary flex-1">Cancel</a>
-      <button type="submit" class="btn-primary flex-1"><span class="material-symbols-outlined text-[18px]">arrow_forward</span>Create & Open Builder</button>
-    </div>
-    <p id="new-package-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
-  </form>
+  </div>
 </div>
 {% endblock %}
+
 {% block scripts %}
 <script>
 const form = document.getElementById("new-package-form");
 const slugify = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function showError(message){const el=document.getElementById('new-package-error'); el.textContent=message; el.classList.remove('d-none');}
+function clearError(){const el=document.getElementById('new-package-error'); el.textContent=''; el.classList.add('d-none');}
 form.elements.name.addEventListener("input", () => {
   if (!form.elements.slug.dataset.touched) form.elements.slug.value = slugify(form.elements.name.value);
 });
 form.elements.slug.addEventListener("input", () => form.elements.slug.dataset.touched = "1");
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  clearError();
   const status = document.getElementById("new-package-status");
   status.textContent = "Creating package...";
   const payload = {
@@ -89,7 +122,8 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(data.detail || "Create failed");
     window.location.href = `/admin/packages/${data.slug}/builder`;
   } catch (error) {
-    status.textContent = error.message;
+    showError(error.message);
+    status.textContent = "";
   }
 });
 </script>
