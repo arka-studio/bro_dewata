@@ -5,6 +5,22 @@
 
 {% block content %}
 
+{% set delete_error = request.query_params.get('delete_error') %}
+{% if delete_error %}
+<div class="alert alert-danger" role="alert">
+  <i class="bi bi-exclamation-triangle me-1"></i>
+  {% if delete_error == 'has_products' %}
+    Cannot delete vendor. Please remove vendor products first. Products: {{ request.query_params.get('product_count', '0') }}.
+  {% elif delete_error == 'has_bookings' %}
+    Cannot delete vendor because this vendor has booking history. Bookings: {{ request.query_params.get('booking_count', '0') }}.
+  {% elif delete_error == 'has_payments' %}
+    Cannot delete vendor because this vendor has payment history. Payments: {{ request.query_params.get('payment_count', '0') }}.
+  {% else %}
+    Cannot delete vendor. Please check related products, bookings, or payments.
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="row g-3">
   <div class="col-lg-4">
     <div class="card card-outline card-primary">
@@ -52,6 +68,13 @@
             <i class="bi bi-plus-circle me-1"></i>Add Product
           </button>
           {% endif %}
+          <form method="post" action="/admin/vendors/{{ vendor.slug }}/delete" onsubmit="return confirm('Are you sure you wanna delete this vendor?');">
+            <input type="hidden" name="confirm_delete" value="true" />
+            <button type="submit" class="btn btn-outline-danger w-100">
+              <i class="bi bi-trash me-1"></i>Delete Vendor
+            </button>
+          </form>
+          <div class="small text-muted">Delete is only allowed when this vendor has no products, bookings, or payment history.</div>
         </div>
       </div>
     </div>
