@@ -1,0 +1,163 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Edit Destination — Bro Dewata Admin{% endblock %}
+{% block page_title %}Edit Destination{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">Basic Information</h3>
+      </div>
+      <div class="card-body">
+        <form id="destination-form" class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label" for="nama_tempat">Nama Tempat</label>
+            <input id="nama_tempat" name="nama_tempat" class="form-control" value="{{ item.nama_tempat or item.name or '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="tipe_produk">Tipe Produk</label>
+            <input id="tipe_produk" name="tipe_produk" class="form-control" value="{{ item.tipe_produk or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="no_telp">No. Telp</label>
+            <input id="no_telp" name="no_telp" class="form-control" value="{{ item.no_telp or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="url_website">Website</label>
+            <input id="url_website" name="url_website" class="form-control" value="{{ item.url_website or '' }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="alamat_lengkap">Alamat Lengkap</label>
+            <textarea id="alamat_lengkap" name="alamat_lengkap" rows="3" class="form-control">{{ item.alamat.alamat_lengkap if item.alamat else '' }}</textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="detail_jalan">Detail Jalan</label>
+            <input id="detail_jalan" name="detail_jalan" class="form-control" value="{{ item.alamat.detail_jalan if item.alamat else '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="kecamatan">Kecamatan</label>
+            <input id="kecamatan" name="kecamatan" class="form-control" value="{{ item.alamat.kecamatan if item.alamat else '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="kabupaten">Kabupaten</label>
+            <input id="kabupaten" name="kabupaten" class="form-control" value="{{ item.alamat.kabupaten if item.alamat else '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="provinsi">Provinsi</label>
+            <input id="provinsi" name="provinsi" class="form-control" value="{{ item.alamat.provinsi if item.alamat else '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="kode_pos">Kode Pos</label>
+            <input id="kode_pos" name="kode_pos" class="form-control" value="{{ item.alamat.kode_pos if item.alamat else '' }}">
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">SEO / Content</h3></div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label" for="meta_title">Meta Title</label>
+          <input id="meta_title" name="meta_title" class="form-control" value="{{ item.meta_data.title if item.meta_data else '' }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="meta_description">Meta Description</label>
+          <textarea id="meta_description" name="meta_description" rows="4" class="form-control">{{ item.meta_data.description if item.meta_data else '' }}</textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="jalur_wisata">Jalur Wisata</label>
+          <input id="jalur_wisata" name="jalur_wisata" class="form-control" value="{{ item.jalur_wisata or '' }}">
+        </div>
+        <div class="mb-0">
+          <label class="form-label" for="konten_halaman_website">Konten Halaman Website</label>
+          <textarea id="konten_halaman_website" name="konten_halaman_website" rows="12" class="form-control">{{ item.konten_halaman_website or '' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card card-outline card-secondary">
+      <div class="card-header"><h3 class="card-title">Destination</h3></div>
+      <div class="card-body">
+        <h5 class="mb-1">{{ item.name }}</h5>
+        <p class="text-muted small mb-3">{{ item.slug }}</p>
+        {% if item.is_listing_published %}
+        <span id="status-badge" class="badge text-bg-success">Published</span>
+        {% else %}
+        <span id="status-badge" class="badge text-bg-secondary">Hidden</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Management</h3></div>
+      <div class="card-body d-grid gap-2">
+        <a href="/admin/properties/{{ item.slug }}/images" class="btn btn-outline-info"><i class="bi bi-images me-1"></i>Manage Images</a>
+        <a href="/admin/properties/{{ item.slug }}/faqs" class="btn btn-outline-secondary"><i class="bi bi-question-circle me-1"></i>Manage FAQ</a>
+        <a href="/admin/properties/{{ item.slug }}/pricing" class="btn btn-outline-dark"><i class="bi bi-cash me-1"></i>Manage Pricing</a>
+        <a href="/admin/properties" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+      </div>
+    </div>
+
+    <div class="card card-outline card-primary">
+      <div class="card-body d-grid gap-2">
+        <button id="save-destination" type="button" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Changes</button>
+        {% if item.is_listing_published %}
+        <form method="post" action="/admin/properties/{{ item.slug }}/status">
+          <input type="hidden" name="status" value="hidden">
+          <button class="btn btn-outline-warning w-100" type="submit"><i class="bi bi-eye-slash me-1"></i>Hide Destination</button>
+        </form>
+        {% else %}
+        <form method="post" action="/admin/properties/{{ item.slug }}/status">
+          <input type="hidden" name="status" value="published">
+          <button class="btn btn-outline-success w-100" type="submit"><i class="bi bi-eye me-1"></i>Publish Destination</button>
+        </form>
+        {% endif %}
+        <div id="save-status" class="small text-muted"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SLUG = "{{ item.slug }}";
+function value(name){return (document.querySelector(`[name="${name}"]`)?.value || '').trim();}
+function setStatus(message, ok=true){const el=document.getElementById('save-status'); el.textContent=message; el.className=ok?'small text-success':'small text-danger';}
+document.getElementById('save-destination').addEventListener('click', async () => {
+  setStatus('Saving...');
+  const payload = {
+    nama_tempat: value('nama_tempat'),
+    tipe_produk: value('tipe_produk'),
+    no_telp: value('no_telp'),
+    url_website: value('url_website'),
+    jalur_wisata: value('jalur_wisata'),
+    konten_halaman_website: value('konten_halaman_website'),
+    alamat: {
+      alamat_lengkap: value('alamat_lengkap'),
+      detail_jalan: value('detail_jalan'),
+      kecamatan: value('kecamatan'),
+      kabupaten: value('kabupaten'),
+      provinsi: value('provinsi'),
+      kode_pos: value('kode_pos')
+    },
+    meta_data: {
+      title: value('meta_title'),
+      description: value('meta_description')
+    }
+  };
+  try {
+    const res = await fetch(`/api/admin/properties/${SLUG}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    if(!res.ok){setStatus(await res.text() || 'Save failed.', false); return;}
+    setStatus('Destination saved successfully.');
+  } catch (err) {
+    setStatus(err.message || 'Save failed.', false);
+  }
+});
+</script>
+{% endblock %}
