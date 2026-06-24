@@ -22,6 +22,7 @@ from app.routes import public_custom_package_no_ferry_fix  # noqa: F401
 from app.routes import public_custom_package_marker_patch  # noqa: F401
 from app.routes import public_custom_package_coordinate_debug  # noqa: F401
 from app.routes import public_package_routes  # noqa: F401
+from app.routes import public_curated_package_detail_patch  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
 from app.routes import admin_package_route_ordering  # noqa: F401
 from app.routes import admin_vendor_delete_patch  # noqa: F401
