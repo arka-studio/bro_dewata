@@ -5,6 +5,28 @@
 {% block page_title %}Packages{% endblock %}
 
 {% block content %}
+{% if request.query_params.get('deleted') %}
+<div class="alert alert-success" role="alert">
+  <i class="bi bi-check-circle me-1"></i>Package deleted successfully.
+</div>
+{% endif %}
+
+{% set delete_error = request.query_params.get('delete_error') %}
+{% if delete_error %}
+<div class="alert alert-danger" role="alert">
+  <i class="bi bi-exclamation-triangle me-1"></i>
+  {% if delete_error == 'not_found' %}
+    Package not found.
+  {% elif delete_error == 'has_bookings' %}
+    Cannot delete package because this package has booking history. Bookings: {{ request.query_params.get('booking_count', '0') }}.
+  {% elif delete_error == 'has_payments' %}
+    Cannot delete package because this package has payment history. Payments: {{ request.query_params.get('payment_count', '0') }}.
+  {% else %}
+    Cannot delete package. Please check related bookings or payments.
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="row g-3 mb-4">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="small-box text-bg-primary">
@@ -138,6 +160,10 @@
                 <a href="/admin/packages/{{ item.slug }}/pricing-preview" class="btn btn-outline-dark" title="Pricing"><i class="bi bi-cash"></i></a>
                 <a href="/admin/packages/{{ item.slug }}/copywriting" class="btn btn-outline-secondary" title="Copywriting"><i class="bi bi-file-text"></i></a>
                 <a href="/products?category_id={{ item.category_id or 'tour-package' }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info" title="View public"><i class="bi bi-box-arrow-up-right"></i></a>
+                <form method="post" action="/admin/packages/{{ item.slug }}/delete" class="d-inline" onsubmit="return confirm('Are you sure you wanna delete this package?');">
+                  <input type="hidden" name="confirm_delete" value="true">
+                  <button type="submit" class="btn btn-outline-danger" title="Delete package"><i class="bi bi-trash"></i></button>
+                </form>
               </div>
             </td>
           </tr>
