@@ -6,6 +6,30 @@
 
 {% block content %}
 
+{% if request.query_params.get('deleted') %}
+<div class="alert alert-success" role="alert">
+  <i class="bi bi-check-circle me-1"></i>Vendor deleted successfully.
+</div>
+{% endif %}
+
+{% set delete_error = request.query_params.get('delete_error') %}
+{% if delete_error %}
+<div class="alert alert-danger" role="alert">
+  <i class="bi bi-exclamation-triangle me-1"></i>
+  {% if delete_error == 'not_found' %}
+    Vendor not found.
+  {% elif delete_error == 'has_products' %}
+    Cannot delete vendor. Please remove vendor products first. Products: {{ request.query_params.get('product_count', '0') }}.
+  {% elif delete_error == 'has_bookings' %}
+    Cannot delete vendor because this vendor has booking history. Bookings: {{ request.query_params.get('booking_count', '0') }}.
+  {% elif delete_error == 'has_payments' %}
+    Cannot delete vendor because this vendor has payment history. Payments: {{ request.query_params.get('payment_count', '0') }}.
+  {% else %}
+    Cannot delete vendor. Please check related products, bookings, or payments.
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="row g-3 mb-4">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="small-box text-bg-primary">
@@ -134,7 +158,7 @@
   </div>
 
   <div class="card-footer text-muted small">
-    Vendor dapat disembunyikan secara internal, sementara product vendor tetap bisa tampil publik melalui modul Vendor Products.
+    Vendor dapat disembunyikan secara internal, sementara product vendor tetap bisa tampil publik melalui modul Vendor Products. Delete hanya bisa jika vendor tidak punya product, booking, atau payment history.
   </div>
 </div>
 
