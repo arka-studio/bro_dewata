@@ -67,6 +67,12 @@
         </button>
       </form>
       {% endif %}
+      <form method="post" action="/admin/vendors/{{ vendor.slug }}/delete" class="d-inline" onsubmit="return confirm('Are you sure you wanna delete this vendor?');">
+        <input type="hidden" name="confirm_delete" value="true" />
+        <button type="submit" class="btn btn-outline-danger" title="Delete vendor">
+          <i class="bi bi-trash"></i>
+        </button>
+      </form>
     </div>
   </td>
 </tr>
