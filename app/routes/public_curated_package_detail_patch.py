@@ -3,7 +3,7 @@
 The legacy package detail page was designed for route-builder packages and only
 showed duration/stops/summary. This override renders the full curated package
 content model: overview, story, itinerary, pricing, availability, inclusions,
-exclusions, notes, FAQ, SEO metadata, and JSON-LD.
+exclusions, notes, FAQ, SEO metadata, JSON-LD, and package gallery images.
 """
 
 from __future__ import annotations
@@ -51,6 +51,28 @@ def _pricing_summary(package: dict) -> dict:
     }
 
 
+def _gallery_images(package: dict) -> list[str]:
+    values: list[str] = []
+    cover = package.get("cover_url")
+    if cover:
+        values.append(str(cover))
+    for image in package.get("images") or []:
+        if image:
+            values.append(str(image))
+
+    normalized: list[str] = []
+    for image in values:
+        src = _image_url(image)
+        if src and src not in normalized:
+            normalized.append(src)
+        if len(normalized) >= 5:
+            break
+
+    if not normalized:
+        normalized.append(_image_url(None))
+    return normalized[:5]
+
+
 def _normalize_package(package: dict) -> dict:
     item = _json_safe(package)
     item.setdefault("subtitle", "")
@@ -62,7 +84,8 @@ def _normalize_package(package: dict) -> dict:
     item.setdefault("exclusions", item.get("excludes") or [])
     item.setdefault("important_notes", item.get("conditions") or [])
     item.setdefault("faqs", (item.get("copywriting") or {}).get("faqs") or [])
-    item["cover_url"] = _image_url(item.get("cover_url"))
+    item["images"] = _gallery_images(item)
+    item["cover_url"] = item["images"][0] if item["images"] else _image_url(item.get("cover_url"))
     item["pricing_summary"] = _pricing_summary(item)
     item["seo"] = _generate_seo(item)
     item["json_ld"] = _generate_json_ld(item)
