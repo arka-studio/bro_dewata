@@ -1,65 +1,62 @@
-{% extends "base.html" %}
+{% extends "admin/layouts/admin_base.html" %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}Experiences — Bro Dewata Admin{% endblock %}
+{% block description %}Choose which Bro Dewata content area to manage.{% endblock %}
+{% block page_title %}Experiences{% endblock %}
 
 {% block content %}
-<div class="max-w-5xl mx-auto py-stack-md space-y-stack-lg animate-fade-in">
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-stack-md">
-    <div>
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">Admin Experiences</p>
-      <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">Manage Experiences</h1>
-      <p class="text-body-sm text-on-surface-variant mt-1">Choose the admin area you want to manage.</p>
-    </div>
-    <a href="/admin/dashboard" class="btn-secondary !h-10 !px-5 !text-[11px] self-start sm:self-auto">
-      <span class="material-symbols-outlined text-[16px]">arrow_back</span>
-      Dashboard
+<div class="row g-3">
+  <div class="col-md-4">
+    <a href="/admin/products" class="content-card-link">
+      <div class="card card-outline card-primary h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+            <div>
+              <p class="text-muted small text-uppercase mb-1">Vendor Catalog</p>
+              <h3 class="card-title fw-bold mb-0">Vendor Products</h3>
+            </div>
+            <span class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center" style="width:44px;height:44px;"><i class="bi bi-car-front fs-5"></i></span>
+          </div>
+          <p class="text-muted mb-4">Manage transport, activity products, vendor ownership, visibility, and product pricing.</p>
+          <span class="btn btn-outline-primary btn-sm">Open Products <i class="bi bi-arrow-right ms-1"></i></span>
+        </div>
+      </div>
     </a>
   </div>
 
-  <div class="grid md:grid-cols-3 gap-6">
-    <a href="/admin/products" class="card group flex flex-col gap-5 hover:border-outline-variant/60 transition-all">
-      <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-        <span class="material-symbols-outlined text-[28px]">inventory_2</span>
+  <div class="col-md-4">
+    <a href="/admin/properties" class="content-card-link">
+      <div class="card card-outline card-success h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+            <div>
+              <p class="text-muted small text-uppercase mb-1">Places</p>
+              <h3 class="card-title fw-bold mb-0">Destinations</h3>
+            </div>
+            <span class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center" style="width:44px;height:44px;"><i class="bi bi-map fs-5"></i></span>
+          </div>
+          <p class="text-muted mb-4">Manage destinations, places, images, SEO content, FAQ, and property pricing.</p>
+          <span class="btn btn-outline-success btn-sm">Open Destinations <i class="bi bi-arrow-right ms-1"></i></span>
+        </div>
       </div>
-      <div class="space-y-2">
-        <h2 class="text-headline-sm font-bold text-on-surface">Products</h2>
-        <p class="text-body-md text-on-surface-variant leading-relaxed">
-          Manage transport, activities, vendors, images, and product pricing.
-        </p>
-      </div>
-      <span class="mt-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-on-primary transition-all">
-        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-      </span>
     </a>
+  </div>
 
-    <a href="/admin/properties" class="card group flex flex-col gap-5 hover:border-outline-variant/60 transition-all">
-      <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-        <span class="material-symbols-outlined text-[28px]">travel_explore</span>
+  <div class="col-md-4">
+    <a href="/admin/packages" class="content-card-link">
+      <div class="card card-outline card-warning h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+            <div>
+              <p class="text-muted small text-uppercase mb-1">Curated Experience</p>
+              <h3 class="card-title fw-bold mb-0">Packages</h3>
+            </div>
+            <span class="rounded-circle bg-warning-subtle text-warning d-inline-flex align-items-center justify-content-center" style="width:44px;height:44px;"><i class="bi bi-box-seam fs-5"></i></span>
+          </div>
+          <p class="text-muted mb-4">Manage curated package story, itinerary, pricing, availability, SEO metadata, and JSON-LD.</p>
+          <span class="btn btn-outline-warning btn-sm">Open Packages <i class="bi bi-arrow-right ms-1"></i></span>
+        </div>
       </div>
-      <div class="space-y-2">
-        <h2 class="text-headline-sm font-bold text-on-surface">Properties</h2>
-        <p class="text-body-md text-on-surface-variant leading-relaxed">
-          Manage destinations, places, SEO content, images, FAQ, and property pricing.
-        </p>
-      </div>
-      <span class="mt-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-on-primary transition-all">
-        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-      </span>
-    </a>
-
-    <a href="/admin/packages" class="card group flex flex-col gap-5 hover:border-outline-variant/60 transition-all">
-      <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-        <span class="material-symbols-outlined text-[28px]">package_2</span>
-      </div>
-      <div class="space-y-2">
-        <h2 class="text-headline-sm font-bold text-on-surface">Packages</h2>
-        <p class="text-body-md text-on-surface-variant leading-relaxed">
-          Build package routes, pricing previews, overtime policy notes, and Gemini copywriting.
-        </p>
-      </div>
-      <span class="mt-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-on-primary transition-all">
-        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-      </span>
     </a>
   </div>
 </div>
