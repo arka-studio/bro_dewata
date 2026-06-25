@@ -1,94 +1,72 @@
-{% extends "base.html" %}
+{% extends "admin/layouts/admin_base.html" %}
 
-{% block title %}Manage Categories — Bro Dewata Admin{% endblock %}
-{% block description %}Manage experience and activity categories for the Bro Dewata platform.{% endblock %}
+{% block title %}Categories — Bro Dewata Admin{% endblock %}
+{% block description %}Manage experience and activity categories for Bro Dewata.{% endblock %}
+{% block page_title %}Categories{% endblock %}
 
 {% block content %}
-
-<div class="space-y-stack-md">
-
-  <!-- ── Page header ────────────────────────────────────────────────────── -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
-              pb-stack-sm border-b border-outline-variant/30">
-    <div class="flex items-center gap-3">
-      <a href="/admin/dashboard" class="p-2 rounded-full hover:bg-surface-container transition-colors" aria-label="Back to dashboard">
-        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
-      </a>
-      <div>
-        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
-          Master Data
-        </p>
-        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
-          Experience Categories
-        </h1>
-      </div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary">
+      <div class="inner"><h3>{{ categories|length }}</h3><p>Total Categories</p></div>
+      <i class="small-box-icon bi bi-tags"></i>
     </div>
-    
-    <button class="btn-primary !h-10 !px-5 !text-[11px] self-start sm:self-auto"
-            hx-get="/admin/master-data/categories/add"
-            hx-target="body"
-            hx-swap="beforeend">
-      <span class="material-symbols-outlined text-[16px]">add</span>
-      Add Category
-    </button>
   </div>
-
-  <!-- ── Categories List ────────────────────────────────────────────────── -->
-  <section class="space-y-4">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">
-        Available Categories ({{ categories|length }})
-      </p>
-      <div class="flex flex-wrap gap-2">
-        {% for filter in [("all", "All"), ("popular", "Popular"), ("not_popular", "Not Popular")] %}
-        <a href="/admin/master-data/categories?popular={{ filter[0] }}"
-           class="px-4 h-10 rounded-lg text-label-md flex items-center transition-all {{ 'bg-primary text-on-primary shadow-lg shadow-primary/20' if current_popular == filter[0] else 'bg-surface-container-high border border-outline-variant/30 hover:bg-surface-container-highest' }}">
-          {{ filter[1] }}
-        </a>
-        {% endfor %}
-      </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success">
+      <div class="inner"><h3>{{ categories|selectattr('is_popular')|list|length }}</h3><p>Popular</p></div>
+      <i class="small-box-icon bi bi-star"></i>
     </div>
-
-    <div class="grid gap-3">
-      {% for cat in categories %}
-      <div class="card flex items-center justify-between group
-                  hover:border-outline-variant/60 transition-all duration-200">
-        <div class="flex items-center gap-4">
-          <div class="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
-            <span class="material-symbols-outlined text-[20px]">category</span>
-          </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <p class="text-body-md font-semibold text-on-surface">{{ cat.label }}</p>
-              {% if cat.is_popular %}
-              <span class="px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest bg-emerald-500/10 text-emerald-400">Popular</span>
-              {% endif %}
-            </div>
-            <p class="text-label-xs text-on-surface-variant">ID: {{ cat.id }}</p>
-          </div>
-        </div>
-        
-        <div class="flex items-center gap-2">
-            <button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" 
-                    hx-get="/admin/master-data/categories/{{ cat.id }}/edit"
-                    hx-target="body"
-                    hx-swap="beforeend"
-                    title="Edit">
-                <span class="material-symbols-outlined text-[18px]">edit</span>
-            </button>
-            <button class="p-2 rounded-lg text-error/60 hover:bg-error/5 transition-colors" title="Delete">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-            </button>
-        </div>
-      </div>
-      {% else %}
-      <div class="card text-center py-12 border-dashed">
-        <p class="text-on-surface-variant">No categories found.</p>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
+  </div>
 </div>
 
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Experience Categories</h3>
+    <div class="card-tools">
+      <button class="btn btn-primary btn-sm" hx-get="/admin/master-data/categories/add" hx-target="body" hx-swap="beforeend">
+        <i class="bi bi-plus-circle me-1"></i>Add Category
+      </button>
+    </div>
+  </div>
+  <div class="card-body border-bottom">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Category filter">
+      {% for filter in [("all", "All"), ("popular", "Popular"), ("not_popular", "Not Popular")] %}
+      <a href="/admin/master-data/categories?popular={{ filter[0] }}" class="btn {% if current_popular == filter[0] %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ filter[1] }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>ID</th>
+            <th>Description</th>
+            <th>Popular</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in categories %}
+          <tr>
+            <td class="fw-semibold">{{ cat.label }}</td>
+            <td><code>{{ cat.id }}</code></td>
+            <td class="text-muted">{{ cat.description or '-' }}</td>
+            <td>{% if cat.is_popular %}<span class="badge text-bg-success">Popular</span>{% else %}<span class="badge text-bg-secondary">Default</span>{% endif %}</td>
+            <td class="text-end">
+              <button class="btn btn-outline-primary btn-sm" hx-get="/admin/master-data/categories/{{ cat.id }}/edit" hx-target="body" hx-swap="beforeend" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center py-5 text-muted">No categories found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}
