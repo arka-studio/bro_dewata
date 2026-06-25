@@ -56,10 +56,28 @@
             <label class="form-label" for="pkg-vendor">Vendor Slug</label>
             <input id="pkg-vendor" class="form-control" value="{{ package.vendor_slug or 'bro-dewata' }}">
           </div>
+
           <div class="col-12">
-            <label class="form-label" for="pkg-cover">Cover / OG Image URL</label>
-            <input id="pkg-cover" class="form-control" value="{{ package.cover_url or '' }}" placeholder="https://cdn.brodewata.com/...">
+            <div class="card border shadow-none mb-0">
+              <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                <div>
+                  <h3 class="card-title mb-0">Package Images</h3>
+                  <div class="small text-muted">Maximum 5 images. Select one image as cover.</div>
+                </div>
+                <span id="image-counter" class="badge text-bg-light border ms-auto">0 / 5</span>
+              </div>
+              <div class="card-body">
+                <input id="pkg-cover" type="hidden" value="{{ package.cover_url or '' }}">
+                <div class="input-group mb-3">
+                  <input id="new-image-url" type="text" class="form-control" placeholder="https://cdn.brodewata.com/...">
+                  <button id="add-image" type="button" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add Image</button>
+                </div>
+                <div id="image-limit-alert" class="alert alert-warning d-none py-2 small">Maximum 5 images only.</div>
+                <div id="package-images" class="row g-3"></div>
+              </div>
+            </div>
           </div>
+
           <div class="col-12">
             <label class="form-label" for="pkg-audience">Target Audience <span class="text-muted small">one per line</span></label>
             <textarea id="pkg-audience" rows="3" class="form-control">{{ (package.target_audience or [])|join('\n') }}</textarea>
@@ -198,6 +216,11 @@ const originalSlug = "{{ package.slug }}";
 let storySections = Array.isArray(pkg.story_sections) ? [...pkg.story_sections] : [];
 let itinerary = Array.isArray(pkg.itinerary) ? [...pkg.itinerary] : [];
 let faqs = Array.isArray(pkg.faqs) ? [...pkg.faqs] : [];
+let packageImages = Array.isArray(pkg.images) ? [...pkg.images].filter(Boolean) : [];
+let selectedCover = pkg.cover_url || '';
+if (selectedCover && !packageImages.includes(selectedCover)) packageImages.unshift(selectedCover);
+packageImages = [...new Set(packageImages)].slice(0, 5);
+if (!selectedCover && packageImages.length) selectedCover = packageImages[0];
 
 function esc(v){return String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
 function value(id){return (document.getElementById(id)?.value || '').trim();}
@@ -207,6 +230,70 @@ function setStatus(message, ok=true){const el=document.getElementById('editor-st
 function showError(message){const el=document.getElementById('editor-error'); el.textContent=message; el.classList.remove('d-none'); setStatus('', false);}
 function clearError(){const el=document.getElementById('editor-error'); el.textContent=''; el.classList.add('d-none');}
 function slugify(v){return (v||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function imageSrc(v){v=(v||'').trim(); if(!v)return ''; return (v.startsWith('http://')||v.startsWith('https://')||v.startsWith('/')) ? v : `/${v}`;}
+
+function syncCover(url){
+  selectedCover = url || '';
+  document.getElementById('pkg-cover').value = selectedCover;
+  const og = document.getElementById('og-image');
+  if (!og.value || packageImages.includes(og.value)) og.value = selectedCover;
+}
+
+function renderImages(){
+  const counter = document.getElementById('image-counter');
+  const holder = document.getElementById('package-images');
+  const alert = document.getElementById('image-limit-alert');
+  counter.textContent = `${packageImages.length} / 5`;
+  alert.classList.toggle('d-none', packageImages.length < 5);
+  holder.innerHTML = '';
+  if (!packageImages.length) {
+    holder.innerHTML = '<div class="col-12"><div class="text-muted border rounded p-4 text-center">No images yet. Add up to 5 image URLs.</div></div>';
+    syncCover('');
+    return;
+  }
+  if (!selectedCover || !packageImages.includes(selectedCover)) syncCover(packageImages[0]);
+  packageImages.forEach((url, index) => {
+    const col = document.createElement('div');
+    col.className = 'col-md-6';
+    col.innerHTML = `<div class="card border shadow-none h-100 mb-0"><div class="ratio ratio-16x9 bg-body-secondary rounded-top overflow-hidden"><img src="${esc(imageSrc(url))}" class="object-fit-cover w-100 h-100" onerror="this.style.display='none';"></div><div class="card-body"><input data-image-index="${index}" class="form-control form-control-sm mb-2" value="${esc(url)}"><div class="form-check mb-2"><input class="form-check-input" type="radio" name="cover-image" data-cover-index="${index}" id="cover-image-${index}" ${url===selectedCover?'checked':''}><label class="form-check-label" for="cover-image-${index}">Use as cover</label></div><button type="button" class="btn btn-outline-danger btn-sm" data-remove-image="${index}"><i class="bi bi-trash me-1"></i>Remove</button></div></div>`;
+    holder.appendChild(col);
+  });
+  syncCover(selectedCover);
+}
+
+document.getElementById('add-image').addEventListener('click',()=>{
+  const input = document.getElementById('new-image-url');
+  const url = input.value.trim();
+  if (!url) return;
+  if (packageImages.length >= 5) {document.getElementById('image-limit-alert').classList.remove('d-none'); return;}
+  if (!packageImages.includes(url)) packageImages.push(url);
+  if (!selectedCover) syncCover(url);
+  input.value = '';
+  renderImages();
+});
+
+document.getElementById('package-images').addEventListener('input',(e)=>{
+  const input = e.target.closest('[data-image-index]');
+  if (!input) return;
+  const index = Number(input.dataset.imageIndex);
+  const oldUrl = packageImages[index];
+  const newUrl = input.value.trim();
+  packageImages[index] = newUrl;
+  if (selectedCover === oldUrl) syncCover(newUrl);
+});
+document.getElementById('package-images').addEventListener('change',(e)=>{
+  const radio = e.target.closest('[data-cover-index]');
+  if (!radio) return;
+  syncCover(packageImages[Number(radio.dataset.coverIndex)] || '');
+});
+document.getElementById('package-images').addEventListener('click',(e)=>{
+  const button = e.target.closest('[data-remove-image]');
+  if (!button) return;
+  const index = Number(button.dataset.removeImage);
+  const removed = packageImages.splice(index, 1)[0];
+  if (selectedCover === removed) syncCover(packageImages[0] || '');
+  renderImages();
+});
 
 let slugTouched = true;
 document.getElementById('pkg-slug').addEventListener('input',()=>slugTouched=true);
@@ -228,12 +315,13 @@ document.getElementById('add-story').addEventListener('click',()=>{storySections
 document.getElementById('add-itinerary').addEventListener('click',()=>{itinerary.push({title:'',description:'',time:'',location:''}); renderItinerary();});
 document.getElementById('add-faq').addEventListener('click',()=>{faqs.push({question:'',answer:''}); renderFaqs();});
 
-function buildPayload(){return {name:value('pkg-name'), slug:value('pkg-slug'), subtitle:value('pkg-subtitle'), experience_theme:value('pkg-theme'), vendor_slug:value('pkg-vendor'), cover_url:value('pkg-cover'), target_audience:lines('pkg-audience'), overview:value('pkg-overview'), is_popular:document.getElementById('pkg-popular').checked, is_published:document.getElementById('pkg-published').checked, story_sections:storySections, itinerary, pricing:{currency:value('price-currency'), amount:numberOrNull('price-amount'), unit:value('price-unit'), label:value('price-label'), min_pax:numberOrNull('min-pax'), max_pax:numberOrNull('max-pax'), max_couples:numberOrNull('max-couples')}, availability:{available_days:[...document.querySelectorAll('.weekday-check:checked')].map(el=>el.value), booking_mode:value('booking-mode'), notes:value('availability-notes')}, inclusions:lines('inclusions'), exclusions:lines('exclusions'), important_notes:lines('important-notes'), faqs, seo:{meta_title:value('seo-title'), meta_description:value('seo-description'), canonical_url:value('canonical-url'), robots:value('robots'), og_title:'', og_description:'', og_image:value('og-image'), twitter_title:'', twitter_description:'', twitter_image:value('og-image'), keywords:lines('seo-keywords'), schema_enabled:document.getElementById('schema-enabled').checked}};}
+function cleanedImages(){return packageImages.map(v=>(v||'').trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,5);}
+function buildPayload(){const images=cleanedImages(); const cover=selectedCover && images.includes(selectedCover) ? selectedCover : (images[0] || ''); return {name:value('pkg-name'), slug:value('pkg-slug'), subtitle:value('pkg-subtitle'), experience_theme:value('pkg-theme'), vendor_slug:value('pkg-vendor'), cover_url:cover, images, target_audience:lines('pkg-audience'), overview:value('pkg-overview'), is_popular:document.getElementById('pkg-popular').checked, is_published:document.getElementById('pkg-published').checked, story_sections:storySections, itinerary, pricing:{currency:value('price-currency'), amount:numberOrNull('price-amount'), unit:value('price-unit'), label:value('price-label'), min_pax:numberOrNull('min-pax'), max_pax:numberOrNull('max-pax'), max_couples:numberOrNull('max-couples')}, availability:{available_days:[...document.querySelectorAll('.weekday-check:checked')].map(el=>el.value), booking_mode:value('booking-mode'), notes:value('availability-notes')}, inclusions:lines('inclusions'), exclusions:lines('exclusions'), important_notes:lines('important-notes'), faqs, seo:{meta_title:value('seo-title'), meta_description:value('seo-description'), canonical_url:value('canonical-url'), robots:value('robots'), og_title:'', og_description:'', og_image:value('og-image') || cover, twitter_title:'', twitter_description:'', twitter_image:value('og-image') || cover, keywords:lines('seo-keywords'), schema_enabled:document.getElementById('schema-enabled').checked}};}
 async function savePackage(){clearError(); setStatus('Saving package...'); try{const res=await fetch(`/api/admin/packages/${originalSlug}/curated`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildPayload())}); const data=await res.json(); if(!res.ok)throw new Error(data.detail || 'Save failed'); pkg=data; setStatus('Package saved.'); if(data.slug && data.slug !== originalSlug) window.location.href=`/admin/packages/${data.slug}/edit`; await refreshPreview();}catch(err){showError(err.message || 'Save failed.');}}
-async function refreshPreview(){try{const res=await fetch(`/api/admin/packages/${originalSlug}/seo-preview`); const data=await res.json(); if(!res.ok)return; document.getElementById('jsonld-preview').textContent=JSON.stringify(data.json_ld,null,2); const box=document.getElementById('publish-errors'); if(data.publish_errors && data.publish_errors.length){box.classList.remove('d-none'); box.innerHTML='<div class="fw-semibold mb-2">Publish checklist</div><ul class="mb-0 ps-3">'+data.publish_errors.map(e=>`<li>${esc(e)}</li>`).join('')+'</ul>';}else{box.classList.add('d-none');}}catch(_){}}
+async function refreshPreview(){try{const res=await fetch(`/api/admin/packages/${originalSlug}/seo-preview`); const data=await res.json(); if(!res.ok)return; document.getElementById('jsonld-preview').textContent=JSON.stringify(data.json_ld,null,2); const box=document.getElementById('publish-errors'); if(data.publish_errors && data.publish_errors.length){box.classList.remove('d-none'); box.innerHTML='<div class="fw-semibold mb-2">Publish checklist</div><ul class="mb-0 ps-3">'+data.publish_errors.map(e=>`<li>${esc(e)}</li>`).join('')+'</ul>';}else{box.classList.add('d-none');}}catch(_){} }
 document.getElementById('save-package').addEventListener('click',savePackage);
 document.getElementById('preview-jsonld').addEventListener('click',async()=>{await refreshPreview(); const modal=new bootstrap.Modal(document.getElementById('jsonLdModal')); modal.show();});
-document.getElementById('generate-seo').addEventListener('click',()=>{const title=value('pkg-subtitle')?`${value('pkg-name')}: ${value('pkg-subtitle')} | Bro Dewata`:`${value('pkg-name')} | Bro Dewata`; document.getElementById('seo-title').value=title.slice(0,70); const desc=value('pkg-overview').replace(/\s+/g,' ').slice(0,155); document.getElementById('seo-description').value=desc; document.getElementById('canonical-url').value=`https://brodewata.com/packages/${value('pkg-slug')}`; document.getElementById('og-image').value=value('pkg-cover');});
-renderAllLists(); refreshPreview();
+document.getElementById('generate-seo').addEventListener('click',()=>{const cover=selectedCover || cleanedImages()[0] || ''; const title=value('pkg-subtitle')?`${value('pkg-name')}: ${value('pkg-subtitle')} | Bro Dewata`:`${value('pkg-name')} | Bro Dewata`; document.getElementById('seo-title').value=title.slice(0,70); const desc=value('pkg-overview').replace(/\s+/g,' ').slice(0,155); document.getElementById('seo-description').value=desc; document.getElementById('canonical-url').value=`https://brodewata.com/packages/${value('pkg-slug')}`; document.getElementById('og-image').value=cover;});
+renderImages(); renderAllLists(); refreshPreview();
 </script>
 {% endblock %}
