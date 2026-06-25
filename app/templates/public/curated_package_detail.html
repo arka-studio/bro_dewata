@@ -22,17 +22,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <style>
-    :root{--surface:#f8f9fa;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--card:#fff;--gold:#b8872b}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}img{max-width:100%;display:block}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}.container{width:min(1060px,calc(100% - 40px));margin:0 auto}.header{position:sticky;top:0;z-index:30;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;gap:12px;align-items:center;font-weight:800;color:var(--green-dark)}.mark{width:38px;height:38px;border-radius:999px;background:var(--green-soft);display:grid;place-items:center;font-size:12px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:13px 22px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;transition:.2s;border:1px solid transparent}.btn:hover{transform:translateY(-1px)}.btn-primary{background:var(--green);color:white;border-color:var(--green)}.btn-primary:hover{background:var(--green-dark);border-color:var(--green-dark)}.btn-light{background:white;border-color:var(--border);color:var(--text)}.btn-light:hover{border-color:var(--green);color:var(--green-dark)}.hero{padding:64px 0 42px}.badge{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:9px 14px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.04em}.eyebrow{margin:0 0 12px;color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.hero-title{margin:18px 0 14px;font-size:clamp(40px,6vw,76px);line-height:.98;letter-spacing:-.055em;font-weight:800}.subtitle{margin:0;color:#4b5563;font-size:clamp(17px,2.2vw,22px);line-height:1.55}.gallery{margin-top:34px;display:grid;grid-template-columns:minmax(0,2.4fr) minmax(220px,.82fr);gap:16px}.gallery-main,.gallery-thumb{position:relative;overflow:hidden;background:#e7e8e9;border:1px solid rgba(188,203,185,.55);box-shadow:0 24px 60px -44px rgba(15,23,42,.45)}.gallery-main{border-radius:28px;aspect-ratio:16/10}.gallery-main img,.gallery-thumb img{width:100%;height:100%;object-fit:cover}.gallery-thumbs{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:14px}.gallery-thumb{border-radius:18px;cursor:pointer;aspect-ratio:16/9;padding:0}.gallery-thumb:hover{border-color:var(--green);transform:translateY(-1px)}.gallery-thumb.is-active{outline:3px solid rgba(0,177,79,.25);border-color:var(--green)}.gallery-count{position:absolute;right:14px;bottom:14px;background:rgba(17,24,39,.76);color:white;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800}.placeholder{display:grid;place-items:center;width:100%;height:100%;color:rgba(61,74,61,.35);background:linear-gradient(135deg,#e6f7ed,#e7e8e9)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:28px 0 0}.stat,.card{background:var(--card);border:1px solid rgba(188,203,185,.58);border-radius:24px;box-shadow:0 16px 34px -30px rgba(15,23,42,.34)}.stat{padding:24px}.stat-label{color:var(--muted);font-size:13px;margin-bottom:7px}.stat-value{font-size:24px;font-weight:800;color:var(--text)}.stat-value.green{color:var(--green-dark)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}.stack{display:grid;gap:24px}.card{padding:28px}.card h2{font-size:28px;margin:0 0 18px;letter-spacing:-.03em}.card h3{margin:0 0 8px;font-size:18px}.prose{color:#4b5563;font-size:16px;line-height:1.8}.timeline{display:grid;gap:16px}.timeline-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}.timeline-item:last-child{border-bottom:0;padding-bottom:0}.timeline-number{width:42px;height:42px;border-radius:999px;background:var(--green-dark);color:white;display:grid;place-items:center;font-weight:800}.list{display:grid;gap:12px;margin:0;padding:0;list-style:none}.list li{display:flex;gap:12px;align-items:flex-start;color:#4b5563;line-height:1.65}.list .material-symbols-outlined{color:var(--green);font-size:21px;flex:0 0 auto;margin-top:2px}.list.exclusions .material-symbols-outlined,.list.notes .material-symbols-outlined{color:var(--gold)}.chips{display:flex;flex-wrap:wrap;gap:9px}.chip{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;background:#f3f4f5;color:#3d4a3d;font-size:12px;font-weight:800}.sidebar{position:sticky;top:96px;display:grid;gap:18px}.price{font-size:36px;font-weight:800;color:var(--green-dark);letter-spacing:-.04em}.small{font-size:13px;color:var(--muted);line-height:1.6}.divider{height:1px;background:var(--border);margin:20px 0}.cta-actions{display:grid;gap:12px}.faq{display:grid;gap:14px}.faq-item{border:1px solid var(--border);border-radius:18px;padding:18px;background:#fff}.footer{background:#fff;border-top:1px solid var(--border);padding:40px 0;margin-top:70px;color:var(--muted)}@media(max-width:860px){.layout{grid-template-columns:1fr}.sidebar{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{height:68px}.hero{padding:44px 0 32px}.card{padding:22px}.gallery{grid-template-columns:1fr}.gallery-main{border-radius:22px;aspect-ratio:4/3}.gallery-thumbs{display:flex;overflow-x:auto;gap:10px;padding-bottom:4px}.gallery-thumb{flex:0 0 38%;border-radius:16px}.gallery-count{right:12px;bottom:12px}}@media(max-width:560px){.container{width:min(100% - 32px,1060px)}.hero-title{font-size:38px}.stats{grid-template-columns:1fr}.btn{width:100%}.nav .btn{width:auto;padding:10px 14px;font-size:11px}.timeline-item{grid-template-columns:34px minmax(0,1fr)}.timeline-number{width:34px;height:34px}.gallery-thumb{flex-basis:52%}}
+    :root{--surface:#f8f9fa;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--card:#fff;--gold:#b8872b}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}img{max-width:100%;display:block}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}
+    .container{width:min(1060px,calc(100% - 40px));margin:0 auto}.header{position:sticky;top:0;z-index:30;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;gap:12px;align-items:center;font-weight:800;color:var(--green-dark)}.mark{width:38px;height:38px;border-radius:999px;background:var(--green-soft);display:grid;place-items:center;font-size:12px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:13px 22px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;transition:.2s;border:1px solid transparent}.btn:hover{transform:translateY(-1px)}.btn-primary{background:var(--green);color:white;border-color:var(--green)}.btn-primary:hover{background:var(--green-dark);border-color:var(--green-dark)}.btn-light{background:white;border-color:var(--border);color:var(--text)}.btn-light:hover{border-color:var(--green);color:var(--green-dark)}
+    .hero{padding:64px 0 42px}.badge{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:9px 14px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.04em}.eyebrow{margin:0 0 12px;color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.hero-title{margin:18px 0 14px;font-size:clamp(40px,6vw,76px);line-height:.98;letter-spacing:-.055em;font-weight:800}.subtitle{margin:0;color:#4b5563;font-size:clamp(17px,2.2vw,22px);line-height:1.55}
+    .gallery{margin-top:34px;display:grid;grid-template-columns:minmax(0,2.4fr) minmax(220px,.82fr);gap:16px;align-items:stretch}.gallery-main,.gallery-thumb{position:relative;overflow:hidden;background:#e7e8e9;border:1px solid rgba(188,203,185,.55);box-shadow:0 24px 60px -44px rgba(15,23,42,.45)}.gallery-main{border-radius:28px;aspect-ratio:16/10}.gallery-main img,.gallery-thumb img{width:100%;height:100%;object-fit:cover}.gallery-thumbs{display:grid;gap:14px;height:100%;min-height:0;align-self:stretch}.gallery-thumb{border-radius:18px;cursor:pointer;padding:0;width:100%;height:100%;min-height:0;appearance:none}.gallery-thumb:hover{border-color:var(--green);transform:translateY(-1px)}.gallery-thumb.is-active{outline:3px solid rgba(0,177,79,.25);border-color:var(--green)}.gallery-count{position:absolute;right:14px;bottom:14px;background:rgba(17,24,39,.76);color:white;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800}.placeholder{display:grid;place-items:center;width:100%;height:100%;color:rgba(61,74,61,.35);background:linear-gradient(135deg,#e6f7ed,#e7e8e9)}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:28px 0 0}.stat,.card{background:var(--card);border:1px solid rgba(188,203,185,.58);border-radius:24px;box-shadow:0 16px 34px -30px rgba(15,23,42,.34)}.stat{padding:24px}.stat-label{color:var(--muted);font-size:13px;margin-bottom:7px}.stat-value{font-size:24px;font-weight:800;color:var(--text)}.stat-value.green{color:var(--green-dark)}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}.stack{display:grid;gap:24px}.card{padding:28px}.card h2{font-size:28px;margin:0 0 18px;letter-spacing:-.03em}.card h3{margin:0 0 8px;font-size:18px}.prose{color:#4b5563;font-size:16px;line-height:1.8}.timeline{display:grid;gap:16px}.timeline-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}.timeline-item:last-child{border-bottom:0;padding-bottom:0}.timeline-number{width:42px;height:42px;border-radius:999px;background:var(--green-dark);color:white;display:grid;place-items:center;font-weight:800}
+    .list{display:grid;gap:12px;margin:0;padding:0;list-style:none}.list li{display:flex;gap:12px;align-items:flex-start;color:#4b5563;line-height:1.65}.list .material-symbols-outlined{color:var(--green);font-size:21px;flex:0 0 auto;margin-top:2px}.list.exclusions .material-symbols-outlined,.list.notes .material-symbols-outlined{color:var(--gold)}.chips{display:flex;flex-wrap:wrap;gap:9px}.chip{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;background:#f3f4f5;color:#3d4a3d;font-size:12px;font-weight:800}.sidebar{position:sticky;top:96px;display:grid;gap:18px}.price{font-size:36px;font-weight:800;color:var(--green-dark);letter-spacing:-.04em}.small{font-size:13px;color:var(--muted);line-height:1.6}.divider{height:1px;background:var(--border);margin:20px 0}.cta-actions{display:grid;gap:12px}.faq{display:grid;gap:14px}.faq-item{border:1px solid var(--border);border-radius:18px;padding:18px;background:#fff}.footer{background:#fff;border-top:1px solid var(--border);padding:40px 0;margin-top:70px;color:var(--muted)}
+    @media(max-width:860px){.layout{grid-template-columns:1fr}.sidebar{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{height:68px}.hero{padding:44px 0 32px}.card{padding:22px}.gallery{grid-template-columns:1fr}.gallery-main{border-radius:22px;aspect-ratio:4/3}.gallery-thumbs{display:flex;overflow-x:auto;gap:10px;padding-bottom:4px}.gallery-thumb{flex:0 0 38%;height:auto;aspect-ratio:16/9;border-radius:16px}.gallery-count{right:12px;bottom:12px}}
+    @media(max-width:560px){.container{width:min(100% - 32px,1060px)}.hero-title{font-size:38px}.stats{grid-template-columns:1fr}.btn{width:100%}.nav .btn{width:auto;padding:10px 14px;font-size:11px}.timeline-item{grid-template-columns:34px minmax(0,1fr)}.timeline-number{width:34px;height:34px}.gallery-thumb{flex-basis:52%}}
   </style>
 </head>
 <body>
-  <header class="header">
-    <div class="container nav">
-      <a class="brand" href="/"><span class="mark">BD</span><span>Bro Dewata</span></a>
-      <a class="btn btn-light" href="/packages">Back to Packages</a>
-    </div>
-  </header>
-
+  <header class="header"><div class="container nav"><a class="brand" href="/"><span class="mark">BD</span><span>Bro Dewata</span></a><a class="btn btn-light" href="/packages">Back to Packages</a></div></header>
   <main>
     <section class="hero">
       <div class="container">
@@ -40,6 +44,7 @@
         <h1 class="hero-title">{{ package.name }}</h1>
         {% if package.subtitle %}<p class="subtitle">{{ package.subtitle }}</p>{% endif %}
 
+        {% set thumbs = package.images[1:5] if package.images else [] %}
         <div class="gallery" aria-label="Package image gallery">
           <div class="gallery-main">
             {% if package.images and package.images[0] %}
@@ -49,12 +54,10 @@
             <div class="placeholder"><span class="material-symbols-outlined" style="font-size:64px">travel_explore</span></div>
             {% endif %}
           </div>
-          {% if package.images|length > 1 %}
-          <div class="gallery-thumbs">
-            {% for image in package.images[1:5] %}
-            <button type="button" class="gallery-thumb" data-gallery-src="{{ image }}" aria-label="View package image {{ loop.index + 1 }}">
-              <img src="{{ image }}" alt="{{ package.name }} photo {{ loop.index + 1 }}">
-            </button>
+          {% if thumbs %}
+          <div class="gallery-thumbs" style="grid-template-rows: repeat({{ thumbs|length }}, minmax(0, 1fr));">
+            {% for image in thumbs %}
+            <button type="button" class="gallery-thumb" data-gallery-src="{{ image }}" aria-label="View package image {{ loop.index + 1 }}"><img src="{{ image }}" alt="{{ package.name }} photo {{ loop.index + 1 }}"></button>
             {% endfor %}
           </div>
           {% endif %}
@@ -71,145 +74,30 @@
 
     <section class="container layout">
       <div class="stack">
-        {% if package.overview %}
-        <article class="card">
-          <p class="eyebrow">Tour Overview</p>
-          <h2>{{ package.name }}</h2>
-          <div class="prose">{{ package.overview }}</div>
-        </article>
-        {% endif %}
-
-        {% if package.story_sections %}
-        {% for story in package.story_sections %}
-        <article class="card">
-          <p class="eyebrow">Experience Story</p>
-          <h2>{{ story.title }}</h2>
-          <div class="prose">{{ story.body }}</div>
-        </article>
-        {% endfor %}
-        {% endif %}
-
+        {% if package.overview %}<article class="card"><p class="eyebrow">Tour Overview</p><h2>{{ package.name }}</h2><div class="prose">{{ package.overview }}</div></article>{% endif %}
+        {% if package.story_sections %}{% for story in package.story_sections %}<article class="card"><p class="eyebrow">Experience Story</p><h2>{{ story.title }}</h2><div class="prose">{{ story.body }}</div></article>{% endfor %}{% endif %}
         {% if package.itinerary %}
-        <article class="card">
-          <p class="eyebrow">Itinerary Concept</p>
-          <h2>Journey Flow</h2>
-          <div class="timeline">
-            {% for item in package.itinerary %}
-            <div class="timeline-item">
-              <div class="timeline-number">{{ loop.index }}</div>
-              <div>
-                <h3>{{ item.title }}</h3>
-                {% if item.location or item.time %}<div class="small">{% if item.time %}{{ item.time }}{% endif %}{% if item.time and item.location %} · {% endif %}{% if item.location %}{{ item.location }}{% endif %}</div>{% endif %}
-                <div class="prose">{{ item.description }}</div>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-        </article>
+        <article class="card"><p class="eyebrow">Itinerary Concept</p><h2>Journey Flow</h2><div class="timeline">
+          {% for item in package.itinerary %}<div class="timeline-item"><div class="timeline-number">{{ loop.index }}</div><div><h3>{{ item.title }}</h3>{% if item.location or item.time %}<div class="small">{% if item.time %}{{ item.time }}{% endif %}{% if item.time and item.location %} · {% endif %}{% if item.location %}{{ item.location }}{% endif %}</div>{% endif %}<div class="prose">{{ item.description }}</div></div></div>{% endfor %}
+        </div></article>
         {% endif %}
-
         <div class="grid-two" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
-          {% if package.inclusions %}
-          <article class="card">
-            <p class="eyebrow">Inclusions</p>
-            <h2>Included</h2>
-            <ul class="list">
-              {% for item in package.inclusions %}<li><span class="material-symbols-outlined">check_circle</span><span>{{ item }}</span></li>{% endfor %}
-            </ul>
-          </article>
-          {% endif %}
-          {% if package.exclusions %}
-          <article class="card">
-            <p class="eyebrow">Exclusions</p>
-            <h2>Not Included</h2>
-            <ul class="list exclusions">
-              {% for item in package.exclusions %}<li><span class="material-symbols-outlined">info</span><span>{{ item }}</span></li>{% endfor %}
-            </ul>
-          </article>
-          {% endif %}
+          {% if package.inclusions %}<article class="card"><p class="eyebrow">Inclusions</p><h2>Included</h2><ul class="list">{% for item in package.inclusions %}<li><span class="material-symbols-outlined">check_circle</span><span>{{ item }}</span></li>{% endfor %}</ul></article>{% endif %}
+          {% if package.exclusions %}<article class="card"><p class="eyebrow">Exclusions</p><h2>Not Included</h2><ul class="list exclusions">{% for item in package.exclusions %}<li><span class="material-symbols-outlined">info</span><span>{{ item }}</span></li>{% endfor %}</ul></article>{% endif %}
         </div>
-
-        {% if package.important_notes %}
-        <article class="card">
-          <p class="eyebrow">Important Notes & Guidelines</p>
-          <h2>Before You Join</h2>
-          <ul class="list notes">
-            {% for item in package.important_notes %}<li><span class="material-symbols-outlined">warning</span><span>{{ item }}</span></li>{% endfor %}
-          </ul>
-        </article>
-        {% endif %}
-
-        {% if package.faqs %}
-        <article class="card">
-          <p class="eyebrow">FAQ</p>
-          <h2>Common Questions</h2>
-          <div class="faq">
-            {% for faq in package.faqs %}
-            <div class="faq-item">
-              <h3>{{ faq.question }}</h3>
-              <div class="prose">{{ faq.answer }}</div>
-            </div>
-            {% endfor %}
-          </div>
-        </article>
-        {% endif %}
+        {% if package.important_notes %}<article class="card"><p class="eyebrow">Important Notes & Guidelines</p><h2>Before You Join</h2><ul class="list notes">{% for item in package.important_notes %}<li><span class="material-symbols-outlined">warning</span><span>{{ item }}</span></li>{% endfor %}</ul></article>{% endif %}
+        {% if package.faqs %}<article class="card"><p class="eyebrow">FAQ</p><h2>Common Questions</h2><div class="faq">{% for faq in package.faqs %}<div class="faq-item"><h3>{{ faq.question }}</h3><div class="prose">{{ faq.answer }}</div></div>{% endfor %}</div></article>{% endif %}
       </div>
-
       <aside class="sidebar">
-        <div class="card">
-          <p class="eyebrow">Tour Pricing</p>
-          <div class="price">{{ package.pricing_summary.label }}</div>
-          <div class="small">{{ package.pricing_summary.unit_label }}</div>
-          <div class="divider"></div>
-          <div class="chips">
-            {% if package.pricing_summary.min_pax %}<span class="chip">Min {{ package.pricing_summary.min_pax }} pax</span>{% endif %}
-            {% if package.pricing_summary.max_pax %}<span class="chip">Max {{ package.pricing_summary.max_pax }} pax</span>{% endif %}
-            {% if package.pricing_summary.max_couples %}<span class="chip">Max {{ package.pricing_summary.max_couples }} couples</span>{% endif %}
-          </div>
-          {% if package.availability.available_days %}
-          <div class="divider"></div>
-          <p class="small"><strong>Available:</strong> {{ package.availability.available_days|join(', ')|title }}</p>
-          {% endif %}
-          {% if package.availability.notes %}<p class="small">{{ package.availability.notes }}</p>{% endif %}
-          <div class="divider"></div>
-          <div class="cta-actions">
-            <a href="{{ package.whatsapp_url }}" class="btn btn-primary">Ask via WhatsApp</a>
-            <a href="/packages" class="btn btn-light">View Other Packages</a>
-          </div>
-        </div>
-
-        {% if package.target_audience %}
-        <div class="card">
-          <p class="eyebrow">Best For</p>
-          <div class="chips">
-            {% for item in package.target_audience %}<span class="chip">{{ item }}</span>{% endfor %}
-          </div>
-        </div>
-        {% endif %}
+        <div class="card"><p class="eyebrow">Tour Pricing</p><div class="price">{{ package.pricing_summary.label }}</div><div class="small">{{ package.pricing_summary.unit_label }}</div><div class="divider"></div><div class="chips">{% if package.pricing_summary.min_pax %}<span class="chip">Min {{ package.pricing_summary.min_pax }} pax</span>{% endif %}{% if package.pricing_summary.max_pax %}<span class="chip">Max {{ package.pricing_summary.max_pax }} pax</span>{% endif %}{% if package.pricing_summary.max_couples %}<span class="chip">Max {{ package.pricing_summary.max_couples }} couples</span>{% endif %}</div>{% if package.availability.available_days %}<div class="divider"></div><p class="small"><strong>Available:</strong> {{ package.availability.available_days|join(', ')|title }}</p>{% endif %}{% if package.availability.notes %}<p class="small">{{ package.availability.notes }}</p>{% endif %}<div class="divider"></div><div class="cta-actions"><a href="{{ package.whatsapp_url }}" class="btn btn-primary">Ask via WhatsApp</a><a href="/packages" class="btn btn-light">View Other Packages</a></div></div>
+        {% if package.target_audience %}<div class="card"><p class="eyebrow">Best For</p><div class="chips">{% for item in package.target_audience %}<span class="chip">{{ item }}</span>{% endfor %}</div></div>{% endif %}
       </aside>
     </section>
   </main>
-
   <footer class="footer"><div class="container"><strong style="color:#006e2e">Bro Dewata</strong><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div></footer>
-
   <script>
-    document.querySelectorAll('[data-gallery-src]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const main = document.getElementById('gallery-main-image');
-        if (!main) return;
-        const current = main.getAttribute('src');
-        const next = button.dataset.gallerySrc;
-        main.setAttribute('src', next);
-        button.dataset.gallerySrc = current;
-        const img = button.querySelector('img');
-        if (img) img.setAttribute('src', current);
-        document.querySelectorAll('.gallery-thumb').forEach(el => el.classList.remove('is-active'));
-        button.classList.add('is-active');
-      });
-    });
-    if (window.matchMedia('(max-width: 760px)').matches) {
-      document.querySelectorAll('.grid-two').forEach(el => el.style.gridTemplateColumns = '1fr');
-    }
+    document.querySelectorAll('[data-gallery-src]').forEach((button)=>{button.addEventListener('click',()=>{const main=document.getElementById('gallery-main-image');if(!main)return;const current=main.getAttribute('src');const next=button.dataset.gallerySrc;main.setAttribute('src',next);button.dataset.gallerySrc=current;const img=button.querySelector('img');if(img)img.setAttribute('src',current);document.querySelectorAll('.gallery-thumb').forEach(el=>el.classList.remove('is-active'));button.classList.add('is-active');});});
+    if(window.matchMedia('(max-width: 760px)').matches){document.querySelectorAll('.grid-two').forEach(el=>el.style.gridTemplateColumns='1fr');}
   </script>
 </body>
 </html>
