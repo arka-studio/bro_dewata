@@ -1,74 +1,49 @@
-{% extends "base.html" %}
+{% extends "admin/layouts/admin_base.html" %}
 
-{% block title %}Manage Regions — Bro Dewata Admin{% endblock %}
-{% block description %}Manage geographical regions for the Bro Dewata platform.{% endblock %}
+{% block title %}Regions — Bro Dewata Admin{% endblock %}
+{% block description %}Manage geographical regions for Bro Dewata.{% endblock %}
+{% block page_title %}Regions{% endblock %}
 
 {% block content %}
-
-<div class="space-y-stack-md">
-
-  <!-- ── Page header ────────────────────────────────────────────────────── -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
-              pb-stack-sm border-b border-outline-variant/30">
-    <div class="flex items-center gap-3">
-      <a href="/admin/dashboard" class="p-2 rounded-full hover:bg-surface-container transition-colors" aria-label="Back to dashboard">
-        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
-      </a>
-      <div>
-        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
-          Master Data
-        </p>
-        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
-          Bali Regions
-        </h1>
-      </div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-info">
+      <div class="inner"><h3>{{ regions|length }}</h3><p>Total Regions</p></div>
+      <i class="small-box-icon bi bi-geo-alt"></i>
     </div>
-    
-    <button class="btn-primary !h-10 !px-5 !text-[11px] self-start sm:self-auto">
-      <span class="material-symbols-outlined text-[16px]">add</span>
-      Add Region
-    </button>
   </div>
-
-  <!-- ── Regions List ────────────────────────────────────────────────────── -->
-  <section class="space-y-4">
-    <div class="flex items-center justify-between">
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">
-        Available Regions ({{ regions|length }})
-      </p>
-    </div>
-
-    <div class="grid gap-3">
-      {% for reg in regions %}
-      <div class="card flex items-center justify-between group
-                  hover:border-outline-variant/60 transition-all duration-200">
-        <div class="flex items-center gap-4">
-          <div class="w-10 h-10 rounded-xl bg-secondary/5 flex items-center justify-center text-secondary">
-            <span class="material-symbols-outlined text-[20px]">location_on</span>
-          </div>
-          <div>
-            <p class="text-body-md font-semibold text-on-surface">{{ reg.label }}</p>
-            <p class="text-label-xs text-on-surface-variant">ID: {{ reg.id }}</p>
-          </div>
-        </div>
-        
-        <div class="flex items-center gap-2">
-            <button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" title="Edit">
-                <span class="material-symbols-outlined text-[18px]">edit</span>
-            </button>
-            <button class="p-2 rounded-lg text-error/60 hover:bg-error/5 transition-colors" title="Delete">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-            </button>
-        </div>
-      </div>
-      {% else %}
-      <div class="card text-center py-12 border-dashed">
-        <p class="text-on-surface-variant">No regions found.</p>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
 </div>
 
+<div class="card card-outline card-info">
+  <div class="card-header">
+    <h3 class="card-title">Bali Regions</h3>
+    <div class="card-tools">
+      <button class="btn btn-outline-secondary btn-sm" type="button" disabled><i class="bi bi-plus-circle me-1"></i>Add Region</button>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Region</th>
+            <th>ID</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reg in regions %}
+          <tr>
+            <td class="fw-semibold"><i class="bi bi-geo-alt text-info me-2"></i>{{ reg.label }}</td>
+            <td><code>{{ reg.id }}</code></td>
+            <td>{% if reg.is_active is sameas false %}<span class="badge text-bg-secondary">Inactive</span>{% else %}<span class="badge text-bg-success">Active</span>{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="text-center py-5 text-muted">No regions found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}
