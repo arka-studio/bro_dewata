@@ -1,100 +1,87 @@
-{% extends "base.html" %}
+{% extends "admin/layouts/admin_base.html" %}
 
-{% block title %}Manage Service Tiers — Bro Dewata Admin{% endblock %}
-{% block description %}Manage transport service tiers for the Bro Dewata platform.{% endblock %}
+{% block title %}Service Tiers — Bro Dewata Admin{% endblock %}
+{% block description %}Manage transport service tiers for Bro Dewata.{% endblock %}
+{% block page_title %}Service Tiers{% endblock %}
 
 {% block content %}
-
-<div class="space-y-stack-md">
-
-  <!-- ── Page header ────────────────────────────────────────────────────── -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
-              pb-stack-sm border-b border-outline-variant/30">
-    <div class="flex items-center gap-3">
-      <a href="/admin/dashboard" class="p-2 rounded-full hover:bg-surface-container transition-colors" aria-label="Back to dashboard">
-        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
-      </a>
-      <div>
-        <p class="text-label-sm text-on-surface-variant uppercase tracking-widest mb-1">
-          Master Data
-        </p>
-        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">
-          Service Tiers
-        </h1>
-      </div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-warning">
+      <div class="inner"><h3>{{ tiers|length }}</h3><p>Total Tiers</p></div>
+      <i class="small-box-icon bi bi-layers"></i>
     </div>
-    
-    <button class="btn-primary !h-10 !px-5 !text-[11px] self-start sm:self-auto"
-            hx-get="/admin/master-data/tiers/add"
-            hx-target="body"
-            hx-swap="beforeend">
-      <span class="material-symbols-outlined text-[16px]">add</span>
-      Add Tier
-    </button>
   </div>
-
-  <!-- ── Tiers List ──────────────────────────────────────────────────────── -->
-  <section class="space-y-4">
-    <div class="flex items-center justify-between">
-      <p class="text-label-sm text-on-surface-variant uppercase tracking-widest">
-        Available Tiers ({{ tiers|length }})
-      </p>
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success">
+      <div class="inner"><h3>{{ tiers|selectattr('is_active')|list|length }}</h3><p>Active</p></div>
+      <i class="small-box-icon bi bi-check2-circle"></i>
     </div>
-
-    <div class="grid gap-3">
-      {% for tier in tiers %}
-      <div class="card flex items-center justify-between group
-                  hover:border-outline-variant/60 transition-all duration-200">
-        <div class="flex items-center gap-4">
-          <div class="w-10 h-10 rounded-xl bg-tertiary/5 flex items-center justify-center text-tertiary">
-            <span class="material-symbols-outlined text-[20px]">directions_car</span>
-          </div>
-          <div>
-            <p class="text-body-md font-semibold text-on-surface flex items-center gap-2">
-              {{ tier.label }}
-              {% if not tier.is_active %}
-              <span class="px-1.5 py-0.5 rounded bg-outline-variant/30 text-on-surface-variant text-[9px] font-bold uppercase tracking-wider">Inactive</span>
-              {% endif %}
-            </p>
-            <p class="text-label-xs text-on-surface-variant mb-1">{{ tier.description or tier.id }}</p>
-            {% if tier.pricing and tier.pricing.distance %}
-            <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-[11px] text-primary/80 font-bold">
-              <span>Base: {{ tier.pricing.distance.base_price | format_currency(tier.pricing.currency or "IDR") }}</span>
-              <span>/KM: {{ tier.pricing.distance.price_per_km | format_currency(tier.pricing.currency or "IDR") }}</span>
-              <span>Min: {{ tier.pricing.distance.min_charge | format_currency(tier.pricing.currency or "IDR") }}</span>
-            </div>
-            {% else %}
-            <p class="text-[11px] text-on-surface-variant italic mt-1">Pricing not set</p>
-            {% endif %}
-          </div>
-        </div>
-        
-        <div class="flex items-center gap-2">
-            <button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" 
-                    hx-get="/admin/master-data/tiers/{{ tier.id }}/edit"
-                    hx-target="body"
-                    hx-swap="beforeend"
-                    title="Edit">
-                <span class="material-symbols-outlined text-[18px]">edit</span>
-            </button>
-            <button class="p-2 rounded-lg text-error/60 hover:bg-error/5 transition-colors" 
-                    hx-delete="/admin/master-data/tiers/{{ tier.id }}"
-                    hx-confirm="Are you sure you want to delete this tier?"
-                    hx-target="closest .card"
-                    hx-swap="outerHTML"
-                    title="Delete">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-            </button>
-        </div>
-      </div>
-      {% else %}
-      <div class="card text-center py-12 border-dashed">
-        <p class="text-on-surface-variant">No tiers found.</p>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
+  </div>
 </div>
 
+<div class="card card-outline card-warning">
+  <div class="card-header">
+    <h3 class="card-title">Transport Service Tiers</h3>
+    <div class="card-tools">
+      <button class="btn btn-primary btn-sm" hx-get="/admin/master-data/tiers/add" hx-target="body" hx-swap="beforeend">
+        <i class="bi bi-plus-circle me-1"></i>Add Tier
+      </button>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Tier</th>
+            <th>ID</th>
+            <th>Distance Pricing</th>
+            <th>Hourly Pricing</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tier in tiers %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ tier.label }}</div>
+              <div class="small text-muted">{{ tier.description or '-' }}</div>
+            </td>
+            <td><code>{{ tier.id }}</code></td>
+            <td>
+              {% if tier.pricing and tier.pricing.distance %}
+              <div class="small">Base: {{ tier.pricing.distance.base_price | format_currency(tier.pricing.currency or 'IDR') }}</div>
+              <div class="small text-muted">/KM: {{ tier.pricing.distance.price_per_km | format_currency(tier.pricing.currency or 'IDR') }}</div>
+              <div class="small text-muted">Min: {{ tier.pricing.distance.min_charge | format_currency(tier.pricing.currency or 'IDR') }}</div>
+              {% else %}
+              <span class="text-muted">Not set</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if tier.pricing and tier.pricing.hourly %}
+              <div class="small">6h: {{ tier.pricing.hourly.price_6h | format_currency(tier.pricing.currency or 'IDR') }}</div>
+              <div class="small text-muted">12h: {{ tier.pricing.hourly.price_12h | format_currency(tier.pricing.currency or 'IDR') }}</div>
+              <div class="small text-muted">OT: {{ tier.pricing.hourly.overtime_per_hour | format_currency(tier.pricing.currency or 'IDR') }}</div>
+              {% else %}
+              <span class="text-muted">Not set</span>
+              {% endif %}
+            </td>
+            <td>{% if tier.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-primary" hx-get="/admin/master-data/tiers/{{ tier.id }}/edit" hx-target="body" hx-swap="beforeend" title="Edit"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-outline-danger" hx-delete="/admin/master-data/tiers/{{ tier.id }}" hx-confirm="Are you sure you want to delete this tier?" hx-target="closest tr" hx-swap="outerHTML" title="Delete"><i class="bi bi-trash"></i></button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center py-5 text-muted">No tiers found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}
