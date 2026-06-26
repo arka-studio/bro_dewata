@@ -52,6 +52,7 @@
             <ul class="dropdown-menu dropdown-menu-end">
               <li><span class="dropdown-item-text small text-muted">{{ admin.role or "admin" }}</span></li>
               <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="/admin/security/change-password">Change Password</a></li>
               <li><a class="dropdown-item" href="/admin/logout">Sign out</a></li>
             </ul>
           </li>
@@ -129,6 +130,13 @@
             <li class="nav-item">
               <a href="/admin/master-data/tiers" class="nav-link {% if current_path.startswith('/admin/master-data/tiers') %}active{% endif %}">
                 <i class="nav-icon bi bi-layers"></i><p>Service Tiers</p>
+              </a>
+            </li>
+
+            <li class="nav-header">SYSTEM</li>
+            <li class="nav-item">
+              <a href="/admin/security" class="nav-link {% if current_path.startswith('/admin/security') %}active{% endif %}">
+                <i class="nav-icon bi bi-shield-lock"></i><p>Security & Admins</p>
               </a>
             </li>
           </ul>
