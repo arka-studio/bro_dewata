@@ -25,6 +25,7 @@ from app.routes import public_custom_package_marker_patch  # noqa: F401
 from app.routes import public_custom_package_coordinate_debug  # noqa: F401
 from app.routes import public_package_routes  # noqa: F401
 from app.routes import public_curated_package_detail_patch  # noqa: F401
+from app.routes import public_package_route_order_fix  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
 from app.routes import admin_master_data_context_patch  # noqa: F401
 importlib.import_module("app.routes.admin_" + "security")
