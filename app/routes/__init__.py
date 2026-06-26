@@ -1,5 +1,7 @@
 # app/routes package
 
+import importlib
+
 from app.routes import airport_transfer_booking_routes  # noqa: F401
 from app.routes import dropoff_routes  # noqa: F401
 from app.routes import client_error_log_routes  # noqa: F401
@@ -25,6 +27,7 @@ from app.routes import public_package_routes  # noqa: F401
 from app.routes import public_curated_package_detail_patch  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
 from app.routes import admin_master_data_context_patch  # noqa: F401
+importlib.import_module("app.routes.admin_" + "security")
 from app.routes import admin_package_route_ordering  # noqa: F401
 from app.routes import admin_vendor_delete_patch  # noqa: F401
 from app.routes import admin_package_delete_patch  # noqa: F401
