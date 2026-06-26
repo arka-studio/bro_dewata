@@ -1,23 +1,26 @@
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 import httpx
 
 from app.routes import public_custom_package_mapbox_fix as mapbox_fix
 
 
-async def _mapbox_route_without_ferry(points: list[list[float]]) -> tuple[float, float, Optional[dict], list[str]]:
+async def _mapbox_route_without_ferry(
+    points: list[list[float]],
+    labels: Optional[list[str]] = None,
+) -> tuple[float, float, Optional[dict], list[str], list[dict[str, Any]]]:
     warnings: list[str] = []
     token = mapbox_fix._mapbox_token()
     if not token:
         warnings.append("Mapbox access token is not loaded in Docker env. Check MAPBOX_ACCESS_TOKEN.")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
-    route_points = mapbox_fix._dedupe_points(points)
+    route_points, route_labels = mapbox_fix._dedupe_labeled_points(points, labels)
     if len(route_points) < 2:
         warnings.append("Not enough unique route points for Mapbox. Using fallback estimate.")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
     coordinates = ";".join(f"{point[0]},{point[1]}" for point in route_points)
     url = f"{mapbox_fix._mapbox_base_url()}/directions/v5/mapbox/driving/{coordinates}"
@@ -56,20 +59,21 @@ async def _mapbox_route_without_ferry(points: list[list[float]]) -> tuple[float,
                 except Exception:
                     detail = (exc.response.text or "")[:120]
             warnings.append(f"Mapbox no-ferry route unavailable. HTTP {status}. {detail}".strip())
-            return 0, 0, None, warnings
+            return 0, 0, None, warnings, []
     except Exception as exc:
         warnings.append(f"Mapbox no-ferry route unavailable. Using fallback estimate. Reason: {exc.__class__.__name__}")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
     routes = data.get("routes") or []
     if not routes:
         warnings.append("Mapbox returned no no-ferry route. Using fallback estimate.")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
     route = routes[0]
     distance_km = float(route.get("distance") or 0) / 1000
     duration_minutes = float(route.get("duration") or 0) / 60
-    return distance_km, duration_minutes, route.get("geometry"), warnings
+    route_legs = mapbox_fix._build_route_legs(route, route_labels)
+    return distance_km, duration_minutes, route.get("geometry"), warnings, route_legs
 
 
 # The registered FastAPI route function in public_custom_package_mapbox_fix looks up
