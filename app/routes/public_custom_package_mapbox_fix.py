@@ -142,6 +142,45 @@ def _dedupe_points(points: list[list[float]]) -> list[list[float]]:
     return cleaned
 
 
+def _dedupe_labeled_points(points: list[list[float]], labels: Optional[list[str]] = None) -> tuple[list[list[float]], list[str]]:
+    cleaned_points: list[list[float]] = []
+    cleaned_labels: list[str] = []
+    labels = labels or []
+    for index, point in enumerate(points):
+        current = normalize_lng_lat(point)
+        if not current or not _is_supported_bali_coordinate(current):
+            continue
+        label = str(labels[index] if index < len(labels) and labels[index] else f"Point {index + 1}").strip()
+        if (
+            cleaned_points
+            and round(cleaned_points[-1][0], 6) == round(current[0], 6)
+            and round(cleaned_points[-1][1], 6) == round(current[1], 6)
+        ):
+            continue
+        cleaned_points.append(current)
+        cleaned_labels.append(label)
+    return cleaned_points, cleaned_labels
+
+
+def _build_route_legs(route: dict, labels: list[str]) -> list[dict[str, Any]]:
+    legs = route.get("legs") or []
+    items: list[dict[str, Any]] = []
+    for index, leg in enumerate(legs):
+        from_name = labels[index] if index < len(labels) else f"Point {index + 1}"
+        to_name = labels[index + 1] if index + 1 < len(labels) else f"Point {index + 2}"
+        duration_seconds = float(leg.get("duration") or 0)
+        distance_meters = float(leg.get("distance") or 0)
+        items.append({
+            "from": from_name,
+            "to": to_name,
+            "duration_seconds": int(round(duration_seconds)),
+            "duration_minutes": int(round(duration_seconds / 60)),
+            "distance_meters": int(round(distance_meters)),
+            "distance_km": round(distance_meters / 1000, 1),
+        })
+    return items
+
+
 def _haversine_km(a: list[float], b: list[float]) -> float:
     lng1, lat1, lng2, lat2 = map(math.radians, [a[0], a[1], b[0], b[1]])
     d_lng = lng2 - lng1
@@ -162,17 +201,17 @@ def _nearest_neighbor_order(start: list[float], destinations: list[tuple[CustomD
     return ordered
 
 
-async def _mapbox_route(points: list[list[float]]) -> tuple[float, float, Optional[dict], list[str]]:
+async def _mapbox_route(points: list[list[float]], labels: Optional[list[str]] = None) -> tuple[float, float, Optional[dict], list[str], list[dict[str, Any]]]:
     warnings: list[str] = []
     token = _mapbox_token()
     if not token:
         warnings.append("Mapbox access token is not loaded in Docker env. Check MAPBOX_ACCESS_TOKEN.")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
-    route_points = _dedupe_points(points)
+    route_points, route_labels = _dedupe_labeled_points(points, labels)
     if len(route_points) < 2:
         warnings.append("Not enough unique route points for Mapbox. Using fallback estimate.")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
     coordinates = ";".join(f"{point[0]},{point[1]}" for point in route_points)
     url = f"{_mapbox_base_url()}/directions/v5/mapbox/driving/{coordinates}"
@@ -208,20 +247,21 @@ async def _mapbox_route(points: list[list[float]]) -> tuple[float, float, Option
                 except Exception:
                     detail = (exc.response.text or "")[:120]
             warnings.append(f"Mapbox route unavailable. HTTP {status}. {detail}".strip())
-            return 0, 0, None, warnings
+            return 0, 0, None, warnings, []
     except Exception as exc:
         warnings.append(f"Mapbox route unavailable. Using fallback estimate. Reason: {exc.__class__.__name__}")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
     routes = data.get("routes") or []
     if not routes:
         warnings.append("Mapbox returned no route. Using fallback estimate.")
-        return 0, 0, None, warnings
+        return 0, 0, None, warnings, []
 
     route = routes[0]
     distance_km = float(route.get("distance") or 0) / 1000
     duration_minutes = float(route.get("duration") or 0) / 60
-    return distance_km, duration_minutes, route.get("geometry"), warnings
+    route_legs = _build_route_legs(route, route_labels)
+    return distance_km, duration_minutes, route.get("geometry"), warnings, route_legs
 
 
 @router.get("/api/packages/custom/mapbox-status", tags=["Public Custom Package"])
@@ -248,6 +288,8 @@ async def custom_package_route_preview_fix(payload: CustomRoutePreviewPayload):
             "total_estimated_minutes": 0,
             "recommended_days": 1,
             "duration_per_day_hours": 10,
+            "daily_limit_minutes": _daily_limit(payload.travel_style),
+            "route_legs": [],
             "warnings": ["Please add at least one destination."],
             "pricing": {
                 "transport_total": 0,
@@ -284,22 +326,31 @@ async def custom_package_route_preview_fix(payload: CustomRoutePreviewPayload):
         warnings.append("Some destination coordinates look outside Bali/invalid and were excluded from the route map: " + ", ".join(invalid_names[:4]))
 
     points: list[list[float]] = []
+    point_labels: list[str] = []
     ordered_destinations = valid_destinations
     if pickup:
         ordered_destinations = _nearest_neighbor_order(pickup, valid_destinations)
         points.append(pickup)
+        point_labels.append(payload.pickup_location.name or "Pickup")
     else:
         ordered_destinations = valid_destinations
 
-    points.extend(coords for _, coords in ordered_destinations)
+    for destination, coords in ordered_destinations:
+        points.append(coords)
+        point_labels.append(destination.name or destination.slug or "Destination")
     if dropoff:
         points.append(dropoff)
+        if payload.same_as_pickup:
+            point_labels.append("Back to pickup")
+        else:
+            point_labels.append((payload.dropoff_location.name if payload.dropoff_location else "") or "Drop-off")
 
-    distance_km, driving_minutes, route_geometry, mapbox_warnings = await _mapbox_route(points)
+    distance_km, driving_minutes, route_geometry, mapbox_warnings, route_legs = await _mapbox_route(points, point_labels)
     warnings.extend(mapbox_warnings)
     if driving_minutes <= 0:
         driving_minutes = max(45, len(valid_destinations) * 38)
         distance_km = max(8.0, len(valid_destinations) * 12.0)
+        route_legs = []
 
     destination_payloads = [destination for destination, _ in ordered_destinations]
     stop_minutes = sum(destination.estimated_stop_minutes for destination in destination_payloads)
@@ -315,6 +366,8 @@ async def custom_package_route_preview_fix(payload: CustomRoutePreviewPayload):
         warnings.append(f"This route is better as a {recommended_days}-day itinerary with 10 hours per day.")
     if len(destination_payloads) >= 2:
         warnings.append("Route order is automatically optimized from the pickup point to reduce backtracking.")
+    if route_legs:
+        warnings.append("Driving leg details are estimated by Mapbox and may change with traffic and road conditions.")
 
     transport_total, currency, transport_total_text = await _estimate_transport_total(payload.vehicle_tier, recommended_days)
     ticket_total, ticket_currency = _estimate_ticket_total(destination_payloads, payload.adults, payload.children)
@@ -337,6 +390,7 @@ async def custom_package_route_preview_fix(payload: CustomRoutePreviewPayload):
         "recommended_days": recommended_days,
         "duration_per_day_hours": 10,
         "daily_limit_minutes": daily_limit,
+        "route_legs": route_legs,
         "warnings": warnings,
         "geometry": route_geometry,
         "pricing": {
