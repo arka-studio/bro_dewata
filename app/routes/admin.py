@@ -5,7 +5,7 @@ All routes prefixed /admin (registered in main.py).
 Authentication: JWT stored in an HTTP-only cookie (brod_access_token).
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -68,6 +68,8 @@ async def admin_login_page(
             payload = decode_access_token(token)
             # Only auto-redirect if the user is an admin
             if payload.get("role") in ["admin", "super_admin"]:
+                if payload.get("force_password_change") is True:
+                    return RedirectResponse(url="/admin/security/change-password?force=1", status_code=302)
                 return RedirectResponse(url=_DASH_URL, status_code=302)
         except ValueError:
             pass
@@ -135,6 +137,14 @@ async def admin_login_post(
     if is_vendor:
         payload["slug"] = user.get("slug")
         payload["vendor_type"] = user.get("vendor_type")
+    else:
+        payload["admin_id"] = str(user.get("_id"))
+        payload["force_password_change"] = user.get("force_password_change") is True
+        if user.get("_id"):
+            await get_collection("admin_users").update_one(
+                {"_id": user.get("_id")},
+                {"$set": {"last_login_at": datetime.now(timezone.utc)}},
+            )
 
     token = create_access_token(
         data=payload,
@@ -144,6 +154,8 @@ async def admin_login_post(
     redirect_to = next if next.startswith("/admin") else _DASH_URL
     if is_vendor:
         redirect_to = "/admin/vendor/profile"
+    elif user.get("force_password_change") is True:
+        redirect_to = "/admin/security/change-password?force=1"
 
     response = RedirectResponse(url=redirect_to, status_code=302)
     response.set_cookie(
