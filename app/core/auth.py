@@ -22,11 +22,12 @@ from app.core.security import decode_access_token
 
 COOKIE_NAME = "brod_access_token"
 LOGIN_URL   = "/admin/login"
+CHANGE_PASSWORD_URL = "/admin/security/change-password"
 
 
 def get_current_user(request: Request) -> dict:
     """
-    Read and validate the JWT cookie. 
+    Read and validate the JWT cookie.
     Returns payload for any valid authenticated user (Admin or Vendor).
     """
     token = request.cookies.get(COOKIE_NAME)
@@ -36,7 +37,7 @@ def get_current_user(request: Request) -> dict:
         payload = decode_access_token(token)
     except ValueError:
         raise _redirect_to_login()
-    
+
     # Store in request state for easy access in templates/routes
     request.state.user = payload
     request.state.admin = payload # For compatibility with existing templates
@@ -48,11 +49,17 @@ def get_current_admin(request: Request) -> dict:
     Read and validate the JWT cookie, ensuring the user has an ADMIN role.
     """
     payload = get_current_user(request)
-    
+
     if payload.get("role") not in ["admin", "super_admin"]:
         # Unauthorized for admin routes
         raise _redirect_to_login()
-        
+
+    if payload.get("force_password_change") is True:
+        current_path = request.url.path
+        allowed_paths = {CHANGE_PASSWORD_URL, "/admin/logout"}
+        if current_path not in allowed_paths:
+            raise RedirectException(url=f"{CHANGE_PASSWORD_URL}?force=1")
+
     return payload
 
 
