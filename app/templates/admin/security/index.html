@@ -1,0 +1,275 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}{{ title or "Security & Admins — Bro Dewata Admin" }}{% endblock %}
+{% block description %}Manage admin users and admin password security.{% endblock %}
+{% block page_title %}{% if force_only %}Change Password{% else %}Security & Admins{% endif %}{% endblock %}
+
+{% block content %}
+{% set status_messages = {
+  'admin_created': 'Admin user created successfully.',
+  'admin_updated': 'Admin user updated successfully.',
+  'password_reset': 'Temporary password saved. The admin will be asked to change it after login.',
+  'status_updated': 'Admin status updated successfully.',
+  'password_changed': 'Your password has been changed successfully.'
+} %}
+{% set error_messages = {
+  'permission': 'Only super admin can perform this action.',
+  'missing_fields': 'Please complete all required fields.',
+  'duplicate_email': 'That email is already registered as an admin.',
+  'password_mismatch': 'Password confirmation does not match.',
+  'weak_password': 'Password must be at least 8 characters.',
+  'not_found': 'Admin user was not found.',
+  'self_deactivate': 'You cannot deactivate your own account.',
+  'last_super_admin': 'At least one active super admin must remain.',
+  'use_change_password': 'Use Change My Password for your own account.',
+  'invalid_current_password': 'Current password is incorrect.',
+  'same_password': 'New password must be different from the current password.'
+} %}
+
+{% if status and status_messages.get(status) %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+  <i class="bi bi-check-circle me-2"></i>{{ status_messages.get(status) }}
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+{% if error and error_messages.get(error) %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+  <i class="bi bi-exclamation-triangle me-2"></i>{{ error_messages.get(error) }}
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+{% if force_only %}
+<div class="alert alert-warning" role="alert">
+  <i class="bi bi-shield-lock me-2"></i>You need to change your temporary password before continuing to the admin dashboard.
+</div>
+{% endif %}
+
+{% if not force_only %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary">
+      <div class="inner"><h3>{{ stats.total }}</h3><p>Total Admins</p></div>
+      <i class="small-box-icon bi bi-people"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success">
+      <div class="inner"><h3>{{ stats.active }}</h3><p>Active</p></div>
+      <i class="small-box-icon bi bi-check2-circle"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-warning">
+      <div class="inner"><h3>{{ stats.super_admin }}</h3><p>Super Admin</p></div>
+      <i class="small-box-icon bi bi-shield-lock"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="small-box text-bg-secondary">
+      <div class="inner"><h3>{{ stats.inactive }}</h3><p>Inactive</p></div>
+      <i class="small-box-icon bi bi-person-slash"></i>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card card-outline card-primary">
+      <div class="card-header"><h3 class="card-title">Change My Password</h3></div>
+      <form method="post" action="/admin/security/change-password">
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label" for="current_password">Current Password</label>
+            <input type="password" class="form-control" id="current_password" name="current_password" required autocomplete="current-password">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="new_password">New Password</label>
+            <input type="password" class="form-control" id="new_password" name="new_password" minlength="8" required autocomplete="new-password">
+            <div class="form-text">Minimum 8 characters.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="confirm_password">Confirm New Password</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8" required autocomplete="new-password">
+          </div>
+          {% if current_admin %}
+          <div class="small text-muted">
+            Signed in as <strong>{{ current_admin.full_name }}</strong><br>{{ current_admin.email }}
+          </div>
+          {% endif %}
+        </div>
+        <div class="card-footer text-end">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-key me-1"></i>Change Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if not force_only %}
+  <div class="col-lg-8">
+    <div class="card card-outline card-dark">
+      <div class="card-header">
+        <h3 class="card-title">Admin Users</h3>
+        {% if is_super_admin %}
+        <div class="card-tools">
+          <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#add-admin-modal">
+            <i class="bi bi-person-plus me-1"></i>Add Admin
+          </button>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Last Login</th>
+                {% if is_super_admin %}<th class="text-end">Action</th>{% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in admins %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ item.full_name }}</div>
+                  <div class="small text-muted">{{ item.email }}</div>
+                  {% if item.force_password_change %}<span class="badge text-bg-warning mt-1">Force password change</span>{% endif %}
+                </td>
+                <td><span class="badge {% if item.role == 'super_admin' %}text-bg-warning{% else %}text-bg-primary{% endif %}">{{ item.role|replace('_',' ')|title }}</span></td>
+                <td>{% if item.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+                <td class="small text-muted">{{ item.last_login_at }}</td>
+                {% if is_super_admin %}
+                <td class="text-end">
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#edit-admin-{{ item.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                    {% if item.email != admin.sub %}
+                    <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reset-admin-{{ item.id }}" title="Reset Password"><i class="bi bi-key"></i></button>
+                    <form method="post" action="/admin/security/admins/{{ item.id }}/toggle-active" class="d-inline" onsubmit="return confirm('Are you sure you want to {{ 'deactivate' if item.is_active else 'activate' }} this admin?');">
+                      <button type="submit" class="btn {% if item.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}" title="{{ 'Deactivate' if item.is_active else 'Activate' }}"><i class="bi {% if item.is_active %}bi-person-slash{% else %}bi-person-check{% endif %}"></i></button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </td>
+                {% endif %}
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center py-5 text-muted">No admin users found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if is_super_admin and not force_only %}
+<div class="modal fade" id="add-admin-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Admin</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="/admin/security/admins">
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Full Name</label><input type="text" class="form-control" name="full_name" required></div>
+          <div class="mb-3"><label class="form-label">Email</label><input type="email" class="form-control" name="email" required autocomplete="off"></div>
+          <div class="mb-3">
+            <label class="form-label">Role</label>
+            <select class="form-select" name="role">
+              <option value="admin">Admin</option>
+              <option value="super_admin">Super Admin</option>
+            </select>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Temporary Password</label><input type="password" class="form-control" name="password" minlength="8" required autocomplete="new-password"></div>
+            <div class="col-md-6"><label class="form-label">Confirm Password</label><input type="password" class="form-control" name="confirm_password" minlength="8" required autocomplete="new-password"></div>
+          </div>
+          <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" id="new_is_active" name="is_active" value="true" checked>
+            <label class="form-check-label" for="new_is_active">Active</label>
+          </div>
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="new_force_password_change" name="force_password_change" value="true" checked>
+            <label class="form-check-label" for="new_force_password_change">Force password change after first login</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Admin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% for item in admins %}
+<div class="modal fade" id="edit-admin-{{ item.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit {{ item.full_name }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="/admin/security/admins/{{ item.id }}/update">
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Full Name</label><input type="text" class="form-control" name="full_name" value="{{ item.full_name }}" required></div>
+          <div class="mb-3"><label class="form-label">Email</label><input type="email" class="form-control" value="{{ item.email }}" disabled></div>
+          <div class="mb-3">
+            <label class="form-label">Role</label>
+            <select class="form-select" name="role">
+              <option value="admin" {% if item.role == 'admin' %}selected{% endif %}>Admin</option>
+              <option value="super_admin" {% if item.role == 'super_admin' %}selected{% endif %}>Super Admin</option>
+            </select>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="is_active" value="true" id="active-{{ item.id }}" {% if item.is_active %}checked{% endif %} {% if item.email == admin.sub %}disabled{% endif %}>
+            <label class="form-check-label" for="active-{{ item.id }}">Active</label>
+            {% if item.email == admin.sub %}<input type="hidden" name="is_active" value="true"><div class="form-text">You cannot deactivate your own account.</div>{% endif %}
+          </div>
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" name="force_password_change" value="true" id="force-{{ item.id }}" {% if item.force_password_change %}checked{% endif %}>
+            <label class="form-check-label" for="force-{{ item.id }}">Force password change</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if item.email != admin.sub %}
+<div class="modal fade" id="reset-admin-{{ item.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Reset Password</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="/admin/security/admins/{{ item.id }}/reset-password">
+        <div class="modal-body">
+          <p class="text-muted">Set a temporary password for <strong>{{ item.full_name }}</strong>. They will be forced to change it after login.</p>
+          <div class="mb-3"><label class="form-label">Temporary Password</label><input type="password" class="form-control" name="password" minlength="8" required autocomplete="new-password"></div>
+          <div class="mb-3"><label class="form-label">Confirm Password</label><input type="password" class="form-control" name="confirm_password" minlength="8" required autocomplete="new-password"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning">Reset Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endblock %}
