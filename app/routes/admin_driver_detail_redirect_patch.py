@@ -3,6 +3,11 @@ from __future__ import annotations
 from fastapi.responses import RedirectResponse
 
 from app.routes import admin as admin_routes
+from app.routes import admin_products
+from app.routes import driver_public_registration
+
+
+admin_products.router.include_router(driver_public_registration.router)
 
 
 async def driver_detail_redirect(driver_id: str):
@@ -16,6 +21,7 @@ admin_routes.router.add_api_route(
 )
 
 routes = list(admin_routes.router.routes)
+
 
 def priority(route):
     path = getattr(route, "path", "")
@@ -34,5 +40,6 @@ def priority(route):
     if endpoint_name == "driver_detail_redirect":
         return 5
     return 10
+
 
 admin_routes.router.routes = sorted(routes, key=priority)
