@@ -33,10 +33,12 @@
         </select>
       </div>
       <div class="col-6 col-lg-2">
-        <label class="form-label small text-muted" for="category">Category</label>
+        <label class="form-label small text-muted" for="category">Product Type</label>
         <select id="category" name="category" class="form-select">
-          <option value="all" {% if current_category == 'all' %}selected{% endif %}>All</option>
-          {% for item in product_categories %}<option value="{{ item }}" {% if current_category == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}
+          <option value="all" {% if current_category == 'all' %}selected{% endif %}>All types</option>
+          <option value="vehicle_unit" {% if current_category == 'vehicle_unit' %}selected{% endif %}>Vehicle Unit</option>
+          <option value="activity" {% if current_category == 'activity' %}selected{% endif %}>Activity / Experience</option>
+          <option value="other" {% if current_category == 'other' %}selected{% endif %}>Other</option>
         </select>
       </div>
       <div class="col-6 col-lg-1">
@@ -71,7 +73,7 @@
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th>Product</th><th>Vendor</th><th>Category</th><th>Price</th><th>Status</th><th>Visibility</th><th>Featured</th><th class="text-end">Action</th>
+            <th>Product</th><th>Vendor</th><th>Type / Services</th><th>Tier</th><th>Status</th><th>Visibility</th><th>Featured</th><th class="text-end">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -86,8 +88,12 @@
               </div>
             </td>
             <td>{{ product.vendor_name }}</td>
-            <td>{{ product.category|replace('_', ' ')|title }}</td>
-            <td>{% if product.base_price %}{{ product.currency }} {{ '{:,.0f}'.format(product.base_price).replace(',', '.') }} / {{ product.price_type|replace('_', ' ') }}{% else %}<span class="text-muted">N/A</span>{% endif %}</td>
+            <td>
+              <span class="badge text-bg-light border text-body">{{ product.product_type|default(product.category)|replace('_', ' ')|title }}</span>
+              {% if product.transport_services and product.transport_services.airport_transfer %}<span class="badge text-bg-info">Airport Transfer</span>{% endif %}
+              {% if product.transport_services and product.transport_services.private_drop_off %}<span class="badge text-bg-primary">Private Drop Off</span>{% endif %}
+            </td>
+            <td>{% if product.tier_id %}<code>{{ product.tier_id }}</code>{% else %}<span class="text-muted">-</span>{% endif %}</td>
             <td>{% if product.status == 'active' %}<span class="badge text-bg-success">Active</span>{% elif product.status == 'hidden' %}<span class="badge text-bg-secondary">Hidden</span>{% else %}<span class="badge text-bg-warning">Draft</span>{% endif %}</td>
             <td>{% if product.public_visibility %}<span class="badge text-bg-info">Public</span>{% else %}<span class="badge text-bg-dark">Internal</span>{% endif %}</td>
             <td>{% if product.featured %}<i class="bi bi-star-fill text-warning"></i>{% else %}<span class="text-muted">-</span>{% endif %}</td>
