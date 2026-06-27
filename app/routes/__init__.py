@@ -31,9 +31,12 @@ from app.routes import public_package_route_order_fix  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
 from app.routes import admin_master_data_context_patch  # noqa: F401
 importlib.import_module("app.routes.admin_" + "security")
+from app.routes import admin_driver_pages  # noqa: F401
+from app.routes import admin_driver_detail_redirect_patch  # noqa: F401
 from app.routes import admin_package_route_ordering  # noqa: F401
 from app.routes import admin_vendor_delete_patch  # noqa: F401
 from app.routes import admin_product_delete_patch  # noqa: F401
+from app.routes import admin_vendor_product_form_basic_patch  # noqa: F401
 from app.routes import admin_package_delete_patch  # noqa: F401
 from app.routes import admin_curated_package_patch  # noqa: F401
 from app.routes import admin_curated_package_images_patch  # noqa: F401
