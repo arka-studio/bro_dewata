@@ -16,6 +16,23 @@ admin_routes.router.add_api_route(
 )
 
 routes = list(admin_routes.router.routes)
-new_routes = [route for route in routes if getattr(getattr(route, "endpoint", None), "__name__", "") == "driver_detail_redirect"]
-old_routes = [route for route in routes if route not in new_routes]
-admin_routes.router.routes = new_routes + old_routes
+
+def priority(route):
+    path = getattr(route, "path", "")
+    methods = getattr(route, "methods", set()) or set()
+    endpoint_name = getattr(getattr(route, "endpoint", None), "__name__", "")
+    if path == "/drivers/create" and "GET" in methods:
+        return 0
+    if path == "/drivers/create" and "POST" in methods:
+        return 1
+    if path == "/drivers" and "GET" in methods:
+        return 2
+    if path == "/drivers/{driver_id}/edit":
+        return 3
+    if path == "/drivers/{driver_id}/status":
+        return 4
+    if endpoint_name == "driver_detail_redirect":
+        return 5
+    return 10
+
+admin_routes.router.routes = sorted(routes, key=priority)
