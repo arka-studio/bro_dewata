@@ -12,10 +12,9 @@ from app.services.image_engine import image_engine
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
 
-PRODUCT_CATEGORIES = ["vehicle_unit", "activity", "other"]
+PRODUCT_CATEGORIES = ["car_rental", "airport_transfer", "private_transport", "activity", "boat_ticket", "tour_guide", "photography", "hotel", "villa", "restaurant", "other"]
 PRICE_TYPES = ["per_day", "per_hour", "per_trip", "per_person", "per_package", "fixed"]
 PRODUCT_STATUSES = ["active", "draft", "hidden"]
-PRODUCT_TYPES = ["vehicle_unit", "activity", "other"]
 
 
 def slugify(value):
@@ -59,15 +58,8 @@ def image_src(path):
     return f"/{path}"
 
 
-def normal_product_type(value):
-    value = (value or "vehicle_unit").strip().lower()
-    return value if value in PRODUCT_TYPES else "other"
-
-
 def normal_category(value):
-    value = (value or "vehicle_unit").strip().lower()
-    if value in {"car_rental", "airport_transfer", "private_transport", "private_drop_off"}:
-        return "vehicle_unit"
+    value = (value or "other").strip().lower()
     return value if value in PRODUCT_CATEGORIES else "other"
 
 
@@ -110,43 +102,22 @@ async def load_vendors():
     return [{"_id": str(d.get("_id")), "slug": d.get("slug"), "name": d.get("name") or d.get("slug"), "status": d.get("status") or ("active" if d.get("is_active") else "pending")} for d in docs]
 
 
-async def load_transport_tiers():
-    docs = await get_collection("master_tiers").find({"is_active": {"$ne": False}}).sort("sort_order", 1).to_list(length=100)
-    tiers = []
-    for doc in docs:
-        item = serialize_doc(doc)
-        item["id"] = item.get("id") or item.get("id_slug") or item.get("_id")
-        item["label"] = item.get("label") or item.get("name") or item.get("id")
-        item["pricing"] = item.get("pricing") or {}
-        item["capacity"] = item.get("capacity") or {}
-        tiers.append(item)
-    return tiers
-
-
 def vendor_map(vendors):
     return {v.get("slug"): v for v in vendors if v.get("slug")}
 
 
 def prepare_product(doc, vendors_by_slug):
     item = serialize_doc(doc)
-    category = normal_category(item.get("category") or item.get("category_id") or item.get("product_type"))
-    product_type = normal_product_type(item.get("product_type") or category)
+    category = normal_category(item.get("category") or item.get("category_id"))
     price = base_price(item)
     pricing = item.get("pricing") or {}
     status = doc_status(item)
     capacity = item.get("capacity") or {}
     attrs = item.get("attributes") or {}
-    transport_services = item.get("transport_services") or {}
     vendor = vendors_by_slug.get(item.get("vendor_slug")) or {}
     cover_url = item.get("cover_url") or ((item.get("images") or [None])[0])
     item.update({
-        "product_type": product_type,
         "category": category,
-        "category_id": category,
-        "tier_id": item.get("tier_id") or item.get("tier") or attrs.get("tier_id"),
-        "transport_services": transport_services,
-        "airport_transfer_enabled": transport_services.get("airport_transfer") is True,
-        "private_drop_off_enabled": transport_services.get("private_drop_off") is True,
         "status": status,
         "base_price": price,
         "currency": str(item.get("currency") or pricing.get("currency") or "IDR").upper(),
@@ -155,8 +126,8 @@ def prepare_product(doc, vendors_by_slug):
         "featured": bool(item.get("featured") or item.get("is_popular")),
         "vendor_name": item.get("vendor_name") or vendor.get("name") or item.get("vendor_slug") or "-",
         "cover_src": image_src(cover_url),
-        "passengers": capacity.get("passengers") or capacity.get("max_pax") if isinstance(capacity, dict) else None,
-        "luggage": capacity.get("luggage") or capacity.get("max_luggage") if isinstance(capacity, dict) else None,
+        "passengers": capacity.get("passengers") if isinstance(capacity, dict) else None,
+        "luggage": capacity.get("luggage") if isinstance(capacity, dict) else None,
         "brand": attrs.get("brand") if isinstance(attrs, dict) else None,
         "model": attrs.get("model") if isinstance(attrs, dict) else None,
         "transmission": attrs.get("transmission") if isinstance(attrs, dict) else None,
@@ -171,7 +142,7 @@ def prepare_product(doc, vendors_by_slug):
 
 
 def ctx(request, admin, **extra):
-    return {"request": request, "admin": admin, "product_categories": PRODUCT_CATEGORIES, "product_types": PRODUCT_TYPES, "price_types": PRICE_TYPES, "product_statuses": PRODUCT_STATUSES, **extra}
+    return {"request": request, "admin": admin, "product_categories": PRODUCT_CATEGORIES, "price_types": PRICE_TYPES, "product_statuses": PRODUCT_STATUSES, **extra}
 
 
 async def next_slug(collection, value, current=None):
@@ -195,10 +166,7 @@ def list_query(q, vendor, category, status, visibility, featured):
     if vendor != "all":
         query["vendor_slug"] = vendor
     if category != "all":
-        if category == "vehicle_unit":
-            ands.append({"$or": [{"product_type": "vehicle_unit"}, {"category": "vehicle_unit"}, {"category_id": "vehicle_unit"}, {"category": {"$in": ["car_rental", "airport_transfer", "private_transport"]}}]})
-        else:
-            ands.append({"$or": [{"product_type": category}, {"category": category}, {"category_id": category}]})
+        ands.append({"$or": [{"category": category}, {"category_id": category}]})
     if status == "active":
         ands.append({"$or": [{"status": "active"}, {"is_published": {"$ne": False}}]})
     elif status == "hidden":
@@ -224,25 +192,21 @@ async def build_doc(existing, form, cover_image):
     if not existing or final_slug != existing.get("slug"):
         final_slug = await next_slug(products, final_slug, existing.get("slug") if existing else None)
     vendor = await get_collection("vendors").find_one({"slug": form["vendor_slug"]}) if form["vendor_slug"] else None
-    product_type = normal_product_type(form.get("product_type"))
-    category = "vehicle_unit" if product_type == "vehicle_unit" else normal_category(form.get("category") or product_type)
     status = normal_status(form["status"])
-    price = as_float(form.get("base_price"))
+    price = as_float(form["base_price"])
     cover_url = existing.get("cover_url") if existing else None
     images = split_lines(form["images"])
     if cover_image and cover_image.filename:
         cover_url = await image_engine.process(file=cover_image, slug=f"{final_slug}-cover")
     if cover_url and cover_url not in images:
         images.insert(0, cover_url)
-    transport_services = {
-        "airport_transfer": as_bool(form.get("airport_transfer_enabled")),
-        "private_drop_off": as_bool(form.get("private_drop_off_enabled")),
-    }
     attrs = {
-        "brand": clean(form.get("brand")),
-        "model": clean(form.get("model")),
-        "transmission": clean(form.get("transmission")),
-        "year": as_int(form.get("year")),
+        "brand": clean(form["brand"]),
+        "model": clean(form["model"]),
+        "transmission": clean(form["transmission"]),
+        "year": as_int(form["year"]),
+        "with_driver": as_bool(form["with_driver"]),
+        "self_drive": as_bool(form["self_drive"]),
     }
     attrs = {k: v for k, v in attrs.items() if v not in (None, "")}
     return {
@@ -251,18 +215,15 @@ async def build_doc(existing, form, cover_image):
         "vendor_slug": form["vendor_slug"],
         "vendor_id": str(vendor.get("_id")) if vendor else None,
         "vendor_name": vendor.get("name") if vendor else form["vendor_slug"],
-        "product_type": product_type,
-        "category": category,
-        "category_id": category,
-        "tier_id": clean(form.get("tier_id")) if product_type == "vehicle_unit" else None,
-        "transport_services": transport_services if product_type == "vehicle_unit" else {},
+        "category": normal_category(form["category"]),
+        "category_id": normal_category(form["category"]),
         "short_description": clean(form["short_description"]),
         "description": clean(form["description"]),
         "base_price": price,
         "price_type": form["price_type"],
         "currency": (form["currency"] or "IDR").upper()[:3],
         "duration": clean(form["duration"]),
-        "capacity": {"passengers": as_int(form["passengers"]), "luggage": as_int(form["luggage"]), "max_pax": as_int(form["passengers"]), "max_luggage": as_int(form["luggage"])},
+        "capacity": {"passengers": as_int(form["passengers"]), "luggage": as_int(form["luggage"])},
         "attributes": attrs,
         "included": split_lines(form["included"]),
         "excluded": split_lines(form["excluded"]),
@@ -292,13 +253,12 @@ async def products_list(request: Request, q: str = Query(""), vendor: str = Quer
 
 
 @router.get("/admin/products/create", response_class=HTMLResponse)
-async def product_create_page(request: Request, vendor: str = Query(""), admin: dict = Depends(require_admin)):
-    product = {"product_type": "vehicle_unit", "vendor_slug": vendor, "status": "draft", "transport_services": {"airport_transfer": True, "private_drop_off": True}}
-    return templates.TemplateResponse("admin/vendor_products/form.html", ctx(request, admin, title="Add Vendor Product", mode="create", product=product, vendors=await load_vendors(), transport_tiers=await load_transport_tiers(), error=None))
+async def product_create_page(request: Request, admin: dict = Depends(require_admin)):
+    return templates.TemplateResponse("admin/vendor_products/form.html", ctx(request, admin, title="Add Vendor Product", mode="create", product={}, vendors=await load_vendors(), error=None))
 
 
 @router.post("/admin/products/create", response_class=HTMLResponse)
-async def product_create(request: Request, admin: dict = Depends(require_admin), cover_image: UploadFile = File(None), name: str = Form(...), slug: str = Form(""), vendor_slug: str = Form(...), product_type: str = Form("vehicle_unit"), tier_id: str = Form(""), airport_transfer_enabled: str = Form(None), private_drop_off_enabled: str = Form(None), category: str = Form("vehicle_unit"), status: str = Form("draft"), public_visibility: str = Form(None), featured: str = Form(None), short_description: str = Form(None), description: str = Form(None), base_price: str = Form(None), price_type: str = Form("fixed"), currency: str = Form("IDR"), duration: str = Form(None), passengers: str = Form(None), luggage: str = Form(None), brand: str = Form(None), model: str = Form(None), transmission: str = Form(None), year: str = Form(None), included: str = Form(None), excluded: str = Form(None), images: str = Form(None), internal_notes: str = Form(None)):
+async def product_create(request: Request, admin: dict = Depends(require_admin), cover_image: UploadFile = File(None), name: str = Form(...), slug: str = Form(""), vendor_slug: str = Form(...), category: str = Form("other"), status: str = Form("draft"), public_visibility: str = Form(None), featured: str = Form(None), short_description: str = Form(None), description: str = Form(None), base_price: str = Form(None), price_type: str = Form("fixed"), currency: str = Form("IDR"), duration: str = Form(None), passengers: str = Form(None), luggage: str = Form(None), brand: str = Form(None), model: str = Form(None), transmission: str = Form(None), year: str = Form(None), with_driver: str = Form(None), self_drive: str = Form(None), included: str = Form(None), excluded: str = Form(None), images: str = Form(None), internal_notes: str = Form(None)):
     form = locals().copy()
     doc, final_slug = await build_doc(None, form, cover_image)
     await get_collection("products").insert_one(doc)
@@ -321,11 +281,11 @@ async def product_edit_page(request: Request, slug: str, admin: dict = Depends(r
     doc = await get_collection("products").find_one({"slug": slug})
     if not doc:
         raise HTTPException(status_code=404, detail="Product not found")
-    return templates.TemplateResponse("admin/vendor_products/form.html", ctx(request, admin, title=f"Edit {doc.get('name')}", mode="edit", product=prepare_product(doc, vendor_map(vendors)), vendors=vendors, transport_tiers=await load_transport_tiers(), error=None))
+    return templates.TemplateResponse("admin/vendor_products/form.html", ctx(request, admin, title=f"Edit {doc.get('name')}", mode="edit", product=prepare_product(doc, vendor_map(vendors)), vendors=vendors, error=None))
 
 
 @router.post("/admin/products/{slug}/edit", response_class=HTMLResponse)
-async def product_update(request: Request, slug: str, admin: dict = Depends(require_admin), cover_image: UploadFile = File(None), name: str = Form(...), new_slug: str = Form("", alias="slug"), vendor_slug: str = Form(...), product_type: str = Form("vehicle_unit"), tier_id: str = Form(""), airport_transfer_enabled: str = Form(None), private_drop_off_enabled: str = Form(None), category: str = Form("vehicle_unit"), status: str = Form("draft"), public_visibility: str = Form(None), featured: str = Form(None), short_description: str = Form(None), description: str = Form(None), base_price: str = Form(None), price_type: str = Form("fixed"), currency: str = Form("IDR"), duration: str = Form(None), passengers: str = Form(None), luggage: str = Form(None), brand: str = Form(None), model: str = Form(None), transmission: str = Form(None), year: str = Form(None), included: str = Form(None), excluded: str = Form(None), images: str = Form(None), internal_notes: str = Form(None)):
+async def product_update(request: Request, slug: str, admin: dict = Depends(require_admin), cover_image: UploadFile = File(None), name: str = Form(...), new_slug: str = Form("", alias="slug"), vendor_slug: str = Form(...), category: str = Form("other"), status: str = Form("draft"), public_visibility: str = Form(None), featured: str = Form(None), short_description: str = Form(None), description: str = Form(None), base_price: str = Form(None), price_type: str = Form("fixed"), currency: str = Form("IDR"), duration: str = Form(None), passengers: str = Form(None), luggage: str = Form(None), brand: str = Form(None), model: str = Form(None), transmission: str = Form(None), year: str = Form(None), with_driver: str = Form(None), self_drive: str = Form(None), included: str = Form(None), excluded: str = Form(None), images: str = Form(None), internal_notes: str = Form(None)):
     col = get_collection("products")
     existing = await col.find_one({"slug": slug})
     if not existing:
