@@ -1,6 +1,11 @@
 {% extends "admin/layouts/admin_base.html" %}
 
 {% set is_edit = mode == 'edit' %}
+{% set current_product_type = product.product_type or 'vehicle_unit' %}
+{% set current_tier_id = product.tier_id or product.tier or '' %}
+{% set transport_services = product.transport_services or {} %}
+{% set is_airport_enabled = transport_services.airport_transfer or product.airport_transfer_enabled or product.category == 'airport_transfer' %}
+{% set is_dropoff_enabled = transport_services.private_drop_off or product.private_drop_off_enabled or product.category == 'private_transport' %}
 {% block title %}{{ 'Edit ' ~ product.name if is_edit else 'Add Vendor Product' }} — Bro Dewata Admin{% endblock %}
 {% block page_title %}{{ 'Edit Vendor Product' if is_edit else 'Add Vendor Product' }}{% endblock %}
 
@@ -12,10 +17,15 @@
       <div class="card card-outline card-primary">
         <div class="card-header"><h3 class="card-title">Product Information</h3></div>
         <div class="card-body">
+          <div class="alert alert-info mb-4">
+            <div class="fw-semibold"><i class="bi bi-info-circle me-1"></i>Airport Transfer & Private Drop Off use vehicle units.</div>
+            <div class="small">Create the physical vehicle once, assign a Transport Tier, then enable the services this unit can serve. Pricing stays in Transport Tiers.</div>
+          </div>
           <div class="row g-3">
             <div class="col-md-8">
-              <label class="form-label" for="name">Product Name <span class="text-danger">*</span></label>
-              <input id="name" name="name" type="text" required class="form-control" value="{{ product.name or '' }}" placeholder="Toyota Avanza with Driver">
+              <label class="form-label" for="name">Unit / Product Name <span class="text-danger">*</span></label>
+              <input id="name" name="name" type="text" required class="form-control" value="{{ product.name or '' }}" placeholder="Toyota Avanza Putih">
+              <div class="form-text">For transport, use the real vehicle/unit name.</div>
             </div>
             <div class="col-md-4">
               <label class="form-label" for="slug">Slug</label>
@@ -29,10 +39,13 @@
               </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label" for="category">Category</label>
-              <select id="category" name="category" class="form-select">
-                {% for item in product_categories %}<option value="{{ item }}" {% if (product.category or 'other') == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}
+              <label class="form-label" for="product_type">Product Type</label>
+              <select id="product_type" name="product_type" class="form-select">
+                <option value="vehicle_unit" {% if current_product_type == 'vehicle_unit' %}selected{% endif %}>Vehicle Unit</option>
+                <option value="activity" {% if current_product_type == 'activity' %}selected{% endif %}>Activity / Experience</option>
+                <option value="other" {% if current_product_type == 'other' %}selected{% endif %}>Other</option>
               </select>
+              <div class="form-text">Use Vehicle Unit for airport transfer/dropoff vehicles.</div>
             </div>
             <div class="col-md-3">
               <label class="form-label" for="status">Status</label>
@@ -40,9 +53,44 @@
                 {% for item in product_statuses %}<option value="{{ item }}" {% if (product.status or 'draft') == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}
               </select>
             </div>
+
+            <div class="col-12 vehicle-only">
+              <label class="form-label" for="tier_id">Transport Tier</label>
+              <select id="tier_id" name="tier_id" class="form-select">
+                <option value="">Select tier</option>
+                {% for tier in transport_tiers or [] %}
+                <option
+                  value="{{ tier.id }}"
+                  data-label="{{ tier.label }}"
+                  data-currency="{{ tier.pricing.currency or 'IDR' }}"
+                  data-base-price="{{ tier.pricing.distance.base_price if tier.pricing and tier.pricing.distance else '' }}"
+                  data-price-per-km="{{ tier.pricing.distance.price_per_km if tier.pricing and tier.pricing.distance else '' }}"
+                  data-min-charge="{{ tier.pricing.distance.min_charge if tier.pricing and tier.pricing.distance else '' }}"
+                  data-max-pax="{{ tier.capacity.max_pax if tier.capacity else '' }}"
+                  data-max-luggage="{{ tier.capacity.max_luggage if tier.capacity else '' }}"
+                  {% if current_tier_id == tier.id %}selected{% endif %}
+                >{{ tier.label }}{% if tier.description %} — {{ tier.description }}{% endif %}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text">Airport Transfer and Private Drop Off pricing is calculated from this tier.</div>
+            </div>
+
+            <div class="col-12 vehicle-only">
+              <label class="form-label d-block">Available Transport Services</label>
+              <div class="form-check form-switch d-inline-block me-4">
+                <input class="form-check-input" type="checkbox" id="airport_transfer_enabled" name="airport_transfer_enabled" value="true" {% if is_airport_enabled %}checked{% endif %}>
+                <label class="form-check-label" for="airport_transfer_enabled">Airport Transfer</label>
+              </div>
+              <div class="form-check form-switch d-inline-block">
+                <input class="form-check-input" type="checkbox" id="private_drop_off_enabled" name="private_drop_off_enabled" value="true" {% if is_dropoff_enabled %}checked{% endif %}>
+                <label class="form-check-label" for="private_drop_off_enabled">Private Drop Off</label>
+              </div>
+              <div class="form-text">One vehicle unit can serve both services.</div>
+            </div>
+
             <div class="col-12">
               <label class="form-label" for="short_description">Short Description</label>
-              <input id="short_description" name="short_description" type="text" class="form-control" value="{{ product.short_description or '' }}" placeholder="Private car rental with driver in Bali.">
+              <input id="short_description" name="short_description" type="text" class="form-control" value="{{ product.short_description or '' }}" placeholder="Standard MPV available for airport transfer and private drop off.">
             </div>
             <div class="col-12">
               <label class="form-label" for="description">Description</label>
@@ -62,29 +110,43 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header"><h3 class="card-title">Pricing & Capacity</h3></div>
-        <div class="card-body"><div class="row g-3">
-          <div class="col-md-3"><label class="form-label" for="base_price">Base Price</label><input id="base_price" name="base_price" type="number" min="0" step="1000" class="form-control" value="{{ product.base_price or '' }}"></div>
-          <div class="col-md-3"><label class="form-label" for="currency">Currency</label><input id="currency" name="currency" type="text" maxlength="3" class="form-control" value="{{ product.currency or 'IDR' }}"></div>
-          <div class="col-md-3"><label class="form-label" for="price_type">Price Type</label><select id="price_type" name="price_type" class="form-select">{% for item in price_types %}<option value="{{ item }}" {% if (product.price_type or 'fixed') == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
-          <div class="col-md-3"><label class="form-label" for="duration">Duration</label><input id="duration" name="duration" type="text" class="form-control" value="{{ product.duration or '' }}" placeholder="10 hours"></div>
-          <div class="col-md-3"><label class="form-label" for="passengers">Passengers</label><input id="passengers" name="passengers" type="number" min="0" class="form-control" value="{{ product.passengers or '' }}"></div>
-          <div class="col-md-3"><label class="form-label" for="luggage">Luggage</label><input id="luggage" name="luggage" type="number" min="0" class="form-control" value="{{ product.luggage or '' }}"></div>
-        </div></div>
+      <div class="card vehicle-only">
+        <div class="card-header"><h3 class="card-title">Transport Tier Pricing Preview</h3></div>
+        <div class="card-body">
+          <div class="alert alert-light border mb-3">
+            <div class="fw-semibold">Pricing is managed in Transport Tiers.</div>
+            <div class="small text-muted">This unit does not store airport/dropoff price. Change distance pricing from Master Data → Service Tiers.</div>
+          </div>
+          <div class="row g-3" id="tier-preview">
+            <div class="col-md-4"><div class="small text-muted">Selected Tier</div><div class="fw-semibold" data-tier-preview="label">-</div></div>
+            <div class="col-md-4"><div class="small text-muted">Base Price</div><div class="fw-semibold" data-tier-preview="base_price">-</div></div>
+            <div class="col-md-4"><div class="small text-muted">Price / KM</div><div class="fw-semibold" data-tier-preview="price_per_km">-</div></div>
+            <div class="col-md-4"><div class="small text-muted">Minimum Charge</div><div class="fw-semibold" data-tier-preview="min_charge">-</div></div>
+            <div class="col-md-4"><div class="small text-muted">Capacity</div><div class="fw-semibold" data-tier-preview="capacity">-</div></div>
+            <div class="col-md-4"><a href="/admin/master-data/tiers" class="btn btn-outline-primary btn-sm mt-2"><i class="bi bi-sliders me-1"></i>Edit Tier Pricing</a></div>
+          </div>
+        </div>
       </div>
 
-      <div class="card">
-        <div class="card-header"><h3 class="card-title">Vehicle / Product Attributes</h3></div>
+      <div class="card vehicle-only">
+        <div class="card-header"><h3 class="card-title">Vehicle Unit Details</h3></div>
         <div class="card-body"><div class="row g-3">
           <div class="col-md-4"><label class="form-label" for="brand">Brand</label><input id="brand" name="brand" class="form-control" value="{{ product.brand or '' }}" placeholder="Toyota"></div>
           <div class="col-md-4"><label class="form-label" for="model">Model</label><input id="model" name="model" class="form-control" value="{{ product.model or '' }}" placeholder="Avanza"></div>
           <div class="col-md-2"><label class="form-label" for="year">Year</label><input id="year" name="year" type="number" class="form-control" value="{{ product.year or '' }}"></div>
           <div class="col-md-2"><label class="form-label" for="transmission">Transmission</label><input id="transmission" name="transmission" class="form-control" value="{{ product.transmission or '' }}" placeholder="automatic"></div>
-          <div class="col-12">
-            <div class="form-check form-switch d-inline-block me-4"><input class="form-check-input" type="checkbox" id="with_driver" name="with_driver" value="true" {% if product.with_driver %}checked{% endif %}><label class="form-check-label" for="with_driver">With driver</label></div>
-            <div class="form-check form-switch d-inline-block"><input class="form-check-input" type="checkbox" id="self_drive" name="self_drive" value="true" {% if product.self_drive %}checked{% endif %}><label class="form-check-label" for="self_drive">Self drive</label></div>
-          </div>
+          <div class="col-md-3"><label class="form-label" for="passengers">Passengers</label><input id="passengers" name="passengers" type="number" min="0" class="form-control" value="{{ product.passengers or '' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="luggage">Luggage</label><input id="luggage" name="luggage" type="number" min="0" class="form-control" value="{{ product.luggage or '' }}"></div>
+        </div></div>
+      </div>
+
+      <div class="card generic-only d-none">
+        <div class="card-header"><h3 class="card-title">Generic Product Pricing & Capacity</h3></div>
+        <div class="card-body"><div class="row g-3">
+          <div class="col-md-3"><label class="form-label" for="base_price">Base Price</label><input id="base_price" name="base_price" type="number" min="0" step="1000" class="form-control" value="{{ product.base_price or '' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="currency">Currency</label><input id="currency" name="currency" type="text" maxlength="3" class="form-control" value="{{ product.currency or 'IDR' }}"></div>
+          <div class="col-md-3"><label class="form-label" for="price_type">Price Type</label><select id="price_type" name="price_type" class="form-select">{% for item in price_types %}<option value="{{ item }}" {% if (product.price_type or 'fixed') == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><label class="form-label" for="duration">Duration</label><input id="duration" name="duration" type="text" class="form-control" value="{{ product.duration or '' }}" placeholder="10 hours"></div>
         </div></div>
       </div>
     </div>
@@ -114,5 +176,12 @@ const nameInput=document.getElementById('name');const slugInput=document.getElem
 function slugify(v){return v.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
 nameInput.addEventListener('input',function(){if(!initialSlug&&!slugInput.dataset.touched){slugInput.value=slugify(nameInput.value)}});
 slugInput.addEventListener('input',function(){slugInput.dataset.touched='true';slugInput.value=slugify(slugInput.value)});
+
+const productType=document.getElementById('product_type');
+const tierSelect=document.getElementById('tier_id');
+function money(value,currency){const num=Number(value||0);if(!num)return '-';return `${currency||'IDR'} ${Math.round(num).toLocaleString('id-ID')}`}
+function toggleProductType(){const isVehicle=productType.value==='vehicle_unit';document.querySelectorAll('.vehicle-only').forEach(el=>el.classList.toggle('d-none',!isVehicle));document.querySelectorAll('.generic-only').forEach(el=>el.classList.toggle('d-none',isVehicle));}
+function updateTierPreview(){const opt=tierSelect.options[tierSelect.selectedIndex];const currency=opt?.dataset.currency||'IDR';const set=(key,val)=>{const el=document.querySelector(`[data-tier-preview="${key}"]`);if(el)el.textContent=val||'-'};if(!opt||!opt.value){['label','base_price','price_per_km','min_charge','capacity'].forEach(k=>set(k,'-'));return}set('label',opt.dataset.label||opt.textContent);set('base_price',money(opt.dataset.basePrice,currency));set('price_per_km',money(opt.dataset.pricePerKm,currency));set('min_charge',money(opt.dataset.minCharge,currency));set('capacity',`${opt.dataset.maxPax||'-'} pax / ${opt.dataset.maxLuggage||'-'} luggage`)}
+productType.addEventListener('change',toggleProductType);tierSelect.addEventListener('change',updateTierPreview);toggleProductType();updateTierPreview();
 </script>
 {% endblock %}
