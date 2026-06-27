@@ -42,10 +42,20 @@ async def product_edit_page_basic(request: Request, slug: str, admin: dict = Dep
     )
 
 
-for route in admin_vendor_products.router.routes:
-    path = getattr(route, "path", "")
-    methods = getattr(route, "methods", set()) or set()
-    if path == "/admin/products/create" and "GET" in methods:
-        route.endpoint = product_create_page_basic
-    elif path == "/admin/products/{slug}/edit" and "GET" in methods:
-        route.endpoint = product_edit_page_basic
+admin_vendor_products.router.add_api_route(
+    "/admin/products/create",
+    product_create_page_basic,
+    methods=["GET"],
+    response_class=HTMLResponse,
+)
+admin_vendor_products.router.add_api_route(
+    "/admin/products/{slug}/edit",
+    product_edit_page_basic,
+    methods=["GET"],
+    response_class=HTMLResponse,
+)
+
+routes = list(admin_vendor_products.router.routes)
+new_routes = [route for route in routes if getattr(getattr(route, "endpoint", None), "__name__", "") in {"product_create_page_basic", "product_edit_page_basic"}]
+old_routes = [route for route in routes if route not in new_routes]
+admin_vendor_products.router.routes = new_routes + old_routes
