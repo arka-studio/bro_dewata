@@ -1,0 +1,58 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% set is_edit = mode == 'edit' %}
+{% set vehicle = driver.vehicle or {} %}
+{% set services = vehicle.services or driver.services or {} %}
+{% block title %}{{ 'Edit Driver' if is_edit else 'Add Driver' }} — Bro Dewata Admin{% endblock %}
+{% block page_title %}{{ 'Edit Driver' if is_edit else 'Add Driver' }}{% endblock %}
+
+{% block content %}
+{% if error %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>{% endif %}
+<form method="post" action="{{ '/admin/drivers/' ~ driver._id ~ '/edit' if is_edit else '/admin/drivers/create' }}">
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card card-outline card-primary">
+        <div class="card-header"><h3 class="card-title">Driver Profile</h3></div>
+        <div class="card-body"><div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Full Name *</label><input name="name" required class="form-control" value="{{ driver.name or '' }}"></div>
+          <div class="col-md-6"><label class="form-label">WhatsApp / Phone *</label><input name="phone" required class="form-control" value="{{ driver.phone or '' }}" placeholder="62812..."></div>
+          <div class="col-md-6"><label class="form-label">Email</label><input name="email" type="email" class="form-control" value="{{ driver.email or '' }}"></div>
+          <div class="col-md-6"><label class="form-label">Password {% if not is_edit %}*{% endif %}</label><input name="password" type="password" class="form-control" {% if not is_edit %}required{% endif %} placeholder="{{ 'Leave blank to keep current password' if is_edit else '' }}"></div>
+          <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select">{% for item in statuses %}<option value="{{ item }}" {% if (driver.status or 'pending') == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}</select></div>
+          <div class="col-md-6"><label class="form-label">Photo URL</label><input name="photo_url" class="form-control" value="{{ driver.photo_url or '' }}"></div>
+          <div class="col-md-6"><label class="form-label">Address</label><input name="address" class="form-control" value="{{ driver.address or '' }}"></div>
+          <div class="col-md-6"><label class="form-label">Emergency Contact</label><input name="emergency_contact" class="form-control" value="{{ driver.emergency_contact or '' }}"></div>
+        </div></div>
+      </div>
+
+      <div class="card card-outline card-info">
+        <div class="card-header"><h3 class="card-title">Vehicle</h3></div>
+        <div class="card-body"><div class="row g-3">
+          <div class="col-md-3"><label class="form-label">Type</label><input name="vehicle_type" class="form-control" value="{{ vehicle.type or 'MPV' }}"></div>
+          <div class="col-md-3"><label class="form-label">Brand</label><input name="brand" class="form-control" value="{{ vehicle.brand or '' }}" placeholder="Toyota"></div>
+          <div class="col-md-3"><label class="form-label">Model</label><input name="model" class="form-control" value="{{ vehicle.model or '' }}" placeholder="Avanza"></div>
+          <div class="col-md-3"><label class="form-label">Color</label><input name="color" class="form-control" value="{{ vehicle.color or '' }}"></div>
+          <div class="col-md-3"><label class="form-label">Year</label><input name="year" type="number" class="form-control" value="{{ vehicle.year or '' }}"></div>
+          <div class="col-md-3"><label class="form-label">Plate Number</label><input name="plate_number" class="form-control" value="{{ vehicle.plate_number or '' }}" placeholder="DK 1234 XX"></div>
+          <div class="col-md-3"><label class="form-label">Max Pax</label><input name="max_pax" type="number" class="form-control" value="{{ vehicle.max_pax or 4 }}"></div>
+          <div class="col-md-3"><label class="form-label">Max Luggage</label><input name="max_luggage" type="number" class="form-control" value="{{ vehicle.max_luggage or 2 }}"></div>
+          <div class="col-12"><label class="form-label">Transport Tier</label><select name="tier_id" class="form-select"><option value="">Select tier</option>{% for tier in tiers %}<option value="{{ tier.id }}" {% if vehicle.tier_id == tier.id %}selected{% endif %}>{{ tier.label }}{% if tier.description %} — {{ tier.description }}{% endif %}</option>{% endfor %}</select><div class="form-text">Airport/dropoff price is calculated from this tier.</div></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card card-outline card-success">
+        <div class="card-header"><h3 class="card-title">Available Services</h3></div>
+        <div class="card-body">
+          <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="airport_transfer" value="true" {% if services.airport_transfer %}checked{% endif %}><label class="form-check-label">Airport Transfer</label></div>
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="private_drop_off" value="true" {% if services.private_drop_off %}checked{% endif %}><label class="form-check-label">Private Drop Off</label></div>
+          <hr>
+          <div class="small text-muted">Only approved drivers with matching service and tier should receive booking assignment offers.</div>
+        </div>
+      </div>
+      <div class="card card-outline card-secondary"><div class="card-body d-grid gap-2"><button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>{{ 'Save Changes' if is_edit else 'Create Driver' }}</button><a href="{{ '/admin/drivers/' ~ driver._id if is_edit else '/admin/drivers' }}" class="btn btn-outline-secondary">Cancel</a></div></div>
+    </div>
+  </div>
+</form>
+{% endblock %}
