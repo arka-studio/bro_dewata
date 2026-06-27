@@ -1,0 +1,52 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Drivers — Bro Dewata Admin{% endblock %}
+{% block page_title %}Drivers{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total }}</h3><p>Total Drivers</p></div><i class="small-box-icon bi bi-person-vcard"></i></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-success"><div class="inner"><h3>{{ stats.approved }}</h3><p>Approved</p></div><i class="small-box-icon bi bi-check2-circle"></i></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-warning"><div class="inner"><h3>{{ stats.pending }}</h3><p>Pending</p></div><i class="small-box-icon bi bi-hourglass-split"></i></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-info"><div class="inner"><h3>{{ stats.online }}</h3><p>Online</p></div><i class="small-box-icon bi bi-broadcast"></i></div></div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Driver Registry</h3>
+    <div class="card-tools"><a href="/admin/drivers/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Driver</a></div>
+  </div>
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5"><label class="form-label small text-muted">Search</label><input name="q" value="{{ current_q }}" class="form-control" placeholder="Name, phone, plate, model"></div>
+      <div class="col-md-3"><label class="form-label small text-muted">Status</label><select name="status" class="form-select"><option value="all" {% if current_status == 'all' %}selected{% endif %}>All</option><option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Pending</option><option value="approved" {% if current_status == 'approved' %}selected{% endif %}>Approved</option><option value="suspended" {% if current_status == 'suspended' %}selected{% endif %}>Suspended</option><option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>Rejected</option></select></div>
+      <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit">Filter</button></div>
+      <div class="col-md-2 d-grid"><a class="btn btn-outline-secondary" href="/admin/drivers">Reset</a></div>
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Driver</th><th>Vehicle</th><th>Tier</th><th>Services</th><th>Status</th><th>Online</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+        {% for driver in drivers %}
+          {% set vehicle = driver.vehicle or {} %}
+          {% set services = vehicle.services or driver.services or {} %}
+          <tr>
+            <td><div class="fw-semibold">{{ driver.name }}</div><div class="small text-muted">{{ driver.phone }}{% if driver.email %} · {{ driver.email }}{% endif %}</div></td>
+            <td><div>{{ vehicle.brand }} {{ vehicle.model }}</div><div class="small text-muted">{{ vehicle.plate_number or '-' }}</div></td>
+            <td>{% if vehicle.tier_id %}<code>{{ vehicle.tier_id }}</code>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+            <td>{% if services.airport_transfer %}<span class="badge text-bg-info">Airport Transfer</span>{% endif %}{% if services.private_drop_off %}<span class="badge text-bg-primary">Private Drop Off</span>{% endif %}{% if not services.airport_transfer and not services.private_drop_off %}<span class="text-muted">-</span>{% endif %}</td>
+            <td>{% if driver.status == 'approved' %}<span class="badge text-bg-success">Approved</span>{% elif driver.status == 'pending' %}<span class="badge text-bg-warning">Pending</span>{% elif driver.status == 'suspended' %}<span class="badge text-bg-secondary">Suspended</span>{% else %}<span class="badge text-bg-danger">{{ driver.status|title }}</span>{% endif %}</td>
+            <td>{% if driver.is_online %}<span class="badge text-bg-success">Online</span>{% else %}<span class="badge text-bg-light border text-body">Offline</span>{% endif %}</td>
+            <td class="text-end"><div class="btn-group btn-group-sm"><a href="/admin/drivers/{{ driver._id }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i></a><a href="/admin/drivers/{{ driver._id }}/edit" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i></a></div></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-person-x d-block fs-2 mb-2"></i>No drivers found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
