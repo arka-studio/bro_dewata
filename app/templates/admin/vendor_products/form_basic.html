@@ -1,0 +1,42 @@
+{% extends "admin/layouts/admin_base.html" %}
+{% set is_edit = mode == 'edit' %}
+{% block title %}{{ 'Edit ' ~ product.name if is_edit else 'Add Vendor Product' }} — Bro Dewata Admin{% endblock %}
+{% block page_title %}{{ 'Edit Vendor Product' if is_edit else 'Add Vendor Product' }}{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="alert alert-info">Use Drivers for Airport Transfer and Private Drop Off supply. This form is for vendor products only.</div>
+<form method="post" action="{{ '/admin/products/' ~ product.slug ~ '/edit' if is_edit else '/admin/products/create' }}" enctype="multipart/form-data">
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card card-outline card-primary"><div class="card-header"><h3 class="card-title">Product Information</h3></div><div class="card-body"><div class="row g-3">
+        <div class="col-md-8"><label class="form-label">Name *</label><input id="name" name="name" required class="form-control" value="{{ product.name or '' }}"></div>
+        <div class="col-md-4"><label class="form-label">Slug</label><input id="slug" name="slug" class="form-control" value="{{ product.slug or '' }}"></div>
+        <div class="col-md-6"><label class="form-label">Vendor *</label><select name="vendor_slug" required class="form-select"><option value="">Select vendor</option>{% for item in vendors %}<option value="{{ item.slug }}" {% if product.vendor_slug == item.slug %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-3"><label class="form-label">Category</label><select name="category" class="form-select">{% for item in product_categories %}<option value="{{ item }}" {% if (product.category or 'other') == item %}selected{% endif %}>{{ item|replace('_',' ')|title }}</option>{% endfor %}</select></div>
+        <div class="col-md-3"><label class="form-label">Status</label><select name="status" class="form-select">{% for item in product_statuses %}<option value="{{ item }}" {% if (product.status or 'draft') == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label">Short Description</label><input name="short_description" class="form-control" value="{{ product.short_description or '' }}"></div>
+        <div class="col-12"><label class="form-label">Description</label><textarea name="description" rows="5" class="form-control">{{ product.description or '' }}</textarea></div>
+      </div></div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Pricing</h3></div><div class="card-body"><div class="row g-3">
+        <div class="col-md-3"><label class="form-label">Base Price</label><input name="base_price" type="number" class="form-control" value="{{ product.base_price or '' }}"></div>
+        <div class="col-md-3"><label class="form-label">Currency</label><input name="currency" class="form-control" value="{{ product.currency or 'IDR' }}"></div>
+        <div class="col-md-3"><label class="form-label">Price Type</label><select name="price_type" class="form-select">{% for item in price_types %}<option value="{{ item }}" {% if (product.price_type or 'fixed') == item %}selected{% endif %}>{{ item|replace('_',' ')|title }}</option>{% endfor %}</select></div>
+        <div class="col-md-3"><label class="form-label">Duration</label><input name="duration" class="form-control" value="{{ product.duration or '' }}"></div>
+        <div class="col-md-3"><label class="form-label">Passengers</label><input name="passengers" type="number" class="form-control" value="{{ product.passengers or '' }}"></div>
+        <div class="col-md-3"><label class="form-label">Luggage</label><input name="luggage" type="number" class="form-control" value="{{ product.luggage or '' }}"></div>
+      </div></div></div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card"><div class="card-header"><h3 class="card-title">Media & Notes</h3></div><div class="card-body">
+        <input name="cover_image" type="file" accept="image/*" class="form-control mb-3">
+        <label class="form-label">Images</label><textarea name="images" rows="4" class="form-control mb-3">{{ product.images_text or '' }}</textarea>
+        <label class="form-label">Included</label><textarea name="included" rows="4" class="form-control mb-3">{{ product.included_text or '' }}</textarea>
+        <label class="form-label">Excluded</label><textarea name="excluded" rows="4" class="form-control mb-3">{{ product.excluded_text or '' }}</textarea>
+        <label class="form-label">Internal Notes</label><textarea name="internal_notes" rows="4" class="form-control">{{ product.internal_notes or '' }}</textarea>
+      </div></div>
+      <div class="card"><div class="card-body d-grid gap-2"><button class="btn btn-primary" type="submit">Save</button><a class="btn btn-outline-secondary" href="/admin/products">Cancel</a></div></div>
+    </div>
+  </div>
+</form>
+<script>const n=document.getElementById('name'),s=document.getElementById('slug');if(n&&s){n.addEventListener('input',()=>{if(!s.dataset.touched)s.value=n.value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')});s.addEventListener('input',()=>{s.dataset.touched='1'});}</script>
+{% endblock %}
