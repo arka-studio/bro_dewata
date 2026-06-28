@@ -1,6 +1,9 @@
 (() => {
   const KEY = 'bro_dewata_custom_route';
+  const MOBILE_QUERY = '(max-width:640px)';
   let last = '';
+
+  const isMobile = () => window.matchMedia(MOBILE_QUERY).matches;
 
   const ensureMobileSummaryCss = () => {
     if (document.getElementById('bd-mobile-summary-style')) return;
@@ -11,9 +14,66 @@
         .summary{display:block!important;position:static!important;scroll-margin-top:84px!important}
         .summary-card{padding:18px!important;border-radius:20px!important}
         .summary-img{display:none!important}
+        .summary.bd-mobile-summary-open{position:fixed!important;inset:0!important;z-index:95!important;background:rgba(15,23,42,.42)!important;overflow:auto!important;padding:70px 16px 88px!important}
+        .summary.bd-mobile-summary-open .summary-card{max-width:520px!important;margin:0 auto!important;box-shadow:0 24px 80px -32px rgba(15,23,42,.7)!important}
+        .bd-summary-close{display:none}
+        .summary.bd-mobile-summary-open .bd-summary-close{display:grid!important;position:absolute;top:18px;right:18px;width:40px;height:40px;border-radius:999px;border:1px solid var(--border);background:#fff;color:#3d4a3d;place-items:center;z-index:2}
       }
     `;
     document.head.appendChild(style);
+  };
+
+  const closeMobileSummary = () => {
+    const review = document.getElementById('review');
+    if (!review) return;
+    review.classList.remove('bd-mobile-summary-open');
+    document.body.style.overflow = '';
+  };
+
+  const ensureMobileSummaryControls = () => {
+    const review = document.getElementById('review');
+    const card = review?.querySelector('.summary-card');
+    if (!review || !card || card.querySelector('.bd-summary-close')) return;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'bd-summary-close';
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close package summary');
+    closeBtn.innerHTML = '<span class="material-symbols-outlined">close</span>';
+    closeBtn.addEventListener('click', closeMobileSummary);
+    card.prepend(closeBtn);
+
+    review.addEventListener('click', (event) => {
+      if (event.target === review) closeMobileSummary();
+    });
+  };
+
+  const openMobileSummary = () => {
+    const review = document.getElementById('review');
+    if (!review) return;
+    ensureMobileSummaryCss();
+    ensureMobileSummaryControls();
+    if (typeof renderSummary === 'function') renderSummary();
+    review.classList.add('bd-mobile-summary-open');
+    document.body.style.overflow = 'hidden';
+  };
+
+  const wireMobileSummaryTrigger = () => {
+    document.addEventListener('click', (event) => {
+      const trigger = event.target.closest('#sticky-review');
+      if (!trigger || !isMobile()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openMobileSummary();
+    }, true);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeMobileSummary();
+    });
+
+    window.addEventListener('resize', () => {
+      if (!isMobile()) closeMobileSummary();
+    });
   };
 
   const getState = () => {
@@ -88,6 +148,7 @@
 
   const boot = () => {
     ensureMobileSummaryCss();
+    wireMobileSummaryTrigger();
     let attempts = 0;
     const timer = window.setInterval(() => {
       attempts += 1;
