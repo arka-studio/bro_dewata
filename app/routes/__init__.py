@@ -2,6 +2,7 @@
 
 import importlib
 
+from app.routes import customer_bookings_dashboard_patch  # noqa: F401
 from app.routes import airport_transfer_booking_routes  # noqa: F401
 from app.routes import dropoff_routes  # noqa: F401
 from app.routes import client_error_log_routes  # noqa: F401
