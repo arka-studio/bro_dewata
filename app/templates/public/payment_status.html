@@ -18,7 +18,7 @@
     <section class="card">
       <div class="eyebrow">Payment</div>
       <h1 class="title">Complete Your Payment</h1>
-      <p class="muted">Use this page to complete or check your Bro Dewata payment. Final booking confirmation is updated after Midtrans sends payment notification.</p>
+      <p class="muted">Use this page to complete or check your Bro Dewata payment. Final booking confirmation is updated after secure payment confirmation is received.</p>
       <div class="status {{ payment.status }}">{{ payment.status|replace('_', ' ') }}</div>
       <div class="summary">
         <div class="row"><span>Payment Code</span><strong>{{ payment.payment_code }}</strong></div>
@@ -27,7 +27,7 @@
         <div class="row"><span>Amount</span><strong class="amount">IDR {{ '{:,.0f}'.format(payment.gross_amount or 0) }}</strong></div>
       </div>
       <div class="actions">
-        {% if payment.midtrans.redirect_url %}<a class="btn btn-primary" href="{{ payment.midtrans.redirect_url }}">Pay Now</a>{% endif %}
+        {% if payment.midtrans.redirect_url %}<a class="btn btn-primary" href="{{ payment.midtrans.redirect_url }}">Pay Securely</a>{% endif %}
         <a class="btn btn-outline" href="/">Back to Home</a>
       </div>
       {% if payment.status == 'gateway_not_configured' %}
