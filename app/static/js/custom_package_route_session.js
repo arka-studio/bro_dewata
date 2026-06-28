@@ -2,6 +2,20 @@
   const KEY = 'bro_dewata_custom_route';
   let last = '';
 
+  const ensureMobileSummaryCss = () => {
+    if (document.getElementById('bd-mobile-summary-style')) return;
+    const style = document.createElement('style');
+    style.id = 'bd-mobile-summary-style';
+    style.textContent = `
+      @media(max-width:640px){
+        .summary{display:block!important;position:static!important;scroll-margin-top:84px!important}
+        .summary-card{padding:18px!important;border-radius:20px!important}
+        .summary-img{display:none!important}
+      }
+    `;
+    document.head.appendChild(style);
+  };
+
   const getState = () => {
     try {
       return typeof state !== 'undefined' && Array.isArray(state.selected) ? state : null;
@@ -73,6 +87,7 @@
   };
 
   const boot = () => {
+    ensureMobileSummaryCss();
     let attempts = 0;
     const timer = window.setInterval(() => {
       attempts += 1;
