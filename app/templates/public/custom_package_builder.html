@@ -63,8 +63,8 @@
     .style-sheet.open{pointer-events:auto}
     .style-sheet-backdrop{position:absolute;inset:0;border:0;background:rgba(15,23,42,.38);opacity:0;transition:opacity .18s ease}
     .style-sheet.open .style-sheet-backdrop{opacity:1}
-    .style-sheet-panel{position:absolute;left:50%;bottom:0;width:min(520px,100%);max-height:min(78vh,620px);overflow:auto;background:#fff;border:1px solid rgba(188,203,185,.55);border-radius:24px 24px 0 0;padding:22px;box-shadow:0 -20px 70px -35px rgba(15,23,42,.55);transform:translate(-50%,100%);transition:transform .2s ease}
-    .style-sheet.open .style-sheet-panel{transform:translate(-50%,0)}
+    .style-sheet-panel{position:absolute;left:50%;bottom:0;width:min(520px,100%);max-height:min(78vh,620px);overflow:auto;background:#fff;border:1px solid rgba(188,203,185,.55);border-radius:24px 24px 0 0;padding:22px;box-shadow:0 -20px 70px -35px rgba(15,23,42,.55);transform:translate(-50%,100%);opacity:0;visibility:hidden;transition:transform .2s ease,opacity .18s ease,visibility .18s ease}
+    .style-sheet.open .style-sheet-panel{transform:translate(-50%,0);opacity:1;visibility:visible}
     .style-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
     .style-sheet-head h3{margin:0;font-size:22px;letter-spacing:-.02em}
     .style-sheet-head p{margin:5px 0 0;color:#3d4a3d;font-size:13px;line-height:1.5}
@@ -129,7 +129,7 @@
     .footer h4{margin:0 0 12px}
     .footer p,.footer a{color:var(--muted);font-size:14px;line-height:1.75;display:block;margin:0 0 8px}
     .sticky-bottom{display:none}
-    @media(min-width:641px){.style-sheet-panel{bottom:auto;top:50%;border-radius:24px;transform:translate(-50%,calc(-50% + 18px))}.style-sheet.open .style-sheet-panel{transform:translate(-50%,-50%)}}
+    @media(min-width:641px){.style-sheet-panel{bottom:auto;top:50%;border-radius:24px;transform:translate(-50%,calc(-50% + 18px))}.style-sheet.open .style-sheet-panel{transform:translate(-50%,-50%);opacity:1;visibility:visible}}
     @media(max-width:1050px){.layout{grid-template-columns:1fr}.summary{position:static}.dest-list{grid-template-columns:1fr}.vehicle-grid{grid-template-columns:1fr}.desktop-nav,.nav-cta{display:none}.mobile-toggle{display:grid}.footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:640px){.container{width:min(100% - 28px,1180px)}.nav{height:66px}.page{padding:30px 0 120px}.headline h1{font-size:32px}.section{padding:18px;border-radius:20px}.grid-2{grid-template-columns:1fr}.counter-row{display:grid;grid-template-columns:1fr}.style-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.style-chips .chip{justify-content:center;width:100%;min-height:44px}.style-info-btn{padding:0 10px}.style-hint{font-size:12px}.dest-toolbar{display:grid}.dest-list{max-height:none}.map-wrap{height:260px}.summary{display:none}.footer-grid{grid-template-columns:1fr}.sticky-bottom{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border-top:1px solid var(--border);padding:12px 16px}.sticky-bottom strong{color:var(--green-dark);font-size:20px}.sticky-bottom span{display:block;font-size:11px;color:#3d4a3d;font-weight:700}.sticky-bottom .btn{min-height:46px;padding:0 18px}.bd-dropoff-label-row{gap:6px}.same-as-pickup-option{font-size:11px}.bd-dropoff-label-row .label{font-size:10px;letter-spacing:.07em}}
     @media(max-width:380px){.same-as-pickup-option{font-size:10px;gap:4px}.same-as-pickup-option input{width:13px;height:13px}.bd-dropoff-label-row .label{font-size:9px;letter-spacing:.05em}.style-label-row{align-items:flex-start;flex-direction:column}.style-info-btn{width:max-content}}
@@ -251,10 +251,10 @@
     window.BD_GOOGLE_MAPS_API_KEY = {{ google_maps_api_key|default('')|tojson }};
     const DESTINATION_PER_PAGE = 10;
     const TRAVEL_STYLE_META = {
-      relaxed: {label:'Relaxed', short:'Santai, cocok untuk 2–3 stops dengan lebih banyak waktu foto & istirahat.', target_hours:8},
-      normal: {label:'Normal', short:'Seimbang, cocok untuk itinerary standar tanpa terlalu terburu-buru.', target_hours:9},
-      packed: {label:'Packed', short:'Maksimalkan destinasi dalam satu hari, dengan waktu singgah lebih padat.', target_hours:10},
-      adventure: {label:'Adventure', short:'Cocok untuk rute outdoor/nature dan aktivitas yang lebih aktif.', target_hours:10}
+      relaxed: {label:'Relaxed', short:'Easy pace, best for 2–3 stops with more time for photos, meals, and rest.', target_hours:8},
+      normal: {label:'Normal', short:'Balanced pace for a standard Bali day trip without feeling too rushed.', target_hours:9},
+      packed: {label:'Packed', short:'Fit more destinations into one day with shorter stops and tighter timing.', target_hours:10},
+      adventure: {label:'Adventure', short:'Best for nature, outdoor routes, and more active travel days.', target_hours:10}
     };
     let destinationPagination = {{ destination_pagination|tojson }};
     let destinationLoading = false;
