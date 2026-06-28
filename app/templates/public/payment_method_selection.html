@@ -74,7 +74,7 @@
     <div class="mb-8">
       <p class="text-green-700 font-extrabold uppercase tracking-wide text-sm mb-2">Secure Payment</p>
       <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-3">Choose your payment method</h1>
-      <p class="text-gray-500 max-w-2xl">Select a payment group first, then choose one method inside that group. Bro Dewata will open a Midtrans Snap session limited to your selected method.</p>
+      <p class="text-gray-500 max-w-2xl">Select a payment group first, then choose one method inside that group. Bro Dewata will open a secure checkout flow limited to your selected method.</p>
     </div>
 
     <div class="payment-layout">
@@ -134,7 +134,7 @@
 
         <div class="card p-5 md:p-6">
           <h2 class="text-xl font-extrabold mb-3">Secure checkout</h2>
-          <p class="text-sm text-gray-500 leading-7">After you choose a method, Midtrans Snap will open only that selected payment flow. Final booking confirmation is updated automatically after payment notification is received.</p>
+          <p class="text-sm text-gray-500 leading-7">After you choose a method, secure checkout will open only that selected payment flow. Final booking confirmation is updated automatically after payment notification is received.</p>
         </div>
       </section>
 
@@ -169,7 +169,7 @@
             <span>Total Payable</span>
             <span class="text-green-700 whitespace-nowrap">IDR {{ '{:,.0f}'.format(total_amount or 0) }}</span>
           </div>
-          <p class="text-xs text-gray-500 text-center mt-4">Final status is confirmed by Midtrans webhook after payment.</p>
+          <p class="text-xs text-gray-500 text-center mt-4">Final status is confirmed automatically after payment.</p>
         </div>
       </aside>
     </div>
