@@ -19,7 +19,7 @@
       <div class="icon {{ state }}">{% if state == 'finish' %}✓{% elif state == 'unfinish' %}…{% else %}!{% endif %}</div>
       {% if state == 'finish' %}
         <h1 class="title">Payment Received</h1>
-        <p class="muted">Thank you. Your payment is being verified. Booking confirmation will follow after Midtrans notification is received.</p>
+        <p class="muted">Thank you. Your payment is being verified. Booking confirmation will follow after payment confirmation is received.</p>
       {% elif state == 'unfinish' %}
         <h1 class="title">Payment Not Completed</h1>
         <p class="muted">Your payment is still pending or was closed before completion. You can open the payment page again below.</p>
