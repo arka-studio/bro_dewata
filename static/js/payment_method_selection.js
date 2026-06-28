@@ -77,10 +77,10 @@
       }
 
       if (!window.snap || typeof window.snap.pay !== "function") {
-        throw new Error("Midtrans Snap is not loaded. Please refresh the page.");
+        throw new Error("Secure checkout is not loaded. Please refresh the page.");
       }
 
-      setStatus("Opening Midtrans Snap for " + label + "...");
+      setStatus("Opening secure checkout for " + label + "...");
 
       const snapOptions = {
         enabledPayments: data.enabled_payments || [],
