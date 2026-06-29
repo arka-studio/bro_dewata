@@ -1,15 +1,87 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  {% set base_url = BASE_URL|default('https://brodewata.com', true)|trim %}
+  {% set base_url = base_url.rstrip('/') %}
+  {% set home_url = base_url ~ '/' %}
+  {% set seo_image = none %}
+  {% if hero_image %}
+    {% if hero_image.startswith('http://') or hero_image.startswith('https://') %}
+      {% set seo_image = hero_image %}
+    {% elif hero_image.startswith('/') %}
+      {% set seo_image = base_url ~ hero_image %}
+    {% else %}
+      {% set seo_image = base_url ~ '/' ~ hero_image %}
+    {% endif %}
+  {% endif %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="{{ home_url }}">
   <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="{{ BASE_URL }}/">
-  {% if hero_image %}<meta property="og:image" content="{{ hero_image }}">{% endif %}
+  <meta property="og:url" content="{{ home_url }}">
+  <meta property="og:site_name" content="Bro Dewata">
+  <meta property="og:locale" content="en_US">
+  {% if seo_image %}
+  <meta property="og:image" content="{{ seo_image }}">
+  <meta property="og:image:alt" content="Bro Dewata Bali travel experiences, transport, and curated packages">
+  {% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ description }}">
+  {% if seo_image %}<meta name="twitter:image" content="{{ seo_image }}">{% endif %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["TravelAgency", "LocalBusiness"],
+        "@id": {{ (home_url ~ '#organization')|tojson }},
+        "name": "Bro Dewata",
+        "url": {{ home_url|tojson }},
+        {% if seo_image %}"image": {{ seo_image|tojson }},{% endif %}
+        "description": {{ description|tojson }},
+        "priceRange": "IDR",
+        "areaServed": {
+          "@type": "AdministrativeArea",
+          "name": "Bali"
+        },
+        "address": {
+          "@type": "PostalAddress",
+          "addressRegion": "Bali",
+          "addressCountry": "ID"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": {{ (home_url ~ '#website')|tojson }},
+        "url": {{ home_url|tojson }},
+        "name": "Bro Dewata",
+        "description": {{ description|tojson }},
+        "publisher": {
+          "@id": {{ (home_url ~ '#organization')|tojson }}
+        },
+        "inLanguage": "en"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": {{ (home_url ~ '#breadcrumb')|tojson }},
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": {{ home_url|tojson }}
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
