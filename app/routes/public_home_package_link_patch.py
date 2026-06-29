@@ -7,8 +7,14 @@ category URL. Curated packages must open their own package detail URL.
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
+from fastapi import Request
+from fastapi.responses import HTMLResponse
+
+from app.core.config import settings
 from app.core.database import get_collection
+from app.routes import admin_packages
 from app.routes import public_home_fast_patch as home
 
 
@@ -66,3 +72,40 @@ async def _load_packages_with_detail_links(limit: int = 4) -> list[dict[str, Any
 
 
 home._load_packages = _load_packages_with_detail_links
+
+
+def _whatsapp_number() -> str:
+    return settings.BRO_DEWATA_WHATSAPP_NUMBER.strip().replace("+", "").replace(" ", "")
+
+
+def _home_whatsapp_url() -> str:
+    message = "Hi Bro Dewata! I want to plan a Bali day."
+    return f"https://wa.me/{_whatsapp_number()}?text={quote(message)}"
+
+
+async def _fast_home_page_with_whatsapp(request: Request):
+    whatsapp_url = _home_whatsapp_url()
+    context = {
+        "request": request,
+        "title": home.HOME_TITLE,
+        "description": home.HOME_DESCRIPTION,
+        "hero_image": home._random_cached_destination_image(),
+        "progressive_home": True,
+        "whatsapp_url": whatsapp_url,
+    }
+
+    template = home.templates.env.get_template("public/home.html")
+    html = template.render(context)
+    html = html.replace(
+        'href="https://wa.me/"',
+        f'href="{whatsapp_url}" target="_blank" rel="noopener"',
+    )
+    return HTMLResponse(content=html)
+
+
+router = admin_packages.router
+router.add_api_route("/", _fast_home_page_with_whatsapp, response_class=HTMLResponse, tags=["Pages"])
+try:
+    router.routes.insert(0, router.routes.pop())
+except IndexError:
+    pass
