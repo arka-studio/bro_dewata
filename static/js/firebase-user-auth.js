@@ -21,6 +21,7 @@ const googleButton = document.getElementById("google-auth-button");
 const appleButton = document.getElementById("apple-auth-button");
 
 let auth = null;
+let googleFedCmConfigPromise = null;
 
 function injectCompactMobileAuthStyles() {
   if (document.getElementById("auth-mobile-compact-style")) return;
@@ -298,6 +299,7 @@ async function syncBackendSession(user) {
   const response = await fetch("/auth/firebase/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
     body: JSON.stringify({ id_token: idToken, next: nextUrl }),
   });
 
@@ -315,13 +317,114 @@ async function syncBackendSession(user) {
   window.location.href = payload.redirect_to || nextUrl || "/";
 }
 
+async function syncGoogleTokenSession(credentialToken) {
+  const response = await fetch("/api/auth/verify-token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ credential: credentialToken, next: nextUrl }),
+  });
+
+  let payload = {};
+  try {
+    payload = await response.json();
+  } catch (_) {
+    payload = {};
+  }
+
+  if (!response.ok) {
+    throw new Error(payload.detail || "Unable to create Google session.");
+  }
+
+  window.location.href = payload.redirect_to || nextUrl || "/";
+}
+
+function isGoogleFedCmSupported() {
+  return Boolean("IdentityCredential" in window && navigator.credentials?.get);
+}
+
+async function loadGoogleFedCmConfig() {
+  const globalClientId = window.BRO_DEWATA_GOOGLE_CLIENT_ID || "";
+  const globalConfigURL = window.BRO_DEWATA_GOOGLE_FEDCM_CONFIG_URL || "";
+
+  if (globalClientId) {
+    return {
+      available: true,
+      clientId: globalClientId,
+      configURL: globalConfigURL || "https://accounts.google.com/gsi/fedcm.json",
+    };
+  }
+
+  if (!googleFedCmConfigPromise) {
+    googleFedCmConfigPromise = fetch("/api/auth/google-config", {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+  }
+
+  const config = await googleFedCmConfigPromise;
+  if (!config?.available || !config?.clientId) {
+    return { available: false };
+  }
+
+  return {
+    available: true,
+    clientId: config.clientId,
+    configURL: config.configURL || "https://accounts.google.com/gsi/fedcm.json",
+  };
+}
+
+async function tryGoogleFedCmSignIn() {
+  if (!isGoogleFedCmSupported()) {
+    return false;
+  }
+
+  const config = await loadGoogleFedCmConfig();
+  if (!config.available) {
+    return false;
+  }
+
+  setLoading(true, "Opening...");
+
+  try {
+    const credential = await navigator.credentials.get({
+      identity: {
+        providers: [
+          {
+            configURL: config.configURL,
+            clientId: config.clientId,
+            fields: ["name", "email", "picture"],
+          },
+        ],
+        mode: "active",
+      },
+    });
+
+    if (!credential?.token) {
+      return false;
+    }
+
+    await syncGoogleTokenSession(credential.token);
+    return true;
+  } catch (error) {
+    if (error?.name === "NotAllowedError" || error?.name === "AbortError") {
+      return false;
+    }
+    throw error;
+  } finally {
+    setLoading(false);
+  }
+}
+
 function initializeFirebase() {
   if (!hasFirebaseConfig()) {
     setAlert(
       "error",
-      "Firebase web config is not ready. Please set FIREBASE_WEB_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, and FIREBASE_APP_ID."
+      "Firebase web config is not ready. Email/password and Apple login are temporarily unavailable."
     );
-    [submitButton, googleButton, appleButton].filter(Boolean).forEach((button) => {
+    [submitButton, appleButton].filter(Boolean).forEach((button) => {
       button.disabled = true;
       button.classList.add("opacity-60", "cursor-not-allowed");
     });
@@ -353,7 +456,10 @@ function setupPasswordToggles() {
 
 async function handleEmailPasswordSubmit(event) {
   event.preventDefault();
-  if (!auth) return;
+  if (!auth) {
+    setAlert("error", "Firebase Auth is not ready. Please try Google login or refresh this page.");
+    return;
+  }
 
   clearAlert();
   const mode = form?.dataset.authMode;
@@ -411,7 +517,10 @@ async function handleEmailPasswordSubmit(event) {
 }
 
 async function handleProviderSignIn(providerType) {
-  if (!auth) return;
+  if (!auth) {
+    setAlert("error", "Firebase Auth is not ready. Please refresh this page and try again.");
+    return;
+  }
 
   clearAlert();
   setLoading(true, "Opening...");
@@ -444,7 +553,17 @@ if (form) {
 }
 
 if (googleButton) {
-  googleButton.addEventListener("click", () => handleProviderSignIn("google"));
+  googleButton.addEventListener("click", async () => {
+    clearAlert();
+    try {
+      const handledByFedCm = await tryGoogleFedCmSignIn();
+      if (handledByFedCm) return;
+      await handleProviderSignIn("google");
+    } catch (error) {
+      setAlert("error", humanizeFirebaseError(error));
+      setLoading(false);
+    }
+  });
 }
 
 if (appleButton) {
