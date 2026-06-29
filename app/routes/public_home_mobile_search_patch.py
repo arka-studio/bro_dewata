@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 
+from app.core.config import settings
 from app.routes import admin_packages, public_home_autocomplete_patch
 
 router = admin_packages.router
@@ -47,6 +50,15 @@ MOBILE_SEARCH_STYLE = f"""
 """
 
 
+def _whatsapp_number() -> str:
+    return settings.BRO_DEWATA_WHATSAPP_NUMBER.strip().replace("+", "").replace(" ", "")
+
+
+def _home_whatsapp_url() -> str:
+    message = "Hi Bro Dewata! I want to plan a Bali day."
+    return f"https://wa.me/{_whatsapp_number()}?text={quote(message)}"
+
+
 def _inject_mobile_search_style(html: str) -> str:
     if MOBILE_SEARCH_STYLE_MARKER in html:
         return html
@@ -55,6 +67,14 @@ def _inject_mobile_search_style(html: str) -> str:
         return html.replace("</head>", f"{MOBILE_SEARCH_STYLE}\n</head>", 1)
 
     return html
+
+
+def _inject_home_whatsapp_url(html: str) -> str:
+    whatsapp_url = _home_whatsapp_url()
+    return html.replace(
+        'href="https://wa.me/"',
+        f'href="{whatsapp_url}" target="_blank" rel="noopener"',
+    )
 
 
 @router.get("/", response_class=HTMLResponse, tags=["Pages"])
@@ -66,6 +86,7 @@ async def home_mobile_search_patch(request: Request):
 
     html = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body)
     html = _inject_mobile_search_style(html)
+    html = _inject_home_whatsapp_url(html)
     return HTMLResponse(content=html, status_code=response.status_code)
 
 
