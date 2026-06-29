@@ -148,7 +148,6 @@
         <div class="auth-divider"><span>or continue with</span></div>
         <div class="auth-social-stack">
           <button id="google-auth-button" class="auth-social-button" type="button"><span class="auth-social-icon" aria-hidden="true">G</span><span>Continue with Google</span></button>
-          <button id="apple-auth-button" class="auth-social-button apple" type="button"><span class="auth-social-icon" aria-hidden="true"></span><span>Continue with Apple</span></button>
         </div>
         {% endif %}
         <div class="auth-footer">{% block footer_link %}{% endblock %}</div>
@@ -159,6 +158,6 @@
     window.BRO_DEWATA_FIREBASE_CONFIG = {{ firebase_config | tojson }};
     window.BRO_DEWATA_AUTH_NEXT = {{ next_url | tojson }};
   </script>
-  <script type="module" src="/static/js/firebase-user-auth.js?v=6"></script>
+  <script type="module" src="/static/js/firebase-user-auth.js?v=7"></script>
 </body>
 </html>
