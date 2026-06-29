@@ -29,6 +29,10 @@ from app.services.firebase_user_auth_service import (
     FirebaseUserAuthError,
     verify_firebase_id_token,
 )
+from app.services.google_user_auth_service import (
+    GoogleUserAuthError,
+    verify_google_token,
+)
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
@@ -37,6 +41,15 @@ templates = Jinja2Templates(directory="app/templates")
 class FirebaseSessionRequest(BaseModel):
     id_token: str = Field(..., min_length=10)
     next: str | None = "/"
+
+
+class GoogleSessionRequest(BaseModel):
+    credential: str | None = Field(default=None, min_length=10)
+    token: str | None = Field(default=None, min_length=10)
+    next: str | None = "/"
+
+    def raw_token(self) -> str:
+        return (self.credential or self.token or "").strip()
 
 
 def _safe_next_url(value: str | None) -> str:
@@ -56,6 +69,19 @@ def _firebase_web_config() -> dict[str, str]:
         "projectId": settings.FIREBASE_PROJECT_ID,
         "appId": settings.FIREBASE_APP_ID,
         "messagingSenderId": settings.FIREBASE_MESSAGING_SENDER_ID,
+    }
+
+
+def _google_fedcm_config() -> dict[str, Any]:
+    client_id = (settings.GOOGLE_OAUTH_CLIENT_ID or "").strip()
+    config_url = (
+        settings.GOOGLE_FEDCM_CONFIG_URL
+        or "https://accounts.google.com/gsi/fedcm.json"
+    ).strip()
+    return {
+        "available": bool(client_id),
+        "clientId": client_id,
+        "configURL": config_url,
     }
 
 
@@ -79,6 +105,11 @@ def _auth_context(
         "show_social": show_social,
         "firebase_config": _firebase_web_config(),
     }
+
+
+@router.get("/api/auth/google-config", summary="Return public Google FedCM web config")
+async def google_fedcm_web_config():
+    return _google_fedcm_config()
 
 
 @router.get("/login", response_class=HTMLResponse, summary="Public user login page")
@@ -189,6 +220,95 @@ async def create_firebase_user_session(payload: FirebaseSessionRequest):
                 "email": email,
                 "name": name,
                 "email_verified": bool(firebase_user.get("email_verified")),
+            },
+        }
+    )
+    response.set_cookie(
+        key=USER_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=should_use_secure_cookie(),
+        samesite="lax",
+        max_age=USER_COOKIE_MAX_AGE,
+    )
+    return response
+
+
+@router.post("/api/auth/verify-token", summary="Create public user session from Google ID token")
+async def create_google_user_session(payload: GoogleSessionRequest):
+    raw_token = payload.raw_token()
+    if not raw_token:
+        raise HTTPException(status_code=422, detail="credential or token is required.")
+
+    try:
+        google_user = verify_google_token(raw_token)
+    except GoogleUserAuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+    now = datetime.now(timezone.utc)
+    email = google_user.get("email")
+    name = google_user.get("name") or (email.split("@")[0] if email else "Bro Dewata User")
+    redirect_to = _safe_next_url(payload.next)
+    google_sub = google_user["google_sub"]
+
+    users_col = get_collection("users")
+    if email and google_user.get("email_verified"):
+        lookup_filter: dict[str, Any] = {
+            "$or": [
+                {"google_sub": google_sub},
+                {"auth_providers.google.sub": google_sub},
+                {"email": email},
+            ]
+        }
+    else:
+        lookup_filter = {"google_sub": google_sub}
+
+    await users_col.update_one(
+        lookup_filter,
+        {
+            "$set": {
+                "google_sub": google_sub,
+                "auth_providers.google": {
+                    "sub": google_sub,
+                    "hd": google_user.get("hd"),
+                },
+                "email": email,
+                "full_name": name,
+                "photo_url": google_user.get("picture"),
+                "provider": "google",
+                "provider_identities": google_user.get("provider_identities") or {},
+                "email_verified": bool(google_user.get("email_verified")),
+                "role": "user",
+                "is_active": True,
+                "updated_at": now,
+                "last_login_at": now,
+            },
+            "$setOnInsert": {
+                "created_at": now,
+            },
+        },
+        upsert=True,
+    )
+
+    token = create_user_access_token(
+        {
+            "sub": google_sub,
+            "role": "user",
+            "email": email,
+            "name": name,
+            "provider": "google",
+        }
+    )
+
+    response = JSONResponse(
+        {
+            "ok": True,
+            "redirect_to": redirect_to,
+            "user": {
+                "uid": google_sub,
+                "email": email,
+                "name": name,
+                "email_verified": bool(google_user.get("email_verified")),
             },
         }
     )
