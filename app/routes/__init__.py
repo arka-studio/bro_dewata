@@ -13,6 +13,7 @@ from app.routes import rental_routes  # noqa: F401
 from app.routes import master_tier_rental_routes  # noqa: F401
 from app.routes import vendor_unit_calendar_routes  # noqa: F401
 from app.routes import public_home_fast_patch  # noqa: F401
+from app.routes import public_home_section_cache_patch  # noqa: F401
 from app.routes import public_home_package_link_patch  # noqa: F401
 from app.routes import public_explore_experience  # noqa: F401
 from app.routes import public_home_autocomplete_patch  # noqa: F401
