@@ -27,6 +27,7 @@
   <meta property="og:site_name" content="Bro Dewata">
   <meta property="og:locale" content="en_US">
   {% if seo_image %}
+  <link rel="preload" as="image" href="{{ seo_image }}" fetchpriority="high">
   <meta property="og:image" content="{{ seo_image }}">
   <meta property="og:image:alt" content="Bro Dewata Bali travel experiences, transport, and curated packages">
   {% endif %}
@@ -668,7 +669,7 @@
 
         <div class="hero-card">
           {% if hero_image %}
-          <img src="{{ hero_image }}" alt="Bali travel experience" onerror="this.remove();">
+          <img src="{{ hero_image }}" alt="Bali travel experience" fetchpriority="high" decoding="async" width="900" height="720" onerror="this.remove();">
           {% else %}
           <div class="hero-placeholder">
             <span class="material-symbols-outlined" style="font-size:64px">travel_explore</span>
