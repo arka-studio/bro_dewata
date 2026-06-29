@@ -21,6 +21,7 @@ const appleButton = document.getElementById("apple-auth-button");
 
 let auth = null;
 let googleConfigPromise = null;
+let googleScriptPromise = null;
 
 function setAlert(type, message) {
   if (!alertBox) return;
@@ -116,12 +117,12 @@ async function syncFirebaseBackendSession(user) {
   window.location.href = payload.redirect_to || nextUrl || "/";
 }
 
-async function syncGoogleBackendSession(googleToken) {
+async function syncGoogleBackendSession(googleCredential) {
   const response = await fetch("/api/auth/verify-token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    body: JSON.stringify({ credential: googleToken, next: nextUrl }),
+    body: JSON.stringify({ credential: googleCredential, next: nextUrl }),
   });
 
   let payload = {};
@@ -140,11 +141,7 @@ async function syncGoogleBackendSession(googleToken) {
 
 async function loadGoogleConfig() {
   if (window.BRO_DEWATA_GOOGLE_CLIENT_ID) {
-    return {
-      available: true,
-      clientId: window.BRO_DEWATA_GOOGLE_CLIENT_ID,
-      configURL: window.BRO_DEWATA_GOOGLE_FEDCM_CONFIG_URL || "https://accounts.google.com/gsi/fedcm.json",
-    };
+    return { available: true, clientId: window.BRO_DEWATA_GOOGLE_CLIENT_ID };
   }
 
   if (!googleConfigPromise) {
@@ -160,67 +157,98 @@ async function loadGoogleConfig() {
   if (!config?.available || !config?.clientId) {
     return { available: false };
   }
-
-  return {
-    available: true,
-    clientId: config.clientId,
-    configURL: config.configURL || "https://accounts.google.com/gsi/fedcm.json",
-  };
+  return { available: true, clientId: config.clientId };
 }
 
-function isFedCmSupported() {
-  return Boolean("IdentityCredential" in window && navigator.credentials?.get);
+function loadGoogleIdentityScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (googleScriptPromise) return googleScriptPromise;
+
+  googleScriptPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Google Identity script failed to load.")), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Google Identity script failed to load."));
+    document.head.appendChild(script);
+  });
+
+  return googleScriptPromise;
 }
 
-async function handleGoogleFedCmOnly(event) {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  clearAlert();
+function ensureGoogleButtonContainer() {
+  if (!googleButton) return null;
+  let container = document.getElementById("google-gis-button-container");
+  if (container) return container;
 
-  if (!isFedCmSupported()) {
-    setAlert(
-      "error",
-      "Google native sign-in is not available in this browser. Please use email/password for now."
-    );
-    return;
-  }
+  container = document.createElement("div");
+  container.id = "google-gis-button-container";
+  container.style.width = "100%";
+  container.style.display = "none";
+  googleButton.insertAdjacentElement("afterend", container);
+  return container;
+}
+
+async function setupGoogleIdentityButton() {
+  if (!googleButton) return;
 
   const config = await loadGoogleConfig();
   if (!config.available) {
-    setAlert("error", "Google login is not configured yet. Please check GOOGLE_OAUTH_CLIENT_ID on the server.");
+    googleButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      setAlert("error", "Google login is not configured yet. Please check GOOGLE_OAUTH_CLIENT_ID on the server.");
+    });
     return;
   }
 
-  setLoading(true, "Opening...");
+  await loadGoogleIdentityScript();
 
-  try {
-    const credential = await navigator.credentials.get({
-      identity: {
-        providers: [
-          {
-            configURL: config.configURL,
-            clientId: config.clientId,
-            fields: ["name", "email", "picture"],
-          },
-        ],
-        mode: "active",
-      },
-    });
+  window.google.accounts.id.initialize({
+    client_id: config.clientId,
+    callback: async (response) => {
+      clearAlert();
+      if (!response?.credential) {
+        setAlert("error", "Google did not return an identity token.");
+        return;
+      }
+      try {
+        setLoading(true, "Logging in...");
+        await syncGoogleBackendSession(response.credential);
+      } catch (error) {
+        setAlert("error", error?.message || "Unable to create Google session.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    ux_mode: "popup",
+    use_fedcm_for_button: true,
+    button_auto_select: false,
+  });
 
-    if (!credential?.token) {
-      throw new Error("Google did not return an identity token.");
-    }
+  const container = ensureGoogleButtonContainer();
+  if (!container) return;
 
-    await syncGoogleBackendSession(credential.token);
-  } catch (error) {
-    if (error?.name === "NotAllowedError" || error?.name === "AbortError") {
-      setAlert("error", "Google native sign-in was cancelled or blocked by the browser.");
-    } else {
-      setAlert("error", error?.message || "Google native sign-in failed. Please try again.");
-    }
-  } finally {
-    setLoading(false);
-  }
+  googleButton.style.display = "none";
+  container.style.display = "block";
+  container.innerHTML = "";
+
+  window.google.accounts.id.renderButton(container, {
+    type: "standard",
+    theme: "outline",
+    size: "large",
+    text: "continue_with",
+    shape: "pill",
+    logo_alignment: "left",
+    width: Math.min(container.parentElement?.clientWidth || 400, 400),
+  });
 }
 
 function initializeFirebase() {
@@ -325,13 +353,18 @@ async function handleAppleSignIn() {
 
 initializeFirebase();
 setupPasswordToggles();
+setupGoogleIdentityButton().catch((error) => {
+  if (googleButton) {
+    googleButton.style.display = "inline-flex";
+    googleButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      setAlert("error", error?.message || "Google login failed to initialize.");
+    });
+  }
+});
 
 if (form) {
   form.addEventListener("submit", handleEmailPasswordSubmit);
-}
-
-if (googleButton) {
-  googleButton.addEventListener("click", handleGoogleFedCmOnly, true);
 }
 
 if (appleButton) {
