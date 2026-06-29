@@ -3,8 +3,6 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  OAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
   updateProfile,
@@ -17,7 +15,6 @@ const form = document.getElementById("auth-form");
 const alertBox = document.getElementById("auth-alert");
 const submitButton = document.getElementById("auth-submit");
 const googleButton = document.getElementById("google-auth-button");
-const appleButton = document.getElementById("apple-auth-button");
 
 let auth = null;
 let googleConfigPromise = null;
@@ -38,7 +35,7 @@ function clearAlert() {
 }
 
 function setLoading(isLoading, label = "Processing...") {
-  [submitButton, googleButton, appleButton].filter(Boolean).forEach((control) => {
+  [submitButton, googleButton].filter(Boolean).forEach((control) => {
     control.disabled = isLoading;
     control.classList.toggle("opacity-60", isLoading);
     control.classList.toggle("cursor-not-allowed", isLoading);
@@ -72,8 +69,6 @@ function humanizeFirebaseError(error) {
     "auth/user-not-found": "No account was found for this email.",
     "auth/wrong-password": "Invalid email or password. Please try again.",
     "auth/weak-password": "Password is too weak. Use at least 8 characters.",
-    "auth/popup-closed-by-user": "The sign-in popup was closed before completion.",
-    "auth/account-exists-with-different-credential": "This email already uses a different sign-in method.",
     "auth/network-request-failed": "Network error. Please check your connection and try again.",
   };
   return messages[code] || error?.message || "Authentication failed. Please try again.";
@@ -255,9 +250,9 @@ function initializeFirebase() {
   if (!hasFirebaseConfig()) {
     setAlert(
       "error",
-      "Firebase web config is not ready. Email/password and Apple login are temporarily unavailable."
+      "Firebase web config is not ready. Email/password login is temporarily unavailable."
     );
-    [submitButton, appleButton].filter(Boolean).forEach((button) => {
+    [submitButton].filter(Boolean).forEach((button) => {
       button.disabled = true;
       button.classList.add("opacity-60", "cursor-not-allowed");
     });
@@ -328,29 +323,6 @@ async function handleEmailPasswordSubmit(event) {
   }
 }
 
-async function handleAppleSignIn() {
-  if (!auth) {
-    setAlert("error", "Firebase Auth is not ready. Please refresh this page and try again.");
-    return;
-  }
-
-  clearAlert();
-  setLoading(true, "Opening...");
-
-  try {
-    const provider = new OAuthProvider("apple.com");
-    provider.addScope("email");
-    provider.addScope("name");
-
-    const credential = await signInWithPopup(auth, provider);
-    await syncFirebaseBackendSession(credential.user);
-  } catch (error) {
-    setAlert("error", humanizeFirebaseError(error));
-  } finally {
-    setLoading(false);
-  }
-}
-
 initializeFirebase();
 setupPasswordToggles();
 setupGoogleIdentityButton().catch((error) => {
@@ -365,8 +337,4 @@ setupGoogleIdentityButton().catch((error) => {
 
 if (form) {
   form.addEventListener("submit", handleEmailPasswordSubmit);
-}
-
-if (appleButton) {
-  appleButton.addEventListener("click", handleAppleSignIn);
 }
