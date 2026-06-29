@@ -1,14 +1,80 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  {% set base_url = BASE_URL|default('https://brodewata.com', true)|trim %}
+  {% set base_url = base_url.rstrip('/') %}
+  {% set explore_url = base_url ~ '/explore-experience' %}
+  {% set page_title = 'Bali Travel Experiences & Destinations - Bro Dewata' %}
+  {% set page_description = 'Explore curated Bali travel experiences, attractions, and destinations selected from published places with rating 4+ and at least 50 reviews.' %}
+  {% set seo_image = og_image|default('', true) %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ title }}</title>
-  <meta name="description" content="{{ description }}">
-  <meta property="og:title" content="{{ title }}">
-  <meta property="og:description" content="{{ description }}">
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ page_description }}">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="{{ explore_url }}">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_description }}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="{{ BASE_URL }}/explore-experience">
+  <meta property="og:url" content="{{ explore_url }}">
+  <meta property="og:site_name" content="Bro Dewata">
+  <meta property="og:locale" content="en_US">
+  {% if seo_image %}<meta property="og:image" content="{{ seo_image }}">{% endif %}
+  <meta name="twitter:card" content="{% if seo_image %}summary_large_image{% else %}summary{% endif %}">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ page_description }}">
+  {% if seo_image %}<meta name="twitter:image" content="{{ seo_image }}">{% endif %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": {{ (explore_url ~ '#collection')|tojson }},
+        "url": {{ explore_url|tojson }},
+        "name": {{ page_title|tojson }},
+        "description": {{ page_description|tojson }},
+        "isPartOf": {
+          "@id": {{ (base_url ~ '/#website')|tojson }}
+        },
+        "about": [
+          {"@type": "Thing", "name": "Bali travel experiences"},
+          {"@type": "Thing", "name": "Bali attractions"},
+          {"@type": "Thing", "name": "Bali destinations"}
+        ],
+        "inLanguage": "en"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": {{ (explore_url ~ '#breadcrumb')|tojson }},
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": {{ (base_url ~ '/')|tojson }}
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Explore Experiences",
+            "item": {{ explore_url|tojson }}
+          }
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": {{ (base_url ~ '/#website')|tojson }},
+        "url": {{ (base_url ~ '/')|tojson }},
+        "name": "Bro Dewata",
+        "publisher": {
+          "@id": {{ (base_url ~ '/#organization')|tojson }}
+        },
+        "inLanguage": "en"
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -38,12 +104,12 @@
       <div class="container hero-grid">
         <div>
           <p class="eyebrow">Explore Experiences</p>
-          <h1>Discover Bali by category.</h1>
-          <p class="hero-copy">Browse Bro Dewata's highest-rated destinations and experiences, grouped by category so you can start with what you love.</p>
+          <h1>Explore Bali Travel Experiences by Category</h1>
+          <p class="hero-copy">Browse curated Bali attractions, destinations, and travel experiences grouped by category, selected from published places with strong ratings and real reviews.</p>
         </div>
         <div class="hero-panel" aria-live="polite">
           <div id="panel-count" class="panel-count"><span class="skeleton skeleton-count" style="display:block"></span></div>
-          <p class="panel-label">destination categories selected from published properties with rating 4+ and minimum 50 reviews.</p>
+          <p class="panel-label">Bali experience categories selected from published properties with rating 4+ and minimum 50 reviews.</p>
         </div>
       </div>
     </section>
@@ -64,7 +130,7 @@
     <section class="section">
       <div class="container">
         <div class="section-head">
-          <div><p class="eyebrow">Popular Categories</p><h2 class="section-title">Start with what you love.</h2></div>
+          <div><p class="eyebrow">Popular Categories</p><h2 class="section-title">Popular Bali Experience Categories</h2></div>
           <div class="result-count"><span id="result-count"><span class="loading-copy">Loading</span></span> shown</div>
         </div>
 
