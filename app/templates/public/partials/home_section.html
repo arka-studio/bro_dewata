@@ -2,7 +2,7 @@
 <a href="{{ item.href }}" class="travel-card">
   <div class="image-box">
     <div class="placeholder"><span class="material-symbols-outlined" style="font-size:42px">image</span></div>
-    {% if item.image %}<img src="{{ item.image }}" alt="{{ item.name }}" onerror="this.remove();">{% endif %}
+    {% if item.image %}<img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy" decoding="async" onerror="this.remove();">{% endif %}
     <span class="badge">{{ item.category }}</span>
   </div>
   <div class="card-body">
