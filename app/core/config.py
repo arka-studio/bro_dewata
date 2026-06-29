@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     FIREBASE_CLIENT_ID: str = ""
     FIREBASE_CLIENT_CERT_URL: str = ""
 
+    # ── Google Identity / FedCM: public/customer Google login only ───────────
+    GOOGLE_OAUTH_CLIENT_ID: str = ""
+    GOOGLE_FEDCM_CONFIG_URL: str = "https://accounts.google.com/gsi/fedcm.json"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
