@@ -1,14 +1,14 @@
-"""Curated package image gallery save override.
+"""Curated package image gallery save and upload overrides.
 
-Adds support for up to 5 package images and an explicit selected cover image
-while preserving the curated package editor API shape.
+Adds support for up to 5 package images, an explicit selected cover image,
+and Cloudflare R2 WebP uploads for curated package gallery assets.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 
 from app.core.auth import require_admin
 from app.core.database import get_collection
@@ -26,6 +26,8 @@ from app.routes.admin_curated_package_patch import (
     _validation_errors,
     get_curated_package_api,
 )
+from app.services.package_image_service import upload_package_image
+from app.services.r2_storage_service import R2StorageError
 
 router = APIRouter()
 
@@ -44,6 +46,24 @@ def _clean_image_list(values: Any, cover_url: str | None = None) -> list[str]:
         images.insert(0, cover)
 
     return images[:5]
+
+
+@router.post("/api/admin/packages/{slug}/images/upload")
+async def upload_curated_package_image_api(
+    slug: str,
+    file: UploadFile = File(...),
+    admin: dict = Depends(require_admin),
+):
+    package = await get_collection("packages").find_one({"slug": slug}, {"slug": 1})
+    if not package:
+        raise HTTPException(status_code=404, detail="Package not found.")
+    try:
+        result = await upload_package_image(file, package_slug=slug, image_type="gallery")
+    except R2StorageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not result:
+        raise HTTPException(status_code=400, detail="No image uploaded.")
+    return {"ok": True, "image": result, "url": result.get("url")}
 
 
 @router.patch("/api/admin/packages/{slug}/curated")
