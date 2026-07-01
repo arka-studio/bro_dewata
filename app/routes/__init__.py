@@ -46,6 +46,7 @@ from app.routes import admin_vendor_product_form_basic_patch  # noqa: F401
 from app.routes import admin_package_delete_patch  # noqa: F401
 from app.routes import admin_curated_package_patch  # noqa: F401
 from app.routes import admin_curated_package_images_patch  # noqa: F401
+from app.routes import admin_curated_package_upload_ui_patch  # noqa: F401
 from app.routes import admin_sacred_union_seed_patch  # noqa: F401
 from app.routes import user_auth_mount_patch  # noqa: F401
 
