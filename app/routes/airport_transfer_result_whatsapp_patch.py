@@ -1,8 +1,8 @@
-"""Patch airport transfer result WhatsApp support link to use settings.
+"""Patch airport transfer result page runtime links.
 
-The result page has client-side JavaScript that previously opened a hardcoded
-placeholder WhatsApp number. This patch mounts an earlier route for the same
-path and swaps the generated link to the configured business number.
+The result page template still contains some legacy inline JavaScript. This route
+renders the existing template, replaces the hardcoded WhatsApp number, and injects
+the Continue Booking override so users move to the real checkout/payment flow.
 """
 
 from __future__ import annotations
@@ -15,6 +15,9 @@ from app.routes import admin_products, airport_transfer_booking_routes
 
 router = admin_products.router
 templates = airport_transfer_booking_routes.templates
+
+
+CONTINUE_BOOKING_SCRIPT = '<script src="/static/js/airport_transfer_continue_patch.js?v=20260701-continue-booking"></script>'
 
 
 def _whatsapp_number() -> str:
@@ -36,4 +39,6 @@ async def airport_transfer_result_with_env_whatsapp(request: Request):
         "https://wa.me/628123456789?text=${text}",
         "https://wa.me/" + _whatsapp_number() + "?text=${text}",
     )
+    if CONTINUE_BOOKING_SCRIPT not in html:
+        html = html.replace("</body>", CONTINUE_BOOKING_SCRIPT + "\n</body>")
     return HTMLResponse(content=html)
