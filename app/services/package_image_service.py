@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+import os
 from typing import Any, Sequence
 
 from fastapi import UploadFile
 
-from app.core.config import settings
 from app.services.r2_storage_service import R2StorageError, upload_file_to_r2
 
 
@@ -13,7 +13,7 @@ def _has_real_upload(file: UploadFile | None) -> bool:
 
 
 def package_image_path_prefix() -> str:
-    return str(getattr(settings, "R2_PACKAGE_IMAGE_PATH_PREFIX", "") or "packages").strip().strip("/")
+    return str(os.getenv("R2_PACKAGE_IMAGE_PATH_PREFIX") or "packages").strip().strip("/")
 
 
 async def upload_package_image(
