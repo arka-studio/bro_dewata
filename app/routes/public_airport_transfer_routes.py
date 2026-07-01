@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import HTTPException, Request
+from datetime import datetime
+
+from fastapi import HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.core.config import settings
@@ -9,6 +11,29 @@ from app.services.airport_transfer_search import AirportTransferSearchService
 
 router = admin_products.router
 templates = airport_transfer_booking_routes.templates
+
+STOP_CATEGORIES = {
+    "restaurant",
+    "coffee_shop",
+    "convenience_store",
+    "pharmacy",
+    "atm",
+    "mini_market",
+}
+
+
+def _parse_stop_ids(value: str | list[str] | None) -> list[str]:
+    if not value:
+        return []
+    if isinstance(value, list):
+        values = value
+    else:
+        values = str(value).split(",")
+    return [str(item).strip() for item in values if str(item).strip()]
+
+
+def _today_iso() -> str:
+    return datetime.now().date().isoformat()
 
 
 @router.get("/transportation/airport-transfer", response_class=HTMLResponse, tags=["Transportation"])
@@ -20,6 +45,81 @@ async def airport_transfer_page(request: Request):
             "title": "Airport Transfer in Bali | Bro Dewata",
             "description": "Book a private Bali airport transfer with clear route details, vehicle tiers, and secure booking flow.",
             "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+        },
+    )
+
+
+@router.get("/transportation/airport-transfer/stops", response_class=HTMLResponse, tags=["Transportation"])
+async def airport_transfer_stops(
+    request: Request,
+    pickup_place_id: str = Query(""),
+    pickup_name: str = Query(""),
+    destination_place_id: str = Query(""),
+    destination_name: str = Query(""),
+    date: str = Query(""),
+    time: str = Query(""),
+    adults: int = Query(2),
+    luggage: int = Query(2),
+    selected_stop_place_ids: str = Query(""),
+    category: str = Query("restaurant"),
+    transfer_type: str = Query("Arrival"),
+):
+    category = category if category in STOP_CATEGORIES else "restaurant"
+    selected_stop_ids = _parse_stop_ids(selected_stop_place_ids)
+
+    if not pickup_place_id or not destination_place_id:
+        return templates.TemplateResponse(
+            "partials/transportation/_stop_cards.html",
+            {
+                "request": request,
+                "category": category,
+                "places": [],
+                "selected_stop_ids": selected_stop_ids,
+                "search_failed": False,
+                "error_message": "Route details are missing. Please search again.",
+            },
+            status_code=200,
+        )
+
+    try:
+        result = await AirportTransferSearchService.perform_search(
+            transfer_type=transfer_type or "Arrival",
+            pickup_place_id=pickup_place_id,
+            pickup_name=pickup_name,
+            destination_place_id=destination_place_id,
+            destination_name=destination_name,
+            date=date or _today_iso(),
+            time=time or "09:00",
+            adults=adults or 2,
+            luggage=luggage or 2,
+            selected_stop_place_ids=selected_stop_ids,
+        )
+        optional_stops = result.get("optional_stops") or {}
+        places = optional_stops.get(category) or []
+        search_failed = bool((result.get("search_failures") or {}).get(category))
+    except Exception as exc:
+        return templates.TemplateResponse(
+            "partials/transportation/_stop_cards.html",
+            {
+                "request": request,
+                "category": category,
+                "places": [],
+                "selected_stop_ids": selected_stop_ids,
+                "search_failed": True,
+                "error_message": f"Failed to load {category.replace('_', ' ')} stops.",
+            },
+            status_code=200,
+        )
+
+    return templates.TemplateResponse(
+        "partials/transportation/_stop_cards.html",
+        {
+            "request": request,
+            "category": category,
+            "places": places,
+            "selected_stop_ids": selected_stop_ids,
+            "search_failed": search_failed,
+            "error_message": None,
         },
     )
 
