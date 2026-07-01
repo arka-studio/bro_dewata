@@ -6,6 +6,7 @@ import re
 import uuid
 from dataclasses import asdict, dataclass
 from typing import Any, Sequence
+from urllib.parse import urlparse
 
 from fastapi import UploadFile
 from PIL import Image, UnidentifiedImageError
@@ -24,7 +25,7 @@ DEFAULT_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
 
 class R2StorageError(RuntimeError):
-    """Raised when Cloudflare R2 storage is not configured or upload fails."""
+    """Raised when Cloudflare R2 storage is not configured or upload/delete fails."""
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,16 @@ class R2UploadResult:
     size_bytes: int
     mime_type: str = "image/webp"
     provider: str = "cloudflare_r2"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class R2DeleteResult:
+    requested: int
+    deleted: int
+    keys: list[str]
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -101,6 +112,24 @@ def public_url_for_key(key: str) -> str:
     if not base_url:
         raise R2StorageError("R2_PUBLIC_BASE_URL is not configured")
     return f"{base_url}/{_strip_slashes(key)}"
+
+
+def r2_key_from_public_url(url: str | None) -> str | None:
+    value = str(url or "").strip()
+    if not value:
+        return None
+
+    base_url = str(settings.R2_PUBLIC_BASE_URL or "").rstrip("/")
+    if base_url and value.startswith(base_url + "/"):
+        return _strip_slashes(value[len(base_url):])
+
+    parsed = urlparse(value)
+    if base_url:
+        base_host = urlparse(base_url).netloc
+        if parsed.netloc and parsed.netloc == base_host:
+            return _strip_slashes(parsed.path)
+
+    return None
 
 
 def _convert_image_to_webp(
@@ -183,6 +212,37 @@ def upload_webp_bytes_to_r2(
         CacheControl=cache_control,
     )
     return public_url_for_key(key)
+
+
+def delete_r2_object(key: str) -> None:
+    clean_key = _strip_slashes(key)
+    if not clean_key:
+        return
+    client = create_r2_client()
+    client.delete_object(Bucket=settings.R2_BUCKET, Key=clean_key)
+
+
+def delete_r2_objects(keys: Sequence[str] | None) -> R2DeleteResult:
+    clean_keys: list[str] = []
+    seen: set[str] = set()
+    for key in keys or []:
+        clean_key = _strip_slashes(key)
+        if not clean_key or clean_key in seen:
+            continue
+        clean_keys.append(clean_key)
+        seen.add(clean_key)
+
+    if not clean_keys:
+        return R2DeleteResult(requested=0, deleted=0, keys=[])
+
+    client = create_r2_client()
+    for index in range(0, len(clean_keys), 1000):
+        chunk = clean_keys[index:index + 1000]
+        client.delete_objects(
+            Bucket=settings.R2_BUCKET,
+            Delete={"Objects": [{"Key": key} for key in chunk], "Quiet": True},
+        )
+    return R2DeleteResult(requested=len(clean_keys), deleted=len(clean_keys), keys=clean_keys)
 
 
 async def upload_file_to_r2(
