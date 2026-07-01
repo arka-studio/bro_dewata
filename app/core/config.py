@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     WEBP_QUALITY: int = 80
     MAX_IMAGE_DIMENSION: int = 1920  # px – longest edge
 
+    # ── Cloudflare R2 Storage ────────────────────────────────────────────────
+    R2_ACCOUNT_ID: str = ""
+    R2_ACCESS_KEY_ID: str = ""
+    R2_SECRET_ACCESS_KEY: str = ""
+    R2_BUCKET: str = ""
+    R2_PUBLIC_BASE_URL: str = ""
+    R2_PATH_PREFIX: str = "properties"
+    R2_RENTAL_UNIT_PATH_PREFIX: str = "units/rental"
+
     # ── Brevo (Email) ────────────────────────────────────────────────────────
     BREVO_API_KEY: str = ""
     EMAIL_SENDER_NAME: str = "Bro Dewata"
