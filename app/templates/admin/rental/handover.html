@@ -1,0 +1,12 @@
+{% extends "admin/layouts/admin_base.html" %}
+{% block title %}Rental Handover OTP — Bro Dewata Admin{% endblock %}
+{% block page_title %}Rental Handover OTP{% endblock %}
+{% block content %}
+<div class="card card-outline card-primary">
+  <div class="card-header"><h3 class="card-title">Handover Queue</h3><div class="card-tools"><a href="/admin/rental/bookings" class="btn btn-outline-secondary btn-sm">Rental Bookings</a></div></div>
+  <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Booking</th><th>Customer</th><th>Unit</th><th>Start</th><th>Handover</th><th>Attempts</th><th class="text-end">Action</th></tr></thead>
+    <tbody>{% for booking in bookings %}<tr><td>{{ booking.booking_code or booking._id }}</td><td><div class="fw-semibold">{{ booking.customer_name }}</div><div class="small text-muted">{{ booking.customer_contact }}</div></td><td>{{ booking.unit_name }}</td><td>{{ booking.rental_start }}</td><td><span class="badge text-bg-light border text-body">{{ booking.handover_status|replace('_',' ')|title }}</span></td><td>{{ booking.otp_attempt_count }}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/admin/rental/bookings/{{ booking.booking_code or booking._id }}">Open</a></td></tr>{% else %}<tr><td colspan="7" class="text-center py-5 text-muted">No handover items found.</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+{% endblock %}
