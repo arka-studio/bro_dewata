@@ -61,7 +61,7 @@ async def redirect_exception_handler(request: Request, exc: RedirectException):
 
 from app.core.auth import require_admin
 
-from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, admin_rental, admin_rental_delete_patch, public_destinations, driver_api, admin_drivers  # noqa: F401
+from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, admin_rental, admin_rental_delete_patch, public_transportation_routes, public_destinations, driver_api, admin_drivers  # noqa: F401
 app.include_router(vendors.router, prefix="/admin/vendors", tags=["Admin Vendors"])
 app.include_router(master_data.router, prefix="/admin/master-data", tags=["Master Data"])
 app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
