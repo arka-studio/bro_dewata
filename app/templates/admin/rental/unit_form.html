@@ -43,12 +43,31 @@
     </div>
     <div class="col-lg-4">
       <div class="card card-outline card-secondary"><div class="card-header"><h3 class="card-title">Media / R2 Images</h3></div><div class="card-body">
-        {% if unit.cover_src %}<img src="{{ unit.cover_src }}" class="img-fluid rounded mb-3" alt="Cover">{% endif %}
+        {% if unit.rental_images %}
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2"><h4 class="fs-6 mb-0">Saved Images</h4><span class="badge text-bg-light border text-body">{{ unit.rental_images|length }} saved</span></div>
+          <div class="row g-2">
+            {% for image in unit.rental_images %}
+            <div class="col-6">
+              <div class="border rounded p-2 h-100 bg-body">
+                <a href="{{ image.url }}" target="_blank" rel="noopener"><img src="{{ image.url }}" class="img-fluid rounded mb-2" alt="{{ image.image_type or 'Rental image' }}" style="width:100%;height:96px;object-fit:cover;"></a>
+                <div class="fw-semibold small text-truncate">{{ (image.image_type or 'image')|replace('_',' ')|replace('-',' ')|title }}</div>
+                <div class="small text-muted">{% if image.width and image.height %}{{ image.width }} × {{ image.height }}{% else %}Dimension n/a{% endif %}</div>
+                <div class="small text-muted">{% if image.size_bytes %}{{ (image.size_bytes / 1024)|round(1) }} KB{% else %}Size n/a{% endif %}</div>
+                <a class="btn btn-sm btn-outline-primary w-100 mt-2" href="{{ image.url }}" target="_blank" rel="noopener">Open</a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% elif unit.cover_src %}
+        <div class="mb-4"><h4 class="fs-6">Saved Cover</h4><a href="{{ unit.cover_src }}" target="_blank" rel="noopener"><img src="{{ unit.cover_src }}" class="img-fluid rounded mb-2" alt="Cover"></a><a class="btn btn-sm btn-outline-primary w-100" href="{{ unit.cover_src }}" target="_blank" rel="noopener">Open Cover</a></div>
+        {% endif %}
         <label class="form-label">Cover Image</label><input name="cover_image" type="file" accept="image/*" class="form-control mb-3">
         <label class="form-label">Exterior Photos (max 3)</label><input name="exterior_photos" type="file" accept="image/*" multiple class="form-control mb-3">
         <label class="form-label">Interior Photos (max 3)</label><input name="interior_photos" type="file" accept="image/*" multiple class="form-control mb-3">
         <label class="form-label">Gallery Photos (max 2)</label><input name="gallery_images" type="file" accept="image/*" multiple class="form-control mb-3">
-        <div class="small text-muted">Maximum total recommended photos: 8 per rental unit.</div>
+        <div class="small text-muted">Maximum total recommended photos: 8 per rental unit. Uploading new images will append them to the saved image list.</div>
       </div></div>
       <div class="card"><div class="card-body d-grid gap-2"><button class="btn btn-primary" type="submit">Save Rental Unit</button><a class="btn btn-outline-secondary" href="/admin/rental/units">Back to Units</a></div></div>
     </div>
