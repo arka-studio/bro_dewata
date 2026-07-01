@@ -1,0 +1,81 @@
+{% extends "admin/packages/curated_editor.html" %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+(function(){
+  const urlInput = document.getElementById('new-image-url');
+  const addButton = document.getElementById('add-image');
+  if (!urlInput || !addButton || document.getElementById('package-image-upload-file')) return;
+
+  addButton.innerHTML = '<i class="bi bi-plus-circle me-1"></i>Add URL';
+
+  const uploadWrap = document.createElement('div');
+  uploadWrap.className = 'mb-3';
+  uploadWrap.innerHTML = `
+    <label class="form-label small text-muted mb-1">Upload from computer / phone</label>
+    <div class="input-group">
+      <input id="package-image-upload-file" type="file" accept="image/*" class="form-control">
+      <button id="package-image-upload-button" type="button" class="btn btn-success">
+        <i class="bi bi-cloud-arrow-up me-1"></i>Upload Image
+      </button>
+    </div>
+    <div id="package-image-upload-status" class="form-text">Image will be converted to WebP and uploaded to R2.</div>
+  `;
+  urlInput.closest('.input-group').before(uploadWrap);
+
+  const fileInput = document.getElementById('package-image-upload-file');
+  const uploadButton = document.getElementById('package-image-upload-button');
+  const uploadStatus = document.getElementById('package-image-upload-status');
+
+  function setUploadStatus(message, ok){
+    uploadStatus.textContent = message || '';
+    uploadStatus.className = ok === false ? 'form-text text-danger' : ok === true ? 'form-text text-success' : 'form-text';
+  }
+
+  async function uploadPackageImage(){
+    clearError();
+    if (packageImages.length >= 5) {
+      document.getElementById('image-limit-alert').classList.remove('d-none');
+      setUploadStatus('Maximum 5 images only.', false);
+      return;
+    }
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      setUploadStatus('Please choose an image first.', false);
+      return;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    uploadButton.disabled = true;
+    setUploadStatus('Uploading and converting to WebP...', null);
+    try {
+      const res = await fetch(`/api/admin/packages/${originalSlug}/images/upload`, {method:'POST', body: formData});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Upload failed.');
+      const url = data.url || (data.image && data.image.url);
+      if (!url) throw new Error('Upload succeeded but no URL was returned.');
+      if (!packageImages.includes(url)) packageImages.push(url);
+      if (!selectedCover) syncCover(url);
+      fileInput.value = '';
+      renderImages();
+      setUploadStatus('Uploaded. Saving package...', true);
+      if (typeof savePackage === 'function') {
+        await savePackage();
+        setUploadStatus('Image uploaded and saved.', true);
+      } else {
+        setUploadStatus('Image uploaded. Click Save Package.', true);
+      }
+    } catch (err) {
+      const message = err && err.message ? err.message : 'Upload failed.';
+      setUploadStatus(message, false);
+      showError(message);
+    } finally {
+      uploadButton.disabled = false;
+    }
+  }
+
+  uploadButton.addEventListener('click', uploadPackageImage);
+})();
+</script>
+{% endblock %}
