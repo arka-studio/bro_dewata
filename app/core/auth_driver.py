@@ -1,15 +1,19 @@
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
-from app.core.config import settings
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.core.security import decode_access_token
 import logging
 
 logger = logging.getLogger(__name__)
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/driver/auth/login")
+bearer_scheme = HTTPBearer(
+    scheme_name="DriverBearerAuth",
+    bearerFormat="JWT",
+    description="Paste the driver access_token returned by /api/driver/auth/login.",
+    auto_error=False,
+)
 
-def get_current_driver(token: str = Depends(oauth2_scheme)) -> dict:
+
+def get_current_driver(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> dict:
     """
     Validates a JWT bearer token from the Authorization header.
     Ensures the user has the 'driver' role.
@@ -19,7 +23,11 @@ def get_current_driver(token: str = Depends(oauth2_scheme)) -> dict:
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    
+
+    if not credentials or credentials.scheme.lower() != "bearer":
+        raise credentials_exception
+
+    token = credentials.credentials
     try:
         payload = decode_access_token(token)
         role: str = payload.get("role")
