@@ -246,20 +246,21 @@ def _build_shell(heading: str, subtitle: str, body: str, customer_user: dict) ->
 async def _load_customer_bookings(customer_user: dict) -> list[dict]:
     from app.core.database import get_collection
 
-    clauses = []
     uid = str(customer_user.get("sub") or "").strip()
     email = str(customer_user.get("email") or "").strip().lower()
     if uid:
-        clauses.append({"customer_uid": uid})
-    if email:
-        clauses.extend([
-            {"customer_email": {"$regex": f"^{email}$", "$options": "i"}},
-            {"customer.email": {"$regex": f"^{email}$", "$options": "i"}},
-        ])
-    if not clauses:
+        query = {"customer_uid": uid}
+    elif email:
+        query = {
+            "$or": [
+                {"customer_email": email},
+                {"customer.email": email},
+            ]
+        }
+    else:
         return []
 
-    cursor = get_collection("bookings").find({"$or": clauses}).sort("created_at", -1).limit(20)
+    cursor = get_collection("bookings").find(query).sort("created_at", -1).limit(20)
     return await cursor.to_list(length=20)
 
 

@@ -210,8 +210,8 @@ def _customer_owns_booking(booking: dict[str, Any], customer_user: dict[str, Any
     booking_email = str(booking.get("customer_email") or "").strip().lower()
     nested_email = str((booking.get("customer") or {}).get("email") or "").strip().lower()
 
-    if uid and booking_uid and uid == booking_uid:
-        return True
+    if uid:
+        return bool(booking_uid and uid == booking_uid)
     if email and email in {booking_email, nested_email}:
         return True
     return False
