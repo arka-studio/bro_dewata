@@ -17,18 +17,26 @@
   <main class="container">
     <section class="card">
       <div class="icon {{ state }}">{% if state == 'finish' %}✓{% elif state == 'unfinish' %}…{% else %}!{% endif %}</div>
-      {% if state == 'finish' %}
+      {% set payment_status = payment.status if payment else '' %}
+      {% if state == 'finish' and payment_status == 'paid' %}
+        <h1 class="title">Payment Confirmed</h1>
+        <p class="muted">Thank you. Your payment has been confirmed and your booking is ready to view.</p>
+      {% elif state == 'finish' %}
         <h1 class="title">Payment Received</h1>
         <p class="muted">Thank you. Your payment is being verified. Booking confirmation will follow after payment confirmation is received.</p>
       {% elif state == 'unfinish' %}
         <h1 class="title">Payment Not Completed</h1>
-        <p class="muted">Your payment is still pending or was closed before completion. You can open the payment page again below.</p>
+        <p class="muted">Your payment is still pending or was closed before completion. You can resume from the payment status page.</p>
       {% else %}
         <h1 class="title">Payment Could Not Be Completed</h1>
         <p class="muted">Something went wrong while processing the payment. Please try again or contact Bro Dewata.</p>
       {% endif %}
       <div class="actions">
-        {% if payment %}<a class="btn btn-primary" href="/payments/{{ payment.payment_code }}">Open Payment Page</a>{% endif %}
+        {% if state == 'finish' and payment_status == 'paid' %}
+          <a class="btn btn-primary" href="/account/bookings">View My Bookings</a>
+        {% elif payment %}
+          <a class="btn btn-primary" href="/payments/{{ payment.payment_code }}">Check Payment Status</a>
+        {% endif %}
         <a class="btn btn-outline" href="/">Back to Home</a>
       </div>
     </section>

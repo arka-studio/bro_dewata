@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -12,6 +13,8 @@ from app.services.midtrans_service import midtrans_service
 
 PAID_STATUSES = {"paid"}
 FINAL_FAILED_STATUSES = {"failed", "expired", "cancelled"}
+RIDE_OTP_SERVICE_TYPES = {"airport_transfer", "private_drop_off"}
+RIDE_OTP_LENGTH = 6
 
 
 def now_utc() -> datetime:
@@ -36,6 +39,66 @@ def normalize_enabled_payments(enabled_payments: list[str] | None) -> list[str]:
         normalized.append(value)
         seen.add(value)
     return normalized
+
+
+def booking_supports_ride_otp(booking: dict[str, Any]) -> bool:
+    service_type = str(booking.get("service_type") or booking.get("module") or "").strip()
+    return service_type in RIDE_OTP_SERVICE_TYPES
+
+
+def _new_ride_otp_code() -> str:
+    max_value = 10 ** RIDE_OTP_LENGTH
+    return f"{secrets.randbelow(max_value):0{RIDE_OTP_LENGTH}d}"
+
+
+async def ensure_ride_otp_for_booking(
+    *,
+    booking_collection: str,
+    booking_id: str | ObjectId,
+) -> dict[str, Any] | None:
+    if not ObjectId.is_valid(str(booking_id)):
+        return None
+
+    booking_oid = ObjectId(str(booking_id))
+    collection = get_collection(booking_collection)
+    booking = await collection.find_one({"_id": booking_oid})
+    if not booking or not booking_supports_ride_otp(booking):
+        return None
+
+    existing_otp = booking.get("ride_otp") or {}
+    existing_code = str(existing_otp.get("code") or "").strip()
+    if existing_code:
+        return existing_otp
+
+    now = now_utc()
+    ride_otp = {
+        "code": _new_ride_otp_code(),
+        "status": "active",
+        "issued_at": now,
+        "verified_at": None,
+        "verified_by_driver_id": None,
+        "attempts": 0,
+    }
+
+    await collection.update_one(
+        {
+            "_id": booking_oid,
+            "$or": [
+                {"ride_otp.code": {"$exists": False}},
+                {"ride_otp.code": None},
+                {"ride_otp.code": ""},
+            ],
+        },
+        {
+            "$set": {
+                "ride_otp": ride_otp,
+                "updated_at": now,
+            }
+        },
+    )
+
+    refreshed = await collection.find_one({"_id": booking_oid}, {"ride_otp": 1})
+    return (refreshed or {}).get("ride_otp")
 
 
 async def generate_payment_code(now: datetime | None = None) -> str:
@@ -316,6 +379,12 @@ async def update_booking_after_payment(payment: dict[str, Any], status: str, pai
         {"_id": ObjectId(str(booking_id))},
         {"$set": set_values},
     )
+
+    if status == "paid":
+        await ensure_ride_otp_for_booking(
+            booking_collection=booking_collection,
+            booking_id=booking_id,
+        )
 
 
 async def create_payment_indexes() -> None:

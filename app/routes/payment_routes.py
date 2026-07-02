@@ -12,10 +12,12 @@ from fastapi.templating import Jinja2Templates
 
 from app.core.config import settings
 from app.core.database import get_collection
+from app.core.user_session import get_current_customer_user_api
 from app.routes import admin_products
 from app.services.midtrans_service import midtrans_service
 from app.services.payment_service import (
     create_payment_for_booking,
+    ensure_ride_otp_for_booking,
     get_payment_by_code,
     get_payment_by_order_id,
     now_utc,
@@ -199,6 +201,20 @@ def _object_id_or_404(value: str) -> ObjectId:
 
 def _service_label(service_type: str | None) -> str:
     return SERVICE_LABEL.get(str(service_type or ""), "Bro Dewata Service")
+
+
+def _customer_owns_booking(booking: dict[str, Any], customer_user: dict[str, Any]) -> bool:
+    uid = str(customer_user.get("sub") or "").strip()
+    email = str(customer_user.get("email") or "").strip().lower()
+    booking_uid = str(booking.get("customer_uid") or "").strip()
+    booking_email = str(booking.get("customer_email") or "").strip().lower()
+    nested_email = str((booking.get("customer") or {}).get("email") or "").strip().lower()
+
+    if uid and booking_uid and uid == booking_uid:
+        return True
+    if email and email in {booking_email, nested_email}:
+        return True
+    return False
 
 
 def _payment_amount(booking: dict[str, Any]) -> int:
@@ -533,6 +549,34 @@ async def api_create_payment(request: Request):
             "snap_token": (payment.get("midtrans") or {}).get("snap_token"),
             "enabled_payments": payment.get("enabled_payments") or [],
             "selected_payment_method": payment.get("selected_payment_method"),
+        }
+    )
+
+
+@router.post("/api/bookings/{booking_id}/ride-otp/test", tags=["Payments"])
+async def create_booking_ride_otp_for_test(booking_id: str, request: Request):
+    customer_user = get_current_customer_user_api(request)
+    booking_oid, booking = await _get_booking_or_404(booking_id)
+    if not _customer_owns_booking(booking, customer_user):
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    payment_status = str(booking.get("payment_status") or (booking.get("payment") or {}).get("status") or "").lower()
+    if payment_status != "paid":
+        raise HTTPException(status_code=409, detail="Ride OTP is available after payment is paid")
+
+    ride_otp = await ensure_ride_otp_for_booking(
+        booking_collection="bookings",
+        booking_id=booking_oid,
+    )
+    if not ride_otp:
+        raise HTTPException(status_code=422, detail="Ride OTP is only available for airport transfer and private drop off")
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "booking_id": str(booking_oid),
+            "booking_code": booking.get("booking_code"),
+            "ride_otp": _json_safe(ride_otp),
         }
     )
 

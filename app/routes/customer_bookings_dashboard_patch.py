@@ -30,6 +30,8 @@ _STATUS_STYLES = {
     "expired": "danger",
 }
 
+_RIDE_OTP_SERVICE_TYPES = {"airport_transfer", "private_drop_off"}
+
 
 def _e(value) -> str:
     return html.escape(str(value or ""))
@@ -125,6 +127,33 @@ def _booking_code(booking: dict) -> str:
     return _coalesce(booking.get("booking_code"), booking.get("code"), str(booking.get("_id") or "")[-8:].upper(), fallback="-")
 
 
+def _booking_service_type(booking: dict) -> str:
+    return str(booking.get("service_type") or booking.get("module") or "").strip()
+
+
+def _ride_otp_block(booking: dict, payment_status: str) -> str:
+    if str(payment_status or "").lower() != "paid":
+        return ""
+    if _booking_service_type(booking) not in _RIDE_OTP_SERVICE_TYPES:
+        return ""
+
+    ride_otp = booking.get("ride_otp") or {}
+    if ride_otp.get("status") != "active":
+        return ""
+
+    code = str(ride_otp.get("code") or "").strip()
+    if not code:
+        return ""
+
+    grouped = " ".join([code[index:index + 3] for index in range(0, len(code), 3)])
+    return f"""
+      <div class="ride-otp-box">
+        <div><span>Ride OTP</span><strong>{_e(grouped)}</strong></div>
+        <p>Give this code to your driver at pickup.</p>
+      </div>
+    """
+
+
 def _booking_card(booking: dict) -> str:
     booking_id = str(booking.get("_id") or "")
     code = _booking_code(booking)
@@ -137,6 +166,7 @@ def _booking_card(booking: dict) -> str:
     payment_status = _coalesce(booking.get("payment_status"), fallback="unpaid")
     date_time = _booking_date_time(booking)
     created = _format_date(booking.get("created_at"))
+    ride_otp_block = _ride_otp_block(booking, payment_status)
 
     primary_cta = ""
     if payment_status.lower() not in {"paid", "settlement", "capture"} and booking_id:
@@ -159,6 +189,7 @@ def _booking_card(booking: dict) -> str:
         <div><span>Total</span><strong>{_e(amount)}</strong></div>
         <div><span>Created</span><strong>{_e(created)}</strong></div>
       </div>
+      {ride_otp_block}
       <div class="booking-actions">{primary_cta}<a class="account-btn" href="https://wa.me/?text={whatsapp_text}">Contact Bro Dewata</a></div>
     </article>
     """
@@ -194,8 +225,12 @@ def _bookings_body(bookings: list[dict]) -> str:
       .booking-route {{ display:flex; align-items:center; gap:8px; border-radius:18px; background:#f8faf9; border:1px solid rgba(229,231,235,.9); padding:14px; font-weight:900; line-height:1.35; }}
       .booking-route .material-symbols-outlined {{ color:var(--green-dark); flex:0 0 auto; }}
       .booking-detail-grid {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }} .booking-detail-grid div {{ border:1px solid var(--border); border-radius:16px; padding:12px; background:#fbfffc; min-width:0; }} .booking-detail-grid span {{ display:block; color:var(--muted); font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }} .booking-detail-grid strong {{ display:block; overflow-wrap:anywhere; line-height:1.35; }}
+      .ride-otp-box {{ display:flex; align-items:center; justify-content:space-between; gap:16px; border:1px solid rgba(0,110,46,.22); border-radius:18px; background:linear-gradient(135deg,rgba(230,247,237,.95),#fff); padding:14px 16px; }}
+      .ride-otp-box span {{ display:block; color:var(--green-dark); font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.12em; margin-bottom:4px; }}
+      .ride-otp-box strong {{ display:block; color:var(--green-dark); font-size:28px; letter-spacing:.10em; line-height:1; }}
+      .ride-otp-box p {{ margin:0; color:var(--muted); font-size:12px; font-weight:800; text-align:right; line-height:1.45; max-width:220px; }}
       .booking-actions {{ display:flex; flex-wrap:wrap; gap:10px; }} .upgraded-empty {{ margin-top:0; }} .empty-icon {{ width:48px; height:48px; display:grid; place-items:center; border-radius:18px; background:var(--green-soft); color:var(--green-dark); margin-bottom:14px; }}
-      @media(max-width:700px) {{ .booking-toolbar,.booking-card-head {{ display:grid; }} .booking-badges {{ justify-content:flex-start; }} .booking-route {{ align-items:flex-start; flex-wrap:wrap; }} .booking-detail-grid {{ grid-template-columns:1fr; }} .booking-actions .account-btn {{ width:100%; }} }}
+      @media(max-width:700px) {{ .booking-toolbar,.booking-card-head {{ display:grid; }} .booking-badges {{ justify-content:flex-start; }} .booking-route {{ align-items:flex-start; flex-wrap:wrap; }} .booking-detail-grid {{ grid-template-columns:1fr; }} .ride-otp-box {{ display:grid; }} .ride-otp-box p {{ text-align:left; max-width:none; }} .booking-actions .account-btn {{ width:100%; }} }}
     </style>
     <section class="account-grid"><article class="account-card"><div class="booking-toolbar"><div><h2 class="section-title">My Bookings</h2><p class="account-copy" style="font-size:14px">Track active transport bookings, payment status, and next actions from one place.</p></div><span class="booking-count">{_e(count_label)}</span></div><div class="booking-list">{booking_cards}</div></article><aside class="account-card"><h3 class="section-title">Need help?</h3><p class="account-copy">Contact Bro Dewata support from the booking flow if you need availability confirmation, payment help, or itinerary changes.</p><div class="empty-state"><h3 class="section-title">Fast actions</h3><div class="quick-stack"><a class="quick-link" href="/transportation"><div><strong>Book Transportation</strong><span>Start airport transfer or private drop-off.</span></div><span class="icon-pill"><span class="material-symbols-outlined">route</span></span></a><a class="quick-link" href="/packages"><div><strong>Browse Packages</strong><span>Explore curated Bali experiences.</span></div><span class="icon-pill"><span class="material-symbols-outlined">map</span></span></a></div></div></aside></section>
     """
