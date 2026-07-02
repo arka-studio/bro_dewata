@@ -542,16 +542,41 @@ async def midtrans_notification(request: Request):
     try:
         payload = await request.json()
     except Exception as exc:
+        logger.warning("Midtrans webhook rejected: invalid JSON from %s", request.client.host if request.client else "-")
         raise HTTPException(status_code=400, detail="Invalid Midtrans notification") from exc
+
+    order_id = str(payload.get("order_id") or "")
+    transaction_status = str(payload.get("transaction_status") or "")
+    fraud_status = str(payload.get("fraud_status") or "")
+    payment_type = str(payload.get("payment_type") or "")
+    logger.info(
+        "Midtrans webhook received: order_id=%s transaction_status=%s fraud_status=%s payment_type=%s",
+        order_id or "-",
+        transaction_status or "-",
+        fraud_status or "-",
+        payment_type or "-",
+    )
 
     verified = midtrans_service.verify_notification_signature(payload)
     if not verified:
+        logger.warning(
+            "Midtrans webhook rejected: invalid signature order_id=%s transaction_status=%s",
+            order_id or "-",
+            transaction_status or "-",
+        )
         raise HTTPException(status_code=403, detail="Invalid Midtrans signature")
 
     payment = await update_payment_from_midtrans_payload(payload, verified=verified)
     if not payment:
+        logger.warning("Midtrans webhook rejected: payment not found order_id=%s", order_id or "-")
         raise HTTPException(status_code=404, detail="Payment not found")
 
+    logger.info(
+        "Midtrans webhook applied: order_id=%s payment_code=%s payment_status=%s",
+        order_id or "-",
+        payment.get("payment_code") or "-",
+        payment.get("status") or "-",
+    )
     return JSONResponse({"ok": True, "payment_status": payment.get("status")})
 
 
