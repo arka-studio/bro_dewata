@@ -59,6 +59,9 @@ async def driver_register_submit(
     plate_number: str = Form(...),
     max_pax: str = Form("4"),
     max_luggage: str = Form("2"),
+    bank_name: str = Form(""),
+    bank_account_name: str = Form(""),
+    bank_account_number: str = Form(""),
     website: str = Form(""),
 ):
     form = {
@@ -75,6 +78,9 @@ async def driver_register_submit(
         "plate_number": clean(plate_number).upper(),
         "max_pax": clean(max_pax) or "4",
         "max_luggage": clean(max_luggage) or "2",
+        "bank_name": clean(bank_name),
+        "bank_account_name": clean(bank_account_name),
+        "bank_account_number": clean(bank_account_number),
     }
     if clean(website):
         return RedirectResponse(url="/driver/register/success", status_code=303)
@@ -103,6 +109,11 @@ async def driver_register_submit(
         "is_active": False,
         "is_online": False,
         "rating": 5.0,
+        "bank_account": {
+            "bank_name": form["bank_name"],
+            "account_name": form["bank_account_name"],
+            "account_number": form["bank_account_number"],
+        },
         "vehicle": {
             "type": form["vehicle_type"],
             "brand": form["brand"],

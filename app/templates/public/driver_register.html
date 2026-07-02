@@ -40,7 +40,16 @@
             </div>
           </div></div>
 
-          <div class="card"><div class="card-body p-4">
+          <div class="card mt-4"><div class="card-body p-4">
+            <h2 class="h5 mb-3">Bank Account</h2>
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label">Bank Name</label><input name="bank_name" class="form-control" value="{{ form.bank_name or '' }}" placeholder="BCA, BNI, Mandiri, BRI, ..."></div>
+              <div class="col-md-6"><label class="form-label">Account Holder Name</label><input name="bank_account_name" class="form-control" value="{{ form.bank_account_name or '' }}" placeholder="Name on bank account"></div>
+              <div class="col-12"><label class="form-label">Account Number</label><input name="bank_account_number" class="form-control" value="{{ form.bank_account_number or '' }}" inputmode="numeric" autocomplete="off" placeholder="Nomor rekening"></div>
+            </div>
+          </div></div>
+
+          <div class="card mt-4"><div class="card-body p-4">
             <h2 class="h5 mb-3">Vehicle Information</h2>
             <div class="row g-3">
               <div class="col-md-4"><label class="form-label">Vehicle Type</label><input name="vehicle_type" class="form-control" value="{{ form.vehicle_type or 'MPV' }}"></div>
