@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -22,6 +23,7 @@ from app.services.payment_service import (
 )
 
 router = admin_products.router
+logger = logging.getLogger(__name__)
 
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
@@ -285,9 +287,26 @@ async def _find_reusable_payment(booking_oid: ObjectId, payment_method: str) -> 
     )
 
 
+async def _sync_pending_payment(payment: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not payment or payment.get("status") not in {"pending", "payment_review"}:
+        return payment
+
+    order_id = str((payment.get("midtrans") or {}).get("order_id") or "").strip()
+    if not order_id:
+        return payment
+
+    try:
+        payload = await midtrans_service.get_transaction_status(order_id)
+        return await update_payment_from_midtrans_payload(payload, verified=True) or payment
+    except Exception as exc:
+        logger.warning("Unable to sync Midtrans status for %s: %s", order_id, exc)
+        return payment
+
+
 @router.get("/payments/finish", response_class=HTMLResponse, tags=["Payments"])
 async def payment_finish(request: Request, order_id: str = ""):
     payment = await get_payment_by_order_id(order_id) if order_id else None
+    payment = await _sync_pending_payment(payment)
     return templates.TemplateResponse(
         "public/payment_return.html",
         {
@@ -335,6 +354,7 @@ async def payment_status_page(request: Request, payment_code: str):
     payment = await get_payment_by_code(payment_code)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
+    payment = await _sync_pending_payment(payment)
     return templates.TemplateResponse(
         "public/payment_status.html",
         {
