@@ -1,0 +1,210 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Add Property — Bro Dewata Admin{% endblock %}
+{% block description %}Create a manual destination/property listing.{% endblock %}
+{% block page_title %}Add Property{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert alert-danger" role="alert">
+  <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+</div>
+{% endif %}
+
+<form action="/admin/properties/create" method="POST" enctype="multipart/form-data">
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card card-outline card-primary">
+        <div class="card-header"><h3 class="card-title">Basic Information</h3></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="nama_tempat">Nama Tempat <span class="text-danger">*</span></label>
+              <input id="nama_tempat" name="nama_tempat" value="{{ form.get('nama_tempat', '') }}" required class="form-control">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="slug">Slug</label>
+              <input id="slug" name="slug" value="{{ form.get('slug', '') }}" class="form-control" placeholder="gilimanuk-bay">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="tipe_produk">Tipe Produk</label>
+              {% set selected_type = form.get('tipe_produk', 'tourist_attraction') %}
+              <select id="tipe_produk" name="tipe_produk" class="form-select">
+                {% for item in property_types %}
+                <option value="{{ item }}" {% if selected_type == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="status">Status</label>
+              {% set selected_status = form.get('status', 'draft') %}
+              <select id="status" name="status" class="form-select">
+                <option value="draft" {% if selected_status == 'draft' %}selected{% endif %}>Draft</option>
+                <option value="published" {% if selected_status == 'published' %}selected{% endif %}>Published</option>
+                <option value="hidden" {% if selected_status == 'hidden' %}selected{% endif %}>Hidden</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="no_telp">No. Telp</label>
+              <input id="no_telp" name="no_telp" value="{{ form.get('no_telp', '') }}" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="url_website">Website</label>
+              <input id="url_website" name="url_website" value="{{ form.get('url_website', '') }}" class="form-control">
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input id="mandatory_lock" name="mandatory_lock" type="checkbox" class="form-check-input" {% if form.get('mandatory_lock') %}checked{% endif %}>
+                <label class="form-check-label" for="mandatory_lock">Mandatory lock</label>
+                <div class="form-text">Protect this record from automated overwrite.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Address & Coordinates</h3></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="alamat_lengkap">Alamat Lengkap</label>
+              <textarea id="alamat_lengkap" name="alamat_lengkap" rows="3" class="form-control">{{ form.get('alamat_lengkap', '') }}</textarea>
+            </div>
+            {% for field, label in [
+              ('detail_jalan', 'Detail Jalan'),
+              ('kecamatan', 'Kecamatan'),
+              ('kabupaten', 'Kabupaten'),
+              ('provinsi', 'Provinsi'),
+              ('kode_pos', 'Kode Pos'),
+              ('longitude', 'Longitude'),
+              ('latitude', 'Latitude')
+            ] %}
+            <div class="col-md-6">
+              <label class="form-label" for="{{ field }}">{{ label }}</label>
+              <input id="{{ field }}" name="{{ field }}" value="{{ form.get(field, 'Bali') if field == 'provinsi' else form.get(field, '') }}" class="form-control">
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Images</h3></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label" for="image_files">Upload from Device / PC</label>
+            <input id="image_files" name="image_files" type="file" accept="image/*" multiple class="form-control">
+            <div id="image-file-count" class="form-text">No files selected.</div>
+            <div class="form-text">Files will be converted to WebP and uploaded to R2 as <code>bro_dewata/{slug}/1.webp</code>, <code>2.webp</code>, and so on.</div>
+          </div>
+          <div>
+            <label class="form-label" for="image_urls">Image URLs</label>
+            <textarea id="image_urls" name="image_urls" rows="5" class="form-control" placeholder="https://cdn.brodewata.com/bro_dewata/gilimanuk-bay/1.webp">{{ form.get('image_urls', '') }}</textarea>
+            <div class="form-text">Optional. One URL per line.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">SEO / Content</h3></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label" for="meta_title">Meta Title</label>
+            <input id="meta_title" name="meta_title" value="{{ form.get('meta_title', '') }}" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="meta_description">Meta Description</label>
+            <textarea id="meta_description" name="meta_description" rows="4" class="form-control">{{ form.get('meta_description', '') }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="jalur_wisata">Jalur Wisata</label>
+            <textarea id="jalur_wisata" name="jalur_wisata" rows="5" class="form-control">{{ form.get('jalur_wisata', '') }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="konten_halaman_website">Konten Halaman Website</label>
+            <textarea id="konten_halaman_website" name="konten_halaman_website" rows="12" class="form-control">{{ form.get('konten_halaman_website', '') }}</textarea>
+          </div>
+          <div class="mb-0">
+            <label class="form-label" for="faqs_json">FAQs JSON</label>
+            <textarea id="faqs_json" name="faqs_json" rows="7" class="form-control font-monospace small" placeholder='[{"question":"What is the best time to visit?","answer":"April to October."}]'>{{ form.get('faqs_json', '') }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card card-outline card-secondary">
+        <div class="card-header"><h3 class="card-title">Source</h3></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label" for="place_id">Google Place ID</label>
+            <input id="place_id" name="place_id" value="{{ form.get('place_id', '') }}" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="google_maps_url">Google Maps URL</label>
+            <input id="google_maps_url" name="google_maps_url" value="{{ form.get('google_maps_url', '') }}" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="business_status">Business Status</label>
+            <input id="business_status" name="business_status" value="{{ form.get('business_status', 'OPERATIONAL') }}" class="form-control">
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label" for="rating">Rating</label>
+              <input id="rating" name="rating" value="{{ form.get('rating', '') }}" class="form-control">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="user_ratings_total">Reviews</label>
+              <input id="user_ratings_total" name="user_ratings_total" value="{{ form.get('user_ratings_total', '') }}" class="form-control">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-outline card-primary">
+        <div class="card-body d-grid gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save me-1"></i>Create Property
+          </button>
+          <a href="/admin/properties" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Cancel
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const nameInput = document.getElementById("nama_tempat");
+const slugInput = document.getElementById("slug");
+const fileInput = document.getElementById("image_files");
+const fileCount = document.getElementById("image-file-count");
+
+function slugify(value) {
+  return String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+nameInput?.addEventListener("input", () => {
+  if (!slugInput || slugInput.dataset.touched === "true") return;
+  slugInput.value = slugify(nameInput.value);
+});
+
+slugInput?.addEventListener("input", () => {
+  slugInput.dataset.touched = "true";
+  slugInput.value = slugify(slugInput.value);
+});
+
+fileInput?.addEventListener("change", () => {
+  const count = fileInput.files ? fileInput.files.length : 0;
+  fileCount.textContent = count ? `${count} file${count > 1 ? "s" : ""} selected.` : "No files selected.";
+});
+</script>
+{% endblock %}

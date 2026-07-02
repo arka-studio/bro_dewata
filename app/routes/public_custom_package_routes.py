@@ -59,7 +59,7 @@ def _whatsapp_number() -> str:
 
 def _image_url(value: str | None) -> str:
     if not value:
-        return "/static/uploads/units/tier-standard-6a0955.webp"
+        return "/static/uploads/units/tier-standart-b04bf6.webp"
     if value.startswith(("http://", "https://", "/")):
         return value
     return f"/{value}"

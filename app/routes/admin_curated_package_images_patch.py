@@ -14,6 +14,7 @@ from app.core.auth import require_admin
 from app.core.database import get_collection
 from app.routes import admin_packages
 from app.routes.admin_curated_package_patch import (
+    _clean_duration_type,
     _clean,
     _clean_list,
     _clean_object_list,
@@ -78,6 +79,8 @@ async def update_curated_package_with_images_api(request: Request, slug: str, ad
     for field in ["name", "subtitle", "vendor_slug", "overview", "category_id"]:
         if field in payload:
             set_data[field] = _clean(payload.get(field))
+    if "duration_type" in payload:
+        set_data["duration_type"] = _clean_duration_type(payload.get("duration_type"))
 
     if "experience_theme" in payload or "theme" in payload:
         set_data["experience_theme"] = _clean(payload.get("experience_theme") or payload.get("theme") or "custom")

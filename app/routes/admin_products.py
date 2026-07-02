@@ -17,6 +17,8 @@ from fastapi.templating import Jinja2Templates
 
 from app.core.auth import require_admin
 from app.core.database import get_collection
+from app.services.property_image_service import property_image_path_prefix, upload_property_images
+from app.services.r2_storage_service import R2StorageError
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
@@ -117,6 +119,74 @@ def _clean_image_list(images: list[Any]) -> list[str]:
         cleaned.append(url)
         seen.add(url)
     return cleaned
+
+
+def _clean_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _slugify(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", _clean_text(value).lower()).strip("-")
+    return slug or "property"
+
+
+def _to_float(value: Any) -> float | None:
+    text = _clean_text(value)
+    if not text:
+        return None
+    return float(text)
+
+
+def _to_int(value: Any) -> int | None:
+    text = _clean_text(value)
+    if not text:
+        return None
+    return int(text)
+
+
+def _form_bool(value: Any) -> bool:
+    return _clean_text(value).lower() in {"1", "true", "yes", "on", "published"}
+
+
+def _parse_property_faqs(raw_value: Any) -> list[dict[str, str]]:
+    value = _clean_text(raw_value)
+    if not value:
+        return []
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="FAQ must be a valid JSON array.") from exc
+    if not isinstance(parsed, list):
+        raise HTTPException(status_code=400, detail="FAQ must be a JSON array.")
+
+    faqs = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        question = _clean_text(item.get("question"))
+        answer = _clean_text(item.get("answer"))
+        if question or answer:
+            faqs.append({"question": question, "answer": answer})
+    return faqs
+
+
+def _property_create_form_context(form: dict[str, Any] | None = None, error: str | None = None) -> dict[str, Any]:
+    return {
+        "form": form or {},
+        "error": error,
+        "property_types": [
+            "tourist_attraction",
+            "restaurant",
+            "cafe",
+            "hotel",
+            "villa",
+            "beach",
+            "temple",
+            "waterfall",
+            "activity",
+            "point_of_interest",
+        ],
+    }
 
 
 def _validate_option_type(option_type: str) -> str:
@@ -452,6 +522,158 @@ async def admin_properties_list(
             "counts": payload["counts"],
         },
     )
+
+
+@router.get("/admin/properties/create", response_class=HTMLResponse)
+async def create_property_page(request: Request, admin: dict = Depends(require_admin)):
+    return templates.TemplateResponse(
+        "admin/products/property_create.html",
+        {
+            "request": request,
+            "title": "Create Property - Bro Dewata Admin",
+            "admin": admin,
+            **_property_create_form_context(),
+        },
+    )
+
+
+@router.post("/admin/properties/create", response_class=HTMLResponse)
+async def create_property(request: Request, admin: dict = Depends(require_admin)):
+    form = await request.form()
+    form_values = {key: _clean_text(form.get(key)) for key in form.keys() if key != "image_files"}
+
+    def render_error(message: str, status_code: int = 400) -> HTMLResponse:
+        return templates.TemplateResponse(
+            "admin/products/property_create.html",
+            {
+                "request": request,
+                "title": "Create Property - Bro Dewata Admin",
+                "admin": admin,
+                **_property_create_form_context(form_values, message),
+            },
+            status_code=status_code,
+        )
+
+    nama_tempat = _clean_text(form.get("nama_tempat"))
+    if not nama_tempat:
+        return render_error("Nama tempat wajib diisi.")
+
+    slug = _slugify(_clean_text(form.get("slug")) or nama_tempat)
+    tipe_produk = _clean_text(form.get("tipe_produk")) or "tourist_attraction"
+    collection = get_collection("properties")
+    if await collection.find_one({"slug": slug}):
+        return render_error("Slug sudah dipakai. Gunakan slug lain.")
+
+    try:
+        longitude = _to_float(form.get("longitude"))
+        latitude = _to_float(form.get("latitude"))
+        rating = _to_float(form.get("rating"))
+        user_ratings_total = _to_int(form.get("user_ratings_total"))
+        faqs = _parse_property_faqs(form.get("faqs_json"))
+    except (TypeError, ValueError):
+        return render_error("Koordinat, rating, dan total review harus berupa angka.")
+    except HTTPException as exc:
+        return render_error(str(exc.detail))
+
+    manual_images = _clean_image_list(_clean_text(form.get("image_urls")).splitlines())
+    image_files = form.getlist("image_files")
+    try:
+        uploaded_items = await upload_property_images(
+            image_files,  # type: ignore[arg-type]
+            property_slug=slug,
+            start_position=1,
+            max_files=12,
+        )
+    except R2StorageError as exc:
+        return render_error(str(exc))
+
+    uploaded_urls = [item["url"] for item in uploaded_items if item.get("url")]
+    images = _clean_image_list(uploaded_urls + manual_images)
+    cover_url = images[0] if images else ""
+    now = datetime.now(timezone.utc)
+    status_value = _clean_text(form.get("status")) or "draft"
+    is_published = status_value == "published" or _form_bool(form.get("is_published"))
+
+    coordinates = None
+    if longitude is not None and latitude is not None:
+        coordinates = [longitude, latitude]
+
+    source: dict[str, Any] = {
+        "provider": "manual_admin",
+        "types": [tipe_produk],
+        "primary_type": tipe_produk,
+        "place_id": _clean_text(form.get("place_id")),
+        "google_maps_url": _clean_text(form.get("google_maps_url")),
+        "business_status": _clean_text(form.get("business_status")) or "OPERATIONAL",
+    }
+    if rating is not None:
+        source["rating"] = rating
+    if user_ratings_total is not None:
+        source["user_ratings_total"] = user_ratings_total
+
+    image_source_mode = "manual_upload" if uploaded_items else "manual_url"
+    if uploaded_items and manual_images:
+        image_source_mode = "manual_mixed"
+
+    doc: dict[str, Any] = {
+        "slug": slug,
+        "nama_tempat": nama_tempat,
+        "name": nama_tempat,
+        "tipe_produk": tipe_produk,
+        "category_id": tipe_produk,
+        "alamat": {
+            "detail_jalan": _clean_text(form.get("detail_jalan")),
+            "kecamatan": _clean_text(form.get("kecamatan")),
+            "kabupaten": _clean_text(form.get("kabupaten")),
+            "provinsi": _clean_text(form.get("provinsi")) or "Bali",
+            "kode_pos": _clean_text(form.get("kode_pos")),
+            "alamat_lengkap": _clean_text(form.get("alamat_lengkap")),
+        },
+        "no_telp": _clean_text(form.get("no_telp")),
+        "url_website": _clean_text(form.get("url_website")),
+        "images": images,
+        "jalur_wisata": _clean_text(form.get("jalur_wisata")),
+        "konten_halaman_website": _clean_text(form.get("konten_halaman_website")),
+        "faqs": faqs,
+        "meta_data": {
+            "title": _clean_text(form.get("meta_title")) or nama_tempat,
+            "description": _clean_text(form.get("meta_description")),
+        },
+        "mandatory_lock": _form_bool(form.get("mandatory_lock")),
+        "status": status_value,
+        "source": source,
+        "enrichment": {
+            "content_status": "manual" if _clean_text(form.get("konten_halaman_website")) else "pending",
+            "image_status": "completed" if images else "pending",
+            "faq_status": "manual" if faqs else "pending",
+            "meta_status": "manual" if _clean_text(form.get("meta_title")) or _clean_text(form.get("meta_description")) else "pending",
+            "route_status": "manual" if _clean_text(form.get("jalur_wisata")) else "pending",
+            "generated_by": "manual_admin",
+            "generated_at": now,
+            "image_count": len(images),
+            "image_generated_at": now if uploaded_items else None,
+            "image_provider": "cloudflare_r2" if uploaded_items else None,
+            "image_source_mode": image_source_mode if images else "none",
+            "image_items": uploaded_items,
+            "image_r2_prefix": property_image_path_prefix(),
+        },
+        "created_at": now,
+        "updated_at": now,
+        "cover_url": cover_url,
+        "is_published": is_published,
+        "rating": rating,
+        "user_ratings_total": user_ratings_total,
+        "image_attributions": [],
+    }
+
+    if coordinates:
+        geo = {"type": "Point", "coordinates": coordinates}
+        doc["coordinates"] = coordinates
+        doc["location"] = geo
+        doc["koordinat"] = geo
+
+    await collection.insert_one(doc)
+    return RedirectResponse(url=f"/admin/properties/{slug}/edit?created=1", status_code=303)
 
 
 @router.get("/admin/pricing-options", response_class=HTMLResponse)

@@ -198,6 +198,18 @@ async def edit_experience_page(
     regions_col = get_collection("master_regions")
     tiers_col = get_collection("master_tiers")
     vendors_col = get_collection("vendors")
+
+    if user.get("role") not in ["admin", "super_admin"]:
+        if user.get("role") != "vendor":
+            raise HTTPException(status_code=403, detail="Only admins or vendors can edit experiences.")
+
+        current_vendor_slug = str(user.get("slug") or "").strip()
+        if not current_vendor_slug:
+            current_vendor = await vendors_col.find_one({"email": user.get("sub")})
+            current_vendor_slug = str((current_vendor or {}).get("slug") or "").strip()
+
+        if not current_vendor_slug or current_vendor_slug != str(vendor_slug or "").strip():
+            raise HTTPException(status_code=403, detail="You can only edit your own experience.")
     
     # Programmatically ensure 'transport' category is available
     transport_cat = await categories_col.find_one({"id": "transport"})

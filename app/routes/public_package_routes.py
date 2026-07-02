@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from urllib.parse import quote
 
 from fastapi import HTTPException, Query, Request
@@ -20,6 +21,12 @@ DURATION_OPTIONS = {
     "price_12h": 12,
 }
 
+DURATION_TYPE_META = {
+    "half-day": {"label": "Half Day", "hours": 6},
+    "full-day": {"label": "Full Day", "hours": 10},
+    "multi-day": {"label": "Multi-Day", "hours": 24},
+}
+
 
 def _whatsapp_number() -> str:
     return settings.BRO_DEWATA_WHATSAPP_NUMBER.strip().replace("+", "").replace(" ", "")
@@ -27,7 +34,7 @@ def _whatsapp_number() -> str:
 
 def _image_url(value: str | None) -> str:
     if not value:
-        return "/static/uploads/units/tier-standard-6a0955.webp"
+        return "/static/uploads/units/tier-standart-b04bf6.webp"
     if value.startswith(("http://", "https://", "/")):
         return value
     return f"/{value}"
@@ -78,6 +85,20 @@ def _duration_hours(package: dict) -> int:
     except (TypeError, ValueError):
         pass
     return DURATION_OPTIONS.get(_duration_key(package), 10)
+
+
+def _duration_type(package: dict, duration_hours: int | None = None) -> str:
+    explicit = str(package.get("duration_type") or "").strip().lower().replace("_", "-")
+    if explicit in DURATION_TYPE_META:
+        return explicit
+    hours = duration_hours if duration_hours is not None else _duration_hours(package)
+    return "half-day" if hours <= 6 else "full-day" if hours <= 12 else "multi-day"
+
+
+def _duration_label(duration_type: str, duration_hours: int) -> str:
+    if duration_type == "multi-day":
+        return DURATION_TYPE_META[duration_type]["label"]
+    return f"{duration_hours}H"
 
 
 def _route_status(package: dict) -> str:
@@ -137,7 +158,9 @@ async def _package_card(package: dict) -> dict:
         or "A curated Bali itinerary with private transport and local support."
     )
     destinations = package.get("destinations") or []
-    duration_hours = _duration_hours(package)
+    explicit_duration = str(package.get("duration_type") or "").strip().lower().replace("_", "-")
+    duration_hours = DURATION_TYPE_META.get(explicit_duration, {}).get("hours") or _duration_hours(package)
+    duration_type = _duration_type(package, duration_hours)
     card = {
         "name": package.get("name") or "Curated Bali Package",
         "slug": package.get("slug"),
@@ -147,7 +170,8 @@ async def _package_card(package: dict) -> dict:
         "cover_url": _image_url(package.get("cover_url")),
         "destination_count": len(destinations),
         "duration_hours": duration_hours,
-        "duration_type": "half-day" if duration_hours <= 6 else "full-day" if duration_hours <= 12 else "multi-day",
+        "duration_type": duration_type,
+        "duration_label": _duration_label(duration_type, duration_hours),
         "price": price,
         "price_text": _money(price, currency),
         "price_suffix": suffix,
@@ -174,7 +198,8 @@ async def packages_page(request: Request, q: str = Query(""), duration: str = Qu
     if duration in {"half-day", "full-day", "multi-day"}:
         cards = [card for card in cards if card.get("duration_type") == duration]
 
-    hero_package = next((card for card in cards if card.get("cover_url")), None) or (cards[0] if cards else None)
+    hero_candidates = [card for card in cards if card.get("cover_url")] or cards
+    hero_package = random.choice(hero_candidates) if hero_candidates else None
     return templates.TemplateResponse(
         "public/packages.html",
         {

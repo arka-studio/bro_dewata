@@ -14,13 +14,21 @@
                 Hidden items stay visible here and only disappear from the public listing.
             </p>
         </div>
-        <a href="/products?category_id=all"
-           target="_blank"
-           rel="noopener noreferrer"
-           class="btn-secondary !h-10 !px-5 !text-[11px] self-start sm:self-auto">
-            <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-            Public listing
-        </a>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {% if kind == "properties" %}
+            <a href="/admin/properties/create" class="btn-primary !h-10 !px-5 !text-[11px]">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+                Add Property
+            </a>
+            {% endif %}
+            <a href="/products?category_id=all"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn-secondary !h-10 !px-5 !text-[11px]">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                Public listing
+            </a>
+        </div>
     </div>
 
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

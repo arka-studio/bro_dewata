@@ -38,6 +38,17 @@
             </select>
           </div>
           <div class="col-md-6">
+            <label class="form-label d-block">Package Group</label>
+            <div class="btn-group w-100" role="group" aria-label="Package duration group">
+              <input type="radio" class="btn-check" name="duration_type" id="duration-half-day" value="half-day" autocomplete="off">
+              <label class="btn btn-outline-primary" for="duration-half-day">Half Day</label>
+              <input type="radio" class="btn-check" name="duration_type" id="duration-full-day" value="full-day" autocomplete="off" checked>
+              <label class="btn btn-outline-primary" for="duration-full-day">Full Day</label>
+              <input type="radio" class="btn-check" name="duration_type" id="duration-multi-day" value="multi-day" autocomplete="off">
+              <label class="btn btn-outline-primary" for="duration-multi-day">Multi-Day</label>
+            </div>
+          </div>
+          <div class="col-md-6">
             <label class="form-label" for="vendor_slug">Vendor Slug</label>
             <input id="vendor_slug" name="vendor_slug" value="bro-dewata" class="form-control">
           </div>
@@ -140,6 +151,7 @@ form.addEventListener("submit", async (event) => {
     name: value('name'),
     subtitle: value('subtitle'),
     experience_theme: value('experience_theme'),
+    duration_type: form.elements.duration_type.value,
     vendor_slug: value('vendor_slug'),
     currency: value('currency'),
     price_amount: numberOrNull('price_amount'),

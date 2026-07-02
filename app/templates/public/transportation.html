@@ -97,9 +97,9 @@
         </div>
       </div>
       <div class="relative aspect-[4/3] rounded-[32px] overflow-hidden shadow-ambient bg-surface-container border border-outline-variant/30">
-        <img alt="Private vehicle service in Bali" class="object-cover w-full h-full" src="/static/uploads/units/tier-luxury-e39e56.webp">
+        <img alt="{{ active_tier.label if active_tier else 'Private vehicle service in Bali' }}" class="object-cover w-full h-full" src="{{ active_tier_cover_url or fallback_hero_url }}">
         <div class="absolute inset-x-6 bottom-6 glass-card p-4 rounded-2xl shadow-sm flex items-center justify-between gap-4">
-          <div class="flex items-center gap-3"><div class="bg-primary-container/20 p-2.5 rounded-full text-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">verified</span></div><div><p class="font-extrabold text-on-surface">Bali Car Rental & Transfer</p><p class="text-xs text-on-surface-variant font-medium">Simple booking: Search route → choose vehicle → pay securely</p></div></div>
+          <div class="flex items-center gap-3"><div class="bg-primary-container/20 p-2.5 rounded-full text-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">verified</span></div><div><p class="font-extrabold text-on-surface">{{ active_tier.label if active_tier else 'Bali Car Rental & Transfer' }}</p><p class="text-xs text-on-surface-variant font-medium">Simple booking: Search route → choose vehicle → pay securely</p></div></div>
           <span class="material-symbols-outlined text-primary">arrow_forward</span>
         </div>
       </div>
@@ -142,18 +142,19 @@
           <p class="text-on-surface-variant max-w-xl leading-relaxed">Tier cards are informational. Final selectable vehicles appear after route, date, pax, and luggage are calculated.</p>
         </div>
         <div class="grid md:grid-cols-3 gap-6">
-          <article id="tier-standard" class="bg-white rounded-3xl overflow-hidden border border-outline-variant/30 shadow-sm flex flex-col">
-            <div class="relative aspect-[4/3] bg-surface-container"><img alt="Standard MPV" class="w-full h-full object-cover" src="/static/uploads/units/tier-standard-6a0955.webp"><span class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-extrabold">Standard</span></div>
-            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">Standard MPV</h3><p class="text-on-surface-variant mb-5 flex-grow">Efficient option for small groups and everyday Bali routes.</p><p class="font-extrabold mb-5">Starts from IDR 450,000</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="/transportation/private-drop-off">Calculate route first</a></div>
+          {% for tier in tier_cards %}
+          {% set is_active = tier.id == active_tier_id %}
+          <article id="tier-{{ tier.id }}" class="bg-white rounded-3xl overflow-hidden border shadow-sm flex flex-col {{ 'border-primary ring-4 ring-[#00b14f]/20' if is_active else 'border-outline-variant/30' }}">
+            <a href="/transportation?tier={{ tier.id }}#tiers-section" class="relative aspect-[4/3] bg-surface-container block">
+              <img alt="{{ tier.label }}" class="w-full h-full object-cover" src="{{ tier.cover_url }}">
+              <span class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-extrabold">{{ tier.label }}</span>
+              {% if is_active %}
+              <span class="absolute top-4 right-4 bg-primary text-white px-3 py-1 rounded-full text-xs font-extrabold">Selected</span>
+              {% endif %}
+            </a>
+            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">{{ tier.label }}</h3><p class="text-on-surface-variant mb-5 flex-grow">{{ tier.description }}</p><p class="font-extrabold mb-5">{{ tier.price_label }}</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="{{ tier.cta_href }}">{{ tier.cta_label }}</a></div>
           </article>
-          <article id="tier-premium" class="bg-white rounded-3xl overflow-hidden border border-outline-variant/30 shadow-sm flex flex-col">
-            <div class="relative aspect-[4/3] bg-surface-container"><img alt="Premium Van" class="w-full h-full object-cover" src="/static/uploads/units/tier-premium-4c4d94.webp"><span class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-extrabold">Premium</span></div>
-            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">Premium Van</h3><p class="text-on-surface-variant mb-5 flex-grow">Comfortable tier for families, groups, and luggage-heavy trips.</p><p class="font-extrabold mb-5">Starts from IDR 1,200,000</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="/transportation/airport-transfer">Check airport route</a></div>
-          </article>
-          <article id="tier-luxury" class="bg-white rounded-3xl overflow-hidden border border-outline-variant/30 shadow-sm flex flex-col">
-            <div class="relative aspect-[4/3] bg-surface-container"><img alt="Luxury SUV" class="w-full h-full object-cover" src="/static/uploads/units/tier-luxury-66a6af.webp"><span class="absolute top-4 left-4 bg-[#E6F7ED] text-primary px-3 py-1 rounded-full text-xs font-extrabold">Luxury</span></div>
-            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">Luxury SUV</h3><p class="text-on-surface-variant mb-5 flex-grow">Higher comfort for premium airport transfers and executive trips.</p><p class="font-extrabold mb-5">Starts from IDR 2,500,000</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="/transportation/airport-transfer">Check availability</a></div>
-          </article>
+          {% endfor %}
         </div>
       </div>
     </section>

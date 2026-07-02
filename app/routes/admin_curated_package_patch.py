@@ -53,6 +53,12 @@ WEEKDAYS = {
     "sunday": "Sunday",
 }
 
+DURATION_TYPE_OPTIONS = {
+    "half-day": "Half Day",
+    "full-day": "Full Day",
+    "multi-day": "Multi-Day",
+}
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -94,6 +100,11 @@ async def _unique_slug(name: str, requested_slug: str | None = None, current_slu
 
 def _clean(value: Any) -> str:
     return str(value or "").strip()
+
+
+def _clean_duration_type(value: Any) -> str:
+    clean = _clean(value).lower().replace("_", "-")
+    return clean if clean in DURATION_TYPE_OPTIONS else "full-day"
 
 
 def _clean_list(values: Any) -> list[str]:
@@ -338,6 +349,7 @@ def _default_curated_package_doc(payload: dict[str, Any], slug: str) -> dict[str
         "slug": slug,
         "category_id": _clean(payload.get("category_id") or "tour-package"),
         "package_type": "curated_experience",
+        "duration_type": _clean_duration_type(payload.get("duration_type")),
         "experience_theme": _clean(payload.get("experience_theme") or payload.get("theme") or "custom"),
         "target_audience": _clean_list(payload.get("target_audience") or []),
         "vendor_slug": _clean(payload.get("vendor_slug") or "bro-dewata"),
@@ -380,6 +392,7 @@ async def _get_package(slug: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="Package not found.")
     item = _json_safe(package)
     item.setdefault("package_type", "curated_experience")
+    item["duration_type"] = _clean_duration_type(item.get("duration_type"))
     item.setdefault("experience_theme", item.get("theme") or "custom")
     item.setdefault("subtitle", "")
     item.setdefault("overview", item.get("description") or "")
@@ -409,6 +422,7 @@ async def curated_package_editor(slug: str, request: Request, admin: dict = Depe
             "package": package,
             "package_json": json.dumps(package, ensure_ascii=False, default=str),
             "theme_options": THEME_OPTIONS,
+            "duration_type_options": DURATION_TYPE_OPTIONS,
             "price_units": PRICE_UNITS,
             "weekdays": WEEKDAYS,
         },
@@ -444,6 +458,8 @@ async def update_curated_package_api(request: Request, slug: str, admin: dict = 
     for field in ["name", "subtitle", "vendor_slug", "cover_url", "overview", "category_id"]:
         if field in payload:
             set_data[field] = _clean(payload.get(field))
+    if "duration_type" in payload:
+        set_data["duration_type"] = _clean_duration_type(payload.get("duration_type"))
     if "experience_theme" in payload or "theme" in payload:
         set_data["experience_theme"] = _clean(payload.get("experience_theme") or payload.get("theme") or "custom")
     if "slug" in payload and _clean(payload.get("slug")) and _clean(payload.get("slug")) != slug:

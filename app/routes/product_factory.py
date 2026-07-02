@@ -6,7 +6,7 @@ base activities + add-ons + pricing rules.
 All data is stored in and served from the MongoDB `products` collection.
 """
 
-from fastapi import APIRouter, Form, HTTPException, status, UploadFile, File, Request, Query
+from fastapi import APIRouter, Depends, Form, HTTPException, status, UploadFile, File, Request, Query
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from typing import List, Optional
@@ -14,10 +14,12 @@ import logging
 import re
 
 from app.core.database import get_collection
+from app.core.auth import require_user
 from app.models.product import ProductModel, PricingRule, TransportDetail, ActivityDetail, TransportSpecifications
 from app.core.image_engine import process_product_image
 
 router = APIRouter()
+manager_router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
 logger = logging.getLogger(__name__)
 
@@ -162,6 +164,34 @@ def get_pagination_items(current_page: int, total_pages: int) -> list[int | str]
     ]
 
 
+def _is_admin_user(user: dict) -> bool:
+    return user.get("role") in {"admin", "super_admin"}
+
+
+def _user_vendor_slug(user: dict) -> str | None:
+    slug = user.get("slug")
+    return str(slug).strip() if slug else None
+
+
+def _require_product_manager(
+    user: dict,
+    *,
+    product: dict | None = None,
+    vendor_slug: str | None = None,
+) -> None:
+    """Allow admins or the vendor that owns the product/vendor_slug."""
+    if _is_admin_user(user):
+        return
+
+    if user.get("role") != "vendor":
+        raise HTTPException(status_code=403, detail="Only admins or vendors can manage products.")
+
+    expected_slug = str(vendor_slug or (product or {}).get("vendor_slug") or "").strip()
+    current_slug = _user_vendor_slug(user)
+    if not current_slug or not expected_slug or current_slug != expected_slug:
+        raise HTTPException(status_code=403, detail="You can only manage your own products.")
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.get("/", response_class=HTMLResponse, summary="List published products")
@@ -280,7 +310,7 @@ async def list_products(
     })
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED, summary="Create a tour package")
+@manager_router.post("/", status_code=status.HTTP_201_CREATED, summary="Create a tour package")
 async def create_product(
     name:        Optional[str] = Form(None),
     slug:        Optional[str] = Form(None),
@@ -301,7 +331,10 @@ async def create_product(
     cover_photo: Optional[UploadFile] = File(None),
     exterior_photo: Optional[UploadFile] = File(None),
     interior_photo: Optional[UploadFile] = File(None),
+    user: dict = Depends(require_user),
 ):
+    _require_product_manager(user, vendor_slug=vendor_slug)
+
     def slugify(text: str) -> str:
         text = text.lower().strip()
         text = re.sub(r"[^a-z0-9]+", "-", text)
@@ -456,9 +489,14 @@ async def get_product(request: Request, slug: str):
     })
 
 
-@router.patch("/{slug}/publish", summary="Toggle product published state")
-async def toggle_publish(slug: str, publish: str = "true"):
+@manager_router.patch("/{slug}/publish", summary="Toggle product published state")
+async def toggle_publish(slug: str, publish: str = "true", user: dict = Depends(require_user)):
     col = get_collection("products")
+    product = await col.find_one({"slug": slug})
+    if not product:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail="Product not found.")
+    _require_product_manager(user, product=product)
     
     # Explicitly convert string to bool since HTMX sends as string
     is_live = publish.lower() == "true"
@@ -473,7 +511,7 @@ async def toggle_publish(slug: str, publish: str = "true"):
         return HTMLResponse(content=f"""
             <div id="publish-status-{slug}">
                 <button class="chip-active !h-6 !px-2 !text-[9px] !rounded-lg hover:opacity-80 transition-opacity"
-                        hx-patch="/products/{slug}/publish?publish=false"
+                        hx-patch="/admin/products/{slug}/publish?publish=false"
                         hx-target="#publish-status-{slug}"
                         hx-swap="outerHTML">
                     LIVE
@@ -484,7 +522,7 @@ async def toggle_publish(slug: str, publish: str = "true"):
         return HTMLResponse(content=f"""
             <div id="publish-status-{slug}">
                 <button class="chip !h-6 !px-2 !text-[9px] !rounded-lg hover:bg-primary/20 hover:text-primary transition-all"
-                        hx-patch="/products/{slug}/publish?publish=true"
+                        hx-patch="/admin/products/{slug}/publish?publish=true"
                         hx-target="#publish-status-{slug}"
                         hx-swap="outerHTML">
                     DRAFT
@@ -493,7 +531,7 @@ async def toggle_publish(slug: str, publish: str = "true"):
         """)
 
 
-@router.post("/{slug}/update", summary="Update an existing experience")
+@manager_router.post("/{slug}/update", summary="Update an existing experience")
 async def update_product(
     slug:         str,
     name:         Optional[str] = Form(None),
@@ -522,12 +560,17 @@ async def update_product(
     exterior_photo: Optional[UploadFile] = File(None),
     interior_photo: Optional[UploadFile] = File(None),
     # Vendor context
-    vendor_slug:  str           = Form(...)
+    vendor_slug:  str           = Form(...),
+    user: dict = Depends(require_user),
 ):
     products_col = get_collection("products")
     existing = await products_col.find_one({"slug": slug})
     if not existing:
         raise HTTPException(status_code=404, detail="Product not found")
+    _require_product_manager(user, product=existing)
+
+    if not _is_admin_user(user) and str(vendor_slug).strip() != str(existing.get("vendor_slug") or "").strip():
+        raise HTTPException(status_code=403, detail="You can only update your own vendor products.")
 
     if not service_types:
         raise HTTPException(status_code=400, detail="Please select at least one transport service category.")
@@ -607,9 +650,14 @@ async def update_product(
     return RedirectResponse(url=f"/admin/vendor/experiences/{slug}/edit?success=Product+updated+successfully.", status_code=303)
 
 
-@router.delete("/{slug}", summary="Delete an experience")
-async def delete_product(slug: str):
+@manager_router.delete("/{slug}", summary="Delete an experience")
+async def delete_product(slug: str, user: dict = Depends(require_user)):
     products_col = get_collection("products")
+    existing = await products_col.find_one({"slug": slug})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Product not found")
+    _require_product_manager(user, product=existing)
+
     res = await products_col.delete_one({"slug": slug})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")

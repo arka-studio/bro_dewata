@@ -65,6 +65,7 @@ from app.routes import vendors, master_data, product_factory, admin, vendor_port
 app.include_router(vendors.router, prefix="/admin/vendors", tags=["Admin Vendors"])
 app.include_router(master_data.router, prefix="/admin/master-data", tags=["Master Data"])
 app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
+app.include_router(product_factory.manager_router, prefix="/admin/products", tags=["Admin Product Factory"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(admin_products.router, tags=["Admin Products"])
 app.include_router(admin_packages.router, tags=["Admin Packages"])

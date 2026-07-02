@@ -14,7 +14,7 @@ FALLBACK_TIERS = [
         "id": "standart",
         "label": "Standard MPV",
         "description": "Toyota Avanza, Daihatsu Xenia, Suzuki Ertiga",
-        "cover_url": "static/uploads/units/tier-standard-6a0955.webp",
+        "cover_url": "static/uploads/units/tier-standart-b04bf6.webp",
         "is_active": True,
         "pricing": {
             "currency": "IDR",

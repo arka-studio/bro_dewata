@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 from app.core.auth import require_admin
 from app.routes import admin_packages
 from app.routes.admin_curated_package_patch import (
+    DURATION_TYPE_OPTIONS,
     PRICE_UNITS,
     THEME_OPTIONS,
     WEEKDAYS,
@@ -27,6 +28,7 @@ async def curated_package_editor_with_upload(slug: str, request: Request, admin:
             "package": package,
             "package_json": json.dumps(package, ensure_ascii=False, default=str),
             "theme_options": THEME_OPTIONS,
+            "duration_type_options": DURATION_TYPE_OPTIONS,
             "price_units": PRICE_UNITS,
             "weekdays": WEEKDAYS,
         },
