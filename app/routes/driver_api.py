@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from typing import Optional
+from pydantic import BaseModel, Field
 from app.core.auth_driver import require_driver
 from app.models.driver import (
     DriverLoginRequest, 
@@ -9,8 +10,15 @@ from app.models.driver import (
 )
 from app.services.driver_service import DriverService
 from app.services.booking_service import BookingService
+from app.services.driver_assignment_service import accept_job as accept_assigned_job, reject_job as reject_assigned_job
 
 router = APIRouter()
+
+
+class DriverFcmTokenRequest(BaseModel):
+    token: str = Field(..., min_length=10)
+    platform: str = "unknown"
+    device_id: Optional[str] = None
 
 @router.post("/auth/login")
 async def driver_login(payload: DriverLoginRequest):
@@ -32,6 +40,17 @@ async def update_online_status(payload: OnlineStatusUpdate, driver: dict = Depen
     driver_id = driver.get("driver_id")
     updated_profile = await DriverService.update_online_status(driver_id, payload.is_online)
     return {"ok": True, "data": updated_profile}
+
+@router.post("/me/fcm-token")
+async def register_fcm_token(payload: DriverFcmTokenRequest, driver: dict = Depends(require_driver)):
+    driver_id = driver.get("driver_id")
+    updated_profile = await DriverService.register_fcm_token(
+        driver_id,
+        payload.token,
+        platform=payload.platform,
+        device_id=payload.device_id,
+    )
+    return {"ok": True, "data": {"driver_id": updated_profile.get("_id"), "fcm_token_registered": True}}
 
 @router.get("/dashboard")
 async def get_dashboard(driver: dict = Depends(require_driver)):
@@ -58,13 +77,27 @@ async def get_job_detail(booking_id: str, driver: dict = Depends(require_driver)
 @router.post("/jobs/{booking_id}/accept")
 async def accept_job(booking_id: str, driver: dict = Depends(require_driver)):
     driver_id = driver.get("driver_id")
-    payload = BookingStatusUpdate(status="accepted", note="Driver accepted job")
-    updated_job = await BookingService.update_job_status(driver_id, booking_id, payload)
+    result = await accept_assigned_job(driver_id, booking_id)
+    if not result.get("ok"):
+        raise HTTPException(status_code=409, detail=result.get("reason") or "Unable to accept job")
+    updated_job = await BookingService.get_job_detail(driver_id, booking_id)
     return {"ok": True, "data": updated_job}
 
 @router.post("/jobs/{booking_id}/status")
 async def update_job_status(booking_id: str, payload: BookingStatusUpdate, driver: dict = Depends(require_driver)):
     driver_id = driver.get("driver_id")
+    requested_status = str(payload.status or "").strip().lower()
+    if requested_status in {"rejected", "reject", "declined", "decline"}:
+        result = await reject_assigned_job(driver_id, booking_id, payload.note)
+        if not result.get("ok"):
+            raise HTTPException(status_code=409, detail=result.get("reason") or "Unable to reject job")
+        return {"ok": True, "data": result}
+    if requested_status == "accepted":
+        result = await accept_assigned_job(driver_id, booking_id)
+        if not result.get("ok"):
+            raise HTTPException(status_code=409, detail=result.get("reason") or "Unable to accept job")
+        updated_job = await BookingService.get_job_detail(driver_id, booking_id)
+        return {"ok": True, "data": updated_job}
     updated_job = await BookingService.update_job_status(driver_id, booking_id, payload)
     return {"ok": True, "data": updated_job}
 

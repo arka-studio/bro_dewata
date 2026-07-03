@@ -14,6 +14,7 @@ class DriverService:
         await drivers_col.create_index("phone", unique=True, sparse=True)
         await drivers_col.create_index("is_active")
         await drivers_col.create_index("is_online")
+        await drivers_col.create_index("fcm_tokens.token")
         
         locations_col = get_collection("driver_locations")
         await locations_col.create_index("driver_id")
@@ -116,6 +117,51 @@ class DriverService:
         if not result:
             raise HTTPException(status_code=404, detail="Driver not found")
             
+        result["_id"] = str(result["_id"])
+        result.pop("hashed_password", None)
+        return result
+
+    @staticmethod
+    async def register_fcm_token(driver_id: str, token: str, platform: str = "unknown", device_id: str | None = None) -> dict:
+        try:
+            obj_id = ObjectId(driver_id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid driver id")
+
+        clean_token = str(token or "").strip()
+        if not clean_token:
+            raise HTTPException(status_code=422, detail="FCM token is required")
+
+        now = datetime.now(timezone.utc)
+        col = get_collection("driver_users")
+        await col.update_one(
+            {"_id": obj_id},
+            {
+                "$pull": {"fcm_tokens": {"token": clean_token}},
+            },
+        )
+        result = await col.find_one_and_update(
+            {"_id": obj_id},
+            {
+                "$push": {
+                    "fcm_tokens": {
+                        "token": clean_token,
+                        "platform": str(platform or "unknown").strip() or "unknown",
+                        "device_id": str(device_id or "").strip() or None,
+                        "updated_at": now,
+                    }
+                },
+                "$set": {
+                    "fcm_token": clean_token,
+                    "fcm_token_updated_at": now,
+                    "updated_at": now,
+                },
+            },
+            return_document=True,
+        )
+        if not result:
+            raise HTTPException(status_code=404, detail="Driver not found")
+
         result["_id"] = str(result["_id"])
         result.pop("hashed_password", None)
         return result

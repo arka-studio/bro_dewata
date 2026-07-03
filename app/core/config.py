@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     FIREBASE_PRIVATE_KEY_ID: str = ""
     FIREBASE_CLIENT_ID: str = ""
     FIREBASE_CLIENT_CERT_URL: str = ""
+    FIREBASE_ADMIN_CREDENTIALS_PATH: str = "credentials/bro-dewata-firebase-adminsdk-fbsvc-c2cf84bb72.json"
+    DRIVER_TEST_FCM_TOKEN: str = ""
 
     # ── Google Identity / FedCM: public/customer Google login only ───────────
     GOOGLE_OAUTH_CLIENT_ID: str = ""

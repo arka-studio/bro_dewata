@@ -2,6 +2,7 @@
 
 # ── project ignores ───────────────────────────────────────────────────────────
 .env
+credentials/
 __pycache__/
 *.py[cod]
 *.pyo

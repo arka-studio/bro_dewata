@@ -27,8 +27,16 @@ async def lifespan(app: FastAPI):
     """Manage startup and shutdown events."""
     await connect_to_mongo()
     from app.services.driver_service import DriverService
+    from app.services.driver_assignment_service import (
+        initialize_assignment_indexes,
+        start_assignment_timeout_worker,
+        stop_assignment_timeout_worker,
+    )
     await DriverService.initialize_indexes()
+    await initialize_assignment_indexes()
+    start_assignment_timeout_worker()
     yield
+    await stop_assignment_timeout_worker()
     await close_mongo_connection()
 
 

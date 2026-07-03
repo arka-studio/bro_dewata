@@ -8,6 +8,7 @@ from bson import ObjectId
 
 from app.core.config import settings
 from app.core.database import get_collection
+from app.services.driver_assignment_service import dispatch_paid_booking
 from app.services.midtrans_service import midtrans_service
 
 
@@ -385,6 +386,7 @@ async def update_booking_after_payment(payment: dict[str, Any], status: str, pai
             booking_collection=booking_collection,
             booking_id=booking_id,
         )
+        await dispatch_paid_booking(booking_collection, booking_id)
 
 
 async def create_payment_indexes() -> None:

@@ -8,6 +8,7 @@ This service only verifies Firebase ID tokens received from public auth pages.
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from firebase_admin import auth, credentials, get_app, initialize_app
@@ -34,6 +35,16 @@ def _missing_admin_settings() -> list[str]:
     return [name for name in _REQUIRED_ADMIN_SETTINGS if not _get_setting(name)]
 
 
+def _credentials_path() -> Path | None:
+    raw_path = _get_setting("FIREBASE_ADMIN_CREDENTIALS_PATH")
+    if not raw_path:
+        return None
+    path = Path(raw_path)
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    return path
+
+
 @lru_cache(maxsize=1)
 def get_firebase_admin_app():
     """Return the default Firebase Admin app, initializing it on first use."""
@@ -42,10 +53,18 @@ def get_firebase_admin_app():
     except ValueError:
         pass
 
+    credentials_path = _credentials_path()
+    if credentials_path and credentials_path.is_file():
+        cred = credentials.Certificate(str(credentials_path))
+        project_id = _get_setting("FIREBASE_PROJECT_ID")
+        if project_id:
+            return initialize_app(cred, {"projectId": project_id})
+        return initialize_app(cred)
+
     missing = _missing_admin_settings()
     if missing:
         raise FirebaseUserAuthError(
-            "Firebase Admin is not configured. Missing env: " + ", ".join(missing)
+            "Firebase Admin is not configured. Missing credential file or env: " + ", ".join(missing)
         )
 
     private_key = _get_setting("FIREBASE_PRIVATE_KEY").replace("\\n", "\n")
