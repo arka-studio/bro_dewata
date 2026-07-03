@@ -32,6 +32,18 @@ def _booking_code(booking: dict[str, Any]) -> str:
     return str(booking.get("booking_code") or booking.get("code") or booking.get("_id") or "-")
 
 
+def _serialize_value(value: Any) -> Any:
+    if isinstance(value, ObjectId):
+        return str(value)
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, list):
+        return [_serialize_value(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _serialize_value(item) for key, item in value.items()}
+    return value
+
+
 def _driver_vehicle_label(driver: dict[str, Any]) -> str:
     vehicle = driver.get("vehicle") or {}
     parts = [
@@ -53,6 +65,7 @@ def _driver_supports_service(driver: dict[str, Any], service_type: str) -> bool:
 def _driver_query(service_type: str, round_number: int) -> dict[str, Any]:
     return {
         "is_active": True,
+        "is_online": True,
         "status": "approved",
         "verification_status": "approved",
         f"vehicle.services.{service_type}": True,
@@ -71,12 +84,14 @@ async def initialize_assignment_indexes() -> None:
     await offers.create_index("status")
     await offers.create_index("expires_at")
     await offers.create_index([("booking_id", 1), ("status", 1)])
+    await offers.create_index([("driver_id", 1), ("status", 1), ("expires_at", 1)])
 
     states = get_collection("driver_assignment_state")
     await states.create_index("service_type", unique=True)
 
     drivers = get_collection("driver_users")
     await drivers.create_index("assignment.reject_skip_until_round")
+    await drivers.create_index("is_online")
     await drivers.create_index("vehicle.services.airport_transfer")
     await drivers.create_index("vehicle.services.private_drop_off")
 
@@ -265,6 +280,84 @@ async def dispatch_paid_booking(booking_collection: str, booking_id: str | Objec
     _print_offer(booking, driver, expires_at, int(state.get("round_number") or 1))
     await send_driver_job_offer_notification(driver=driver, booking=booking, offer=offer_doc)
     return {"ok": True, "reason": "offered", "driver_id": str(driver_id)}
+
+
+async def get_current_job_offer(driver_id: str) -> dict[str, Any]:
+    """Return the driver's active job offer for polling fallback."""
+    if not ObjectId.is_valid(str(driver_id)):
+        return {"has_offer": False, "reason": "invalid_driver_id"}
+
+    driver_oid = ObjectId(driver_id)
+    driver = await get_collection("driver_users").find_one(
+        {
+            "_id": driver_oid,
+            "is_active": True,
+            "is_online": True,
+            "status": "approved",
+            "verification_status": "approved",
+        },
+        {"_id": 1},
+    )
+    if not driver:
+        return {"has_offer": False, "reason": "driver_not_online_or_not_approved"}
+
+    await expire_stale_offers()
+
+    now = now_utc()
+    offer = await get_collection("driver_job_offers").find_one(
+        {"driver_id": driver_oid, "status": "offered", "expires_at": {"$gt": now}},
+        sort=[("expires_at", 1)],
+    )
+    if not offer:
+        return {"has_offer": False, "reason": "no_active_offer"}
+
+    booking_collection = offer.get("booking_collection") or "bookings"
+    booking = await get_collection(booking_collection).find_one(
+        {"_id": offer.get("booking_id"), "driver_id": driver_oid}
+    )
+    if not booking:
+        return {"has_offer": False, "reason": "booking_not_found"}
+
+    expires_at = offer.get("expires_at")
+    seconds_remaining = 0
+    if isinstance(expires_at, datetime):
+        seconds_remaining = max(0, int((expires_at - now).total_seconds()))
+
+    return {
+        "has_offer": True,
+        "offer": _serialize_value(offer),
+        "booking": _serialize_value(booking),
+        "seconds_remaining": seconds_remaining,
+        "server_time": now.isoformat(),
+    }
+
+
+async def dispatch_waiting_paid_bookings(limit: int = 20) -> dict[str, Any]:
+    """Retry paid transport bookings that are waiting for an online driver."""
+    bookings = await get_collection("bookings").find(
+        {
+            "service_type": {"$in": list(ASSIGNABLE_SERVICE_TYPES)},
+            "payment_status": "paid",
+            "status": "awaiting_driver",
+            "$or": [
+                {"driver_id": {"$exists": False}},
+                {"driver_id": None},
+                {"driver_id": ""},
+            ],
+        }
+    ).sort("created_at", 1).to_list(length=limit)
+
+    results = []
+    for booking in bookings:
+        result = await dispatch_paid_booking("bookings", booking["_id"])
+        results.append(
+            {
+                "booking_id": str(booking["_id"]),
+                "booking_code": _booking_code(booking),
+                **result,
+            }
+        )
+    return {"checked": len(bookings), "results": results}
 
 
 async def accept_job(driver_id: str, booking_id: str) -> dict[str, Any]:

@@ -119,6 +119,10 @@ class DriverService:
             
         result["_id"] = str(result["_id"])
         result.pop("hashed_password", None)
+        if is_online:
+            from app.services.driver_assignment_service import dispatch_waiting_paid_bookings
+
+            await dispatch_waiting_paid_bookings()
         return result
 
     @staticmethod

@@ -10,7 +10,11 @@ from app.models.driver import (
 )
 from app.services.driver_service import DriverService
 from app.services.booking_service import BookingService
-from app.services.driver_assignment_service import accept_job as accept_assigned_job, reject_job as reject_assigned_job
+from app.services.driver_assignment_service import (
+    accept_job as accept_assigned_job,
+    get_current_job_offer,
+    reject_job as reject_assigned_job,
+)
 
 router = APIRouter()
 
@@ -67,6 +71,12 @@ async def get_jobs(
     driver_id = driver.get("driver_id")
     jobs = await BookingService.get_driver_jobs(driver_id, status_filter=status, date_filter=date)
     return {"ok": True, "items": jobs, "total": len(jobs)}
+
+@router.get("/job-offers/current")
+async def get_current_offer(driver: dict = Depends(require_driver)):
+    driver_id = driver.get("driver_id")
+    offer = await get_current_job_offer(driver_id)
+    return {"ok": True, "data": offer}
 
 @router.get("/jobs/{booking_id}")
 async def get_job_detail(booking_id: str, driver: dict = Depends(require_driver)):

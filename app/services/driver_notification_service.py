@@ -7,7 +7,6 @@ from typing import Any
 from bson import ObjectId
 from firebase_admin import messaging
 
-from app.core.config import settings
 from app.core.database import get_collection
 from app.services.firebase_user_auth_service import FirebaseUserAuthError, get_firebase_admin_app
 
@@ -52,11 +51,6 @@ async def send_driver_job_offer_notification(
 ) -> dict[str, Any]:
     driver_id = driver.get("_id")
     tokens = _driver_tokens(driver)
-    token_source = "driver"
-    test_token = str(settings.DRIVER_TEST_FCM_TOKEN or "").strip()
-    if not tokens and test_token:
-        tokens = [test_token]
-        token_source = "test_fallback"
     booking_code = str(offer.get("booking_code") or booking.get("booking_code") or booking.get("_id") or "-")
 
     if not tokens:
@@ -130,7 +124,7 @@ async def send_driver_job_offer_notification(
     print(
         "[DriverNotification] FCM JOB OFFER "
         f"booking={booking_code} driver_id={driver_id} "
-        f"name={driver.get('name') or '-'} token_source={token_source} sent={response.success_count} failed={response.failure_count}",
+        f"name={driver.get('name') or '-'} sent={response.success_count} failed={response.failure_count}",
         flush=True,
     )
     return {
