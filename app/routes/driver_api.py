@@ -13,6 +13,7 @@ from app.services.booking_service import BookingService
 from app.services.driver_assignment_service import (
     accept_job as accept_assigned_job,
     get_current_job_offer,
+    poll_driver_job,
     reject_job as reject_assigned_job,
 )
 
@@ -26,8 +27,8 @@ class DriverFcmTokenRequest(BaseModel):
 
 @router.post("/auth/login")
 async def driver_login(payload: DriverLoginRequest):
-    result = await DriverService.authenticate_driver(payload)
-    return {"ok": True, "data": result.model_dump(by_alias=True, exclude_none=True)}
+    access_token = await DriverService.authenticate_driver(payload)
+    return {"access_token": access_token}
 
 @router.get("/me")
 async def get_my_profile(driver: dict = Depends(require_driver)):
@@ -57,9 +58,9 @@ async def register_fcm_token(payload: DriverFcmTokenRequest, driver: dict = Depe
     return {"ok": True, "data": {"driver_id": updated_profile.get("_id"), "fcm_token_registered": True}}
 
 @router.get("/dashboard")
-async def get_dashboard(driver: dict = Depends(require_driver)):
+async def get_dashboard(date: Optional[str] = Query(None), driver: dict = Depends(require_driver)):
     driver_id = driver.get("driver_id")
-    dashboard = await BookingService.get_driver_dashboard(driver_id)
+    dashboard = await BookingService.get_driver_dashboard(driver_id, date_filter=date)
     return {"ok": True, "data": dashboard}
 
 @router.get("/jobs")
@@ -77,6 +78,12 @@ async def get_current_offer(driver: dict = Depends(require_driver)):
     driver_id = driver.get("driver_id")
     offer = await get_current_job_offer(driver_id)
     return {"ok": True, "data": offer}
+
+@router.get("/jobs/poll")
+async def poll_jobs(driver: dict = Depends(require_driver)):
+    driver_id = driver.get("driver_id")
+    result = await poll_driver_job(driver_id)
+    return {"ok": True, "data": result}
 
 @router.get("/jobs/{booking_id}")
 async def get_job_detail(booking_id: str, driver: dict = Depends(require_driver)):

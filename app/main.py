@@ -7,6 +7,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -51,12 +52,26 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+from app.core.config import settings
+
+cors_origins = [
+    origin.strip()
+    for origin in str(settings.CORS_ALLOW_ORIGINS or "*").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins or ["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # Static files (uploads, css, js, …)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Jinja2 templates
 templates = Jinja2Templates(directory="app/templates")
-from app.core.config import settings
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 @app.exception_handler(RedirectException)

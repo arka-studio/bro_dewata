@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     BASE_URL: str = "http://127.0.0.1:8000"
     SECRET_KEY: str = "change-me-in-production"
     DEBUG: bool = True
+    CORS_ALLOW_ORIGINS: str = "*"
 
     # ── Business Contact ─────────────────────────────────────────────────────
     BRO_DEWATA_WHATSAPP_NUMBER: str = "628123456789"

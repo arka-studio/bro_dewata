@@ -13,15 +13,23 @@ from app.services.driver_notification_service import send_driver_job_offer_notif
 
 
 OFFER_TTL_SECONDS = 120
+POLL_INTERVAL_SECONDS = 5
 REJECT_SKIP_ROUNDS = 2
 ACTIVE_JOB_STATUSES = {"assigned", "accepted", "on_the_way", "arrived", "trip_started"}
 ASSIGNABLE_SERVICE_TYPES = {"airport_transfer", "private_drop_off"}
+DRIVER_SEARCH_STOPPED_STATUSES = {"no_driver_available"}
 
 _timeout_worker_task: asyncio.Task | None = None
 
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _ensure_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 def _service_type(booking: dict[str, Any]) -> str:
@@ -36,12 +44,73 @@ def _serialize_value(value: Any) -> Any:
     if isinstance(value, ObjectId):
         return str(value)
     if isinstance(value, datetime):
-        return value.isoformat()
+        return _ensure_utc(value).isoformat()
     if isinstance(value, list):
         return [_serialize_value(item) for item in value]
     if isinstance(value, dict):
         return {key: _serialize_value(item) for key, item in value.items()}
     return value
+
+
+def _first_present(*values: Any, default: Any = None) -> Any:
+    for value in values:
+        if value not in (None, ""):
+            return value
+    return default
+
+
+def build_job_preview(booking: dict[str, Any]) -> dict[str, Any]:
+    """Build a driver-safe job preview before the driver accepts an offer."""
+    request_details = booking.get("request_details") or {}
+    route = booking.get("route") or {}
+    pickup = route.get("pickup") or booking.get("pickup") or {}
+    destination = route.get("destination") or booking.get("destination") or {}
+    schedule = booking.get("schedule") or {}
+    passengers = booking.get("passengers") or {}
+    selected_vehicle = booking.get("selected_vehicle") or {}
+    pricing = booking.get("pricing") or booking.get("price") or {}
+
+    return _serialize_value(
+        {
+            "booking_id": booking.get("_id"),
+            "booking_code": _booking_code(booking),
+            "service_type": _service_type(booking),
+            "status": booking.get("status"),
+            "route": {
+                "pickup_name": _first_present(pickup.get("name"), request_details.get("pickup_name"), default="Pickup"),
+                "pickup_address": _first_present(pickup.get("address"), request_details.get("pickup_address"), default=""),
+                "destination_name": _first_present(destination.get("name"), request_details.get("destination_name"), default="Destination"),
+                "destination_address": _first_present(destination.get("address"), request_details.get("destination_address"), default=""),
+                "distance_text": _first_present(route.get("distance_text"), request_details.get("distance_text"), default=""),
+                "duration_text": _first_present(route.get("duration_text"), request_details.get("duration_text"), default=""),
+            },
+            "schedule": {
+                "date": _first_present(request_details.get("date"), schedule.get("date"), default=""),
+                "time": _first_present(request_details.get("time"), schedule.get("time"), default=""),
+                "transfer_type": request_details.get("transfer_type"),
+            },
+            "passengers": {
+                "adults": _first_present(request_details.get("adults"), passengers.get("adults"), default=0),
+                "children": _first_present(request_details.get("children"), passengers.get("children"), default=0),
+                "luggage": _first_present(request_details.get("luggage"), passengers.get("luggage"), default=0),
+            },
+            "vehicle": {
+                "label": _first_present(selected_vehicle.get("label"), selected_vehicle.get("name"), default="Private Vehicle"),
+                "tier_id": _first_present(selected_vehicle.get("tier_id"), selected_vehicle.get("tier"), default=""),
+            },
+            "pricing": {
+                "currency": _first_present(pricing.get("currency"), default="IDR"),
+                "estimated_total": _first_present(
+                    pricing.get("total_estimate"),
+                    pricing.get("estimated_total"),
+                    pricing.get("total"),
+                    pricing.get("final_amount"),
+                    pricing.get("amount"),
+                    default=0,
+                ),
+            },
+        }
+    )
 
 
 def _driver_vehicle_label(driver: dict[str, Any]) -> str:
@@ -136,11 +205,18 @@ async def _driver_already_offered(booking_id: ObjectId, driver_id: ObjectId) -> 
     )
 
 
+def _excluded_driver_ids(booking: dict[str, Any]) -> set[str]:
+    assignment = booking.get("assignment") or {}
+    excluded = assignment.get("excluded_driver_ids") or []
+    return {str(driver_id) for driver_id in excluded if driver_id}
+
+
 async def _find_next_driver(booking: dict[str, Any], state: dict[str, Any]) -> dict[str, Any] | None:
     service_type = _service_type(booking)
     round_number = int(state.get("round_number") or 1)
     last_driver_id = state.get("last_driver_id")
     booking_id = booking["_id"]
+    excluded_driver_ids = _excluded_driver_ids(booking)
 
     drivers = await get_collection("driver_users").find(_driver_query(service_type, round_number)).sort("created_at", 1).to_list(length=500)
     if not drivers:
@@ -156,6 +232,8 @@ async def _find_next_driver(booking: dict[str, Any], state: dict[str, Any]) -> d
     ordered_drivers = drivers[start_index:] + drivers[:start_index]
     for driver in ordered_drivers:
         driver_id = driver["_id"]
+        if str(driver_id) in excluded_driver_ids:
+            continue
         if not _driver_supports_service(driver, service_type):
             continue
         if await _driver_has_active_job(driver_id):
@@ -165,6 +243,30 @@ async def _find_next_driver(booking: dict[str, Any], state: dict[str, Any]) -> d
         return driver
 
     return None
+
+
+async def _mark_no_driver_available(bookings, booking_oid: ObjectId, reason: str) -> None:
+    now = now_utc()
+    await bookings.update_one(
+        {"_id": booking_oid},
+        {
+            "$unset": {
+                "driver_id": "",
+                "driver_snapshot": "",
+                "assignment.current_offer_driver_id": "",
+                "assignment.current_offer_expires_at": "",
+            },
+            "$set": {
+                "status": "no_driver_available",
+                "assignment.status": "no_driver_available",
+                "assignment.reason": reason,
+                "assignment.search_stopped": True,
+                "assignment.search_stopped_at": now,
+                "assignment.updated_at": now,
+                "updated_at": now,
+            },
+        },
+    )
 
 
 def _driver_snapshot(driver: dict[str, Any]) -> dict[str, Any]:
@@ -203,6 +305,9 @@ async def dispatch_paid_booking(booking_collection: str, booking_id: str | Objec
     if not booking:
         return {"ok": False, "reason": "booking_not_found"}
 
+    if booking.get("status") in DRIVER_SEARCH_STOPPED_STATUSES or (booking.get("assignment") or {}).get("search_stopped") is True:
+        return {"ok": False, "reason": "driver_search_stopped"}
+
     service_type = _service_type(booking)
     if service_type not in ASSIGNABLE_SERVICE_TYPES:
         return {"ok": False, "reason": "service_not_assignable"}
@@ -224,22 +329,12 @@ async def dispatch_paid_booking(booking_collection: str, booking_id: str | Objec
     state = await _next_round(service_type)
     driver = await _find_next_driver(booking, state)
     if not driver:
-        await bookings.update_one(
-            {"_id": booking_oid},
-            {
-                "$set": {
-                    "status": "awaiting_driver",
-                    "assignment.status": "no_eligible_driver",
-                    "assignment.last_attempt_at": now_utc(),
-                    "updated_at": now_utc(),
-                }
-            },
-        )
+        await _mark_no_driver_available(bookings, booking_oid, "no_eligible_driver")
         print(
-            f"[DriverAssignment] NO ELIGIBLE DRIVER booking={_booking_code(booking)} service={service_type} round={state.get('round_number')}",
+            f"[DriverAssignment] NO DRIVER AVAILABLE booking={_booking_code(booking)} service={service_type} round={state.get('round_number')} search_stopped=true",
             flush=True,
         )
-        return {"ok": False, "reason": "no_eligible_driver"}
+        return {"ok": False, "reason": "no_driver_available"}
 
     driver_id = driver["_id"]
     expires_at = now_utc() + timedelta(seconds=OFFER_TTL_SECONDS)
@@ -321,14 +416,57 @@ async def get_current_job_offer(driver_id: str) -> dict[str, Any]:
     expires_at = offer.get("expires_at")
     seconds_remaining = 0
     if isinstance(expires_at, datetime):
+        expires_at = _ensure_utc(expires_at)
         seconds_remaining = max(0, int((expires_at - now).total_seconds()))
 
     return {
         "has_offer": True,
         "offer": _serialize_value(offer),
-        "booking": _serialize_value(booking),
+        "job_preview": build_job_preview(booking),
         "seconds_remaining": seconds_remaining,
         "server_time": now.isoformat(),
+    }
+
+
+async def poll_driver_job(driver_id: str) -> dict[str, Any]:
+    """Mobile polling contract for the driver's currently offered job."""
+    offer_state = await get_current_job_offer(driver_id)
+    server_time = offer_state.get("server_time") or now_utc().isoformat()
+
+    if not offer_state.get("has_offer"):
+        return {
+            "has_job": False,
+            "reason": offer_state.get("reason") or "no_active_offer",
+            "poll_interval_seconds": POLL_INTERVAL_SECONDS,
+            "server_time": server_time,
+            "job": None,
+        }
+
+    offer = offer_state.get("offer") or {}
+    job_preview = offer_state.get("job_preview") or {}
+    booking_id = str(offer.get("booking_id") or job_preview.get("booking_id") or "")
+
+    return {
+        "has_job": True,
+        "reason": "active_offer",
+        "poll_interval_seconds": POLL_INTERVAL_SECONDS,
+        "seconds_remaining": offer_state.get("seconds_remaining", 0),
+        "server_time": server_time,
+        "job": {
+            "offer_id": str(offer.get("_id") or ""),
+            "booking_id": booking_id,
+            "booking_code": offer.get("booking_code") or job_preview.get("booking_code"),
+            "service_type": offer.get("service_type") or job_preview.get("service_type"),
+            "status": "offered",
+            "offered_at": offer.get("offered_at"),
+            "expires_at": offer.get("expires_at"),
+            "preview": job_preview,
+            "actions": {
+                "accept_url": f"/api/driver/jobs/{booking_id}/accept" if booking_id else "",
+                "reject_url": f"/api/driver/jobs/{booking_id}/status" if booking_id else "",
+                "detail_url": f"/api/driver/jobs/{booking_id}" if booking_id else "",
+            },
+        },
     }
 
 
@@ -339,6 +477,8 @@ async def dispatch_waiting_paid_bookings(limit: int = 20) -> dict[str, Any]:
             "service_type": {"$in": list(ASSIGNABLE_SERVICE_TYPES)},
             "payment_status": "paid",
             "status": "awaiting_driver",
+            "assignment.search_stopped": {"$ne": True},
+            "assignment.status": {"$nin": ["no_eligible_driver", "no_driver_available"]},
             "$or": [
                 {"driver_id": {"$exists": False}},
                 {"driver_id": None},
@@ -424,6 +564,7 @@ async def reject_job(driver_id: str, booking_id: str, note: str | None = None) -
     await get_collection(booking_collection).update_one(
         {"_id": booking_oid, "driver_id": driver_oid},
         {
+            "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
             "$unset": {"driver_id": "", "driver_snapshot": ""},
             "$set": {
                 "status": "awaiting_driver",
@@ -459,6 +600,7 @@ async def expire_stale_offers() -> int:
         await get_collection(booking_collection).update_one(
             {"_id": booking_oid, "driver_id": driver_oid},
             {
+                "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
                 "$unset": {"driver_id": "", "driver_snapshot": ""},
                 "$set": {
                     "status": "awaiting_driver",

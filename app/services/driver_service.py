@@ -3,7 +3,7 @@ from bson import ObjectId
 from fastapi import HTTPException, status
 from app.core.database import get_collection
 from app.core.security import verify_password, hash_password, create_access_token
-from app.models.driver import DriverUser, DriverLoginRequest, DriverLoginResponse, DriverCreateRequest, DriverLocationUpdate, DriverLocation
+from app.models.driver import DriverUser, DriverLoginRequest, DriverCreateRequest, DriverLocationUpdate, DriverLocation
 from datetime import datetime, timezone
 
 class DriverService:
@@ -68,7 +68,7 @@ class DriverService:
         return doc_dict
 
     @staticmethod
-    async def authenticate_driver(payload: DriverLoginRequest) -> DriverLoginResponse:
+    async def authenticate_driver(payload: DriverLoginRequest) -> str:
         col = get_collection("driver_users")
         query = {"$or": [{"email": payload.email_or_phone}, {"phone": payload.email_or_phone}]}
         driver = await col.find_one(query)
@@ -92,13 +92,7 @@ class DriverService:
         }
         access_token = create_access_token(token_data)
         
-        driver.pop("hashed_password", None)
-        driver["_id"] = driver_id_str
-        
-        return DriverLoginResponse(
-            access_token=access_token,
-            driver=driver
-        )
+        return access_token
 
     @staticmethod
     async def update_online_status(driver_id: str, is_online: bool) -> dict:

@@ -115,12 +115,6 @@ class DriverLoginRequest(BaseModel):
     password: str
 
 
-class DriverLoginResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    driver: dict
-
-
 class OnlineStatusUpdate(BaseModel):
     is_online: bool
 

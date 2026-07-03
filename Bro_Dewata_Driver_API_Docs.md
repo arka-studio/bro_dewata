@@ -27,23 +27,7 @@ Authenticate a driver using email/phone and password.
 - **Response (200 OK):**
   ```json
   {
-    "ok": true,
-    "data": {
-      "access_token": "eyJhbGci...",
-      "token_type": "bearer",
-      "driver": {
-        "_id": "60d5ec...",
-        "name": "Made",
-        "email": "made@example.com",
-        "phone": "628123456789",
-        "vehicle": {
-            "type": "MPV",
-            "brand": "Toyota",
-            "model": "Avanza",
-            "plate_number": "DK 1234 ABC"
-        }
-      }
-    }
+    "access_token": "eyJhbGci..."
   }
   ```
 
@@ -77,28 +61,76 @@ Toggle the driver's online/offline availability.
   ```
 - **Response:** Updated driver profile.
 
-### 1.4 Get Driver Dashboard
-**`GET /api/driver/dashboard`**
-Get daily summary and the next active job.
+### 1.4 Register FCM Token
+**`POST /api/driver/me/fcm-token`**
+Register the current device's Firebase Cloud Messaging token after driver login.
 - **Headers:** `Authorization: Bearer <token>`
+- **Request Body (JSON):**
+  ```json
+  {
+    "token": "fcm_token_from_driver_device",
+    "platform": "android",
+    "device_id": "optional-device-id"
+  }
+  ```
 - **Response (200 OK):**
   ```json
   {
     "ok": true,
     "data": {
-      "driver": { ... },
-      "summary": {
-        "today_jobs": 3,
-        "completed": 1,
-        "active_jobs": 1,
-        "estimated_earnings": 350000
-      },
-      "next_job": { ... } // Detailed booking object or null
+      "driver_id": "60d5ec...",
+      "fcm_token_registered": true
     }
   }
   ```
 
-### 1.5 List Jobs
+### 1.5 Get Driver Dashboard
+**`GET /api/driver/dashboard`**
+Get the driver's daily summary and next job in one request.
+- **Headers:** `Authorization: Bearer <token>`
+- **Query Parameters (Optional):**
+  - `date`: Format `YYYY-MM-DD`. Defaults to today's Bali date.
+- **Response (200 OK):**
+  ```json
+  {
+    "ok": true,
+    "data": {
+      "driver": {
+        "id": "driver_123",
+        "name": "Wayan Driver",
+        "avatar_url": "https://cdn.brodewata.com/drivers/wayan.webp",
+        "status": "online",
+        "rating": 4.9
+      },
+      "summary": {
+        "date": "2026-07-03",
+        "jobs_done": 12,
+        "earnings": 1450000,
+        "currency": "IDR"
+      },
+      "next_job": {
+        "id": "job_789",
+        "booking_id": "job_789",
+        "booking_code": "BD-AT-20260703-0001",
+        "type": "pickup",
+        "pickup_time": "2026-07-03T14:30:00+08:00",
+        "pickup_label": "Ubud Monkey Forest",
+        "pickup_address": "Jl. Monkey Forest, Ubud",
+        "pickup_lat": -8.519268,
+        "pickup_lng": 115.260327,
+        "dropoff_label": "Hotel / Next itinerary location",
+        "distance_km": 3.2,
+        "customer": {
+          "name": "Alex Johnson",
+          "rating": 4.9
+        },
+        "map_preview_url": "https://www.google.com/maps/dir/?api=1&origin=-8.519268%2C115.260327&destination=-8.506854%2C115.262477&travelmode=driving"
+      }
+    }
+  }
+  ```
+
+### 1.6 List Jobs
 **`GET /api/driver/jobs`**
 Retrieve jobs assigned to the driver.
 - **Headers:** `Authorization: Bearer <token>`
@@ -115,13 +147,57 @@ Retrieve jobs assigned to the driver.
   }
   ```
 
-### 1.6 Get Job Details
+### 1.7 Poll Current Job Offer
+**`GET /api/driver/jobs/poll`**
+Poll the driver's current job offer. Use this after the driver goes online.
+- **Headers:** `Authorization: Bearer <token>`
+- **Response with no active offer (200 OK):**
+  ```json
+  {
+    "ok": true,
+    "data": {
+      "has_job": false,
+      "reason": "no_active_offer",
+      "poll_interval_seconds": 5,
+      "server_time": "2026-07-03T06:30:00.000000+00:00",
+      "job": null
+    }
+  }
+  ```
+- **Response with active offer (200 OK):**
+  ```json
+  {
+    "ok": true,
+    "data": {
+      "has_job": true,
+      "reason": "active_offer",
+      "poll_interval_seconds": 5,
+      "seconds_remaining": 94,
+      "server_time": "2026-07-03T06:30:26.000000+00:00",
+      "job": {
+        "offer_id": "68678f4b8b7a7f45d35c1201",
+        "booking_id": "68678f4b8b7a7f45d35c1199",
+        "booking_code": "BD-AT-20260703-0001",
+        "service_type": "airport_transfer",
+        "status": "offered",
+        "preview": { "...": "safe job preview" },
+        "actions": {
+          "accept_url": "/api/driver/jobs/68678f4b8b7a7f45d35c1199/accept",
+          "reject_url": "/api/driver/jobs/68678f4b8b7a7f45d35c1199/status",
+          "detail_url": "/api/driver/jobs/68678f4b8b7a7f45d35c1199"
+        }
+      }
+    }
+  }
+  ```
+
+### 1.8 Get Job Details
 **`GET /api/driver/jobs/{booking_id}`**
 Retrieve full details of a specific job.
 - **Headers:** `Authorization: Bearer <token>`
 - **Response (200 OK):** Full booking object.
 
-### 1.7 Accept Job
+### 1.9 Accept Job
 **`POST /api/driver/jobs/{booking_id}/accept`**
 Accept a newly assigned job.
 - **Headers:** `Authorization: Bearer <token>`
@@ -133,7 +209,7 @@ Accept a newly assigned job.
   }
   ```
 
-### 1.8 Update Job Status
+### 1.10 Update Job Status
 **`POST /api/driver/jobs/{booking_id}/status`**
 Progress the job through its lifecycle.
 - **Headers:** `Authorization: Bearer <token>`
@@ -148,7 +224,7 @@ Progress the job through its lifecycle.
   ```
 - **Response (200 OK):** Updated booking object.
 
-### 1.9 Get Job Summary (Completed)
+### 1.11 Get Job Summary (Completed)
 **`GET /api/driver/jobs/{booking_id}/summary`**
 Get simplified summary for a completed trip.
 - **Headers:** `Authorization: Bearer <token>`
@@ -165,7 +241,7 @@ Get simplified summary for a completed trip.
   }
   ```
 
-### 1.10 Update Location
+### 1.12 Update Location
 **`POST /api/driver/location`**
 Ping driver's GPS location.
 - **Headers:** `Authorization: Bearer <token>`
