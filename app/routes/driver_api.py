@@ -6,7 +6,9 @@ from app.models.driver import (
     DriverLoginRequest, 
     OnlineStatusUpdate, 
     BookingStatusUpdate, 
-    DriverLocationUpdate
+    DriverLocationUpdate,
+    DriverJobCompleteRequest,
+    DriverRideOtpVerifyRequest
 )
 from app.services.driver_service import DriverService
 from app.services.booking_service import BookingService
@@ -66,12 +68,11 @@ async def get_dashboard(date: Optional[str] = Query(None), driver: dict = Depend
 @router.get("/jobs")
 async def get_jobs(
     status: Optional[str] = Query(None),
-    date: Optional[str] = Query(None),
+    date: Optional[str] = Query("today"),
     driver: dict = Depends(require_driver)
 ):
     driver_id = driver.get("driver_id")
-    jobs = await BookingService.get_driver_jobs(driver_id, status_filter=status, date_filter=date)
-    return {"ok": True, "items": jobs, "total": len(jobs)}
+    return await BookingService.get_driver_jobs(driver_id, status_filter=status, date_filter=date)
 
 @router.get("/job-offers/current")
 async def get_current_offer(driver: dict = Depends(require_driver)):
@@ -99,6 +100,16 @@ async def accept_job(booking_id: str, driver: dict = Depends(require_driver)):
         raise HTTPException(status_code=409, detail=result.get("reason") or "Unable to accept job")
     updated_job = await BookingService.get_job_detail(driver_id, booking_id)
     return {"ok": True, "data": updated_job}
+
+@router.post("/jobs/{job_id}/complete")
+async def complete_job(job_id: str, payload: DriverJobCompleteRequest, driver: dict = Depends(require_driver)):
+    driver_id = driver.get("driver_id")
+    return await BookingService.complete_driver_job(driver_id, job_id, payload)
+
+@router.post("/jobs/{job_id}/ride-otp/verify")
+async def verify_ride_otp(job_id: str, payload: DriverRideOtpVerifyRequest, driver: dict = Depends(require_driver)):
+    driver_id = driver.get("driver_id")
+    return await BookingService.verify_driver_ride_otp(driver_id, job_id, payload)
 
 @router.post("/jobs/{booking_id}/status")
 async def update_job_status(booking_id: str, payload: BookingStatusUpdate, driver: dict = Depends(require_driver)):

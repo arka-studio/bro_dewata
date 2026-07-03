@@ -2,7 +2,7 @@ from typing import List, Optional, Dict, Any
 from bson import ObjectId
 from fastapi import HTTPException, status
 from app.core.database import get_collection
-from app.models.driver import BookingStatusLog, BookingStatusUpdate, AssignDriverRequest
+from app.models.driver import BookingStatusLog, BookingStatusUpdate, AssignDriverRequest, DriverJobCompleteRequest, DriverRideOtpVerifyRequest
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote_plus
 import logging
@@ -19,6 +19,24 @@ class BookingService:
         "trip_started": ["completed"],
         "completed": [],
         "cancelled": []
+    }
+
+    JOB_SCREEN_STATUSES = {
+        "accepted": "confirmed",
+        "assigned": "confirmed",
+        "confirmed": "confirmed",
+        "on_the_way": "confirmed",
+        "arrived": "confirmed",
+        "trip_started": "on_trip",
+        "on_trip": "on_trip",
+        "completed": "completed",
+        "cancelled": "cancelled",
+    }
+    JOB_SCREEN_LABELS = {
+        "confirmed": "Confirmed",
+        "on_trip": "On Trip",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
     }
 
     @staticmethod
@@ -46,6 +64,60 @@ class BookingService:
             return float(value)
         except (TypeError, ValueError):
             return default
+
+    @staticmethod
+    def _as_int(value: Any, default: int = 0) -> int:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return default
+
+    @staticmethod
+    def _ensure_bali_datetime(value: Any) -> datetime | None:
+        if isinstance(value, datetime):
+            if value.tzinfo is None:
+                value = value.replace(tzinfo=timezone.utc)
+            return value.astimezone(BALI_TZ)
+        if isinstance(value, str) and value.strip():
+            try:
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=BALI_TZ)
+                return parsed.astimezone(BALI_TZ)
+            except ValueError:
+                return None
+        return None
+
+    @staticmethod
+    def _selected_date(date_filter: str | None) -> str:
+        value = str(date_filter or "today").strip().lower()
+        if not value or value == "today":
+            return datetime.now(BALI_TZ).date().isoformat()
+        return value
+
+    @staticmethod
+    def _display_date(date_value: str) -> str:
+        try:
+            dt = datetime.strptime(date_value, "%Y-%m-%d")
+        except ValueError:
+            return date_value
+        try:
+            return dt.strftime("%A, %b %-d")
+        except Exception:
+            return dt.strftime("%A, %b %#d")
+
+    @staticmethod
+    def _screen_status(status: str | None) -> str:
+        return BookingService.JOB_SCREEN_STATUSES.get(str(status or "").strip().lower(), "confirmed")
+
+    @staticmethod
+    def _driver_header(driver: dict) -> dict:
+        return {
+            "id": str(driver.get("_id") or ""),
+            "name": driver.get("name") or "",
+            "avatar_url": driver.get("avatar_url") or driver.get("photo_url") or None,
+            "status": "online" if driver.get("is_online") else "offline",
+        }
 
     @staticmethod
     def _dashboard_driver_payload(driver: dict) -> dict:
@@ -79,6 +151,31 @@ class BookingService:
         if date_value and time_value:
             return f"{date_value}T{time_value}:00+08:00" if len(time_value) == 5 else f"{date_value}T{time_value}+08:00"
         return ""
+
+    @staticmethod
+    def _scheduled_datetime(job: dict) -> datetime | None:
+        request_details = job.get("request_details") or {}
+        schedule = job.get("schedule") or {}
+        pickup_datetime = BookingService._first_present(
+            job.get("scheduled_time"),
+            schedule.get("pickup_datetime"),
+            request_details.get("pickup_datetime"),
+        )
+        parsed = BookingService._ensure_bali_datetime(pickup_datetime)
+        if parsed:
+            return parsed
+
+        date_value = str(BookingService._first_present(request_details.get("date"), schedule.get("date"), default="")).strip()
+        time_value = str(BookingService._first_present(request_details.get("time"), schedule.get("time"), default="")).strip()
+        if not date_value:
+            return None
+        if not time_value:
+            time_value = "00:00"
+        try:
+            time_part = time_value if len(time_value) > 5 else f"{time_value}:00"
+            return datetime.fromisoformat(f"{date_value}T{time_part}+08:00").astimezone(BALI_TZ)
+        except ValueError:
+            return None
 
     @staticmethod
     def _job_sort_value(job: dict) -> str:
@@ -173,6 +270,99 @@ class BookingService:
         }
 
     @staticmethod
+    def _point_payload(point: dict, fallback_label: str = "") -> dict:
+        return {
+            "label": BookingService._first_present(point.get("label"), point.get("name"), fallback_label, default=""),
+            "address": point.get("address") or "",
+            "lat": BookingService._as_float(point.get("lat"), 0.0),
+            "lng": BookingService._as_float(point.get("lng"), 0.0),
+        }
+
+    @staticmethod
+    def _passenger_count(job: dict) -> int:
+        request_details = job.get("request_details") or {}
+        passengers = job.get("passengers") or {}
+        explicit = BookingService._first_present(job.get("passenger_count"), request_details.get("passenger_count"))
+        if explicit not in (None, ""):
+            return BookingService._as_int(explicit, 1)
+        adults = BookingService._as_int(BookingService._first_present(request_details.get("adults"), passengers.get("adults"), default=1), 1)
+        children = BookingService._as_int(BookingService._first_present(request_details.get("children"), passengers.get("children"), default=0), 0)
+        return max(1, adults + children)
+
+    @staticmethod
+    def _vehicle_type(job: dict) -> str:
+        selected_vehicle = job.get("selected_vehicle") or {}
+        vehicle = job.get("vehicle") or {}
+        return BookingService._first_present(
+            job.get("vehicle_type"),
+            selected_vehicle.get("label"),
+            selected_vehicle.get("name"),
+            vehicle.get("type"),
+            default="Private Vehicle",
+        )
+
+    @staticmethod
+    def _driver_job_screen_payload(job: dict) -> dict:
+        request_details = job.get("request_details") or {}
+        route = job.get("route") or {}
+        pickup = route.get("pickup") or job.get("pickup") or {}
+        dropoff = route.get("destination") or route.get("dropoff") or job.get("destination") or job.get("dropoff") or {}
+        customer = job.get("customer") or {}
+        status = BookingService._screen_status(job.get("status"))
+        scheduled_dt = BookingService._scheduled_datetime(job)
+        now = datetime.now(BALI_TZ)
+        starts_in_minutes = None
+        starts_in_label = None
+        if scheduled_dt and status == "confirmed":
+            starts_in_minutes = max(0, int((scheduled_dt - now).total_seconds() // 60))
+            starts_in_label = f"Starts in {starts_in_minutes}m"
+        pickup_payload = BookingService._point_payload(
+            pickup,
+            BookingService._first_present(request_details.get("pickup_name"), default="Pickup"),
+        )
+        dropoff_payload = BookingService._point_payload(
+            dropoff,
+            BookingService._first_present(request_details.get("destination_name"), default="Drop-off"),
+        )
+
+        payload = {
+            "id": str(job.get("_id") or ""),
+            "booking_id": str(job.get("_id") or job.get("booking_id") or ""),
+            "status": status,
+            "status_label": BookingService.JOB_SCREEN_LABELS.get(status, "Confirmed"),
+            "scheduled_time": scheduled_dt.isoformat() if scheduled_dt else "",
+            "display_time": scheduled_dt.strftime("%I:%M %p") if scheduled_dt else "",
+            "passenger": {
+                "name": BookingService._first_present(customer.get("name"), customer.get("full_name"), job.get("customer_name"), default=""),
+                "phone": BookingService._first_present(customer.get("phone"), customer.get("whatsapp"), job.get("customer_phone"), default=""),
+                "passenger_count": BookingService._passenger_count(job),
+            },
+            "vehicle_type": BookingService._vehicle_type(job),
+            "pickup": pickup_payload,
+            "dropoff": dropoff_payload,
+            "route_summary": f"{pickup_payload['label']} to {dropoff_payload['label']}",
+            "can_start": status == "confirmed",
+            "can_complete": status == "on_trip",
+        }
+        if starts_in_minutes is not None:
+            payload["starts_in_minutes"] = starts_in_minutes
+            payload["starts_in_label"] = starts_in_label
+        return payload
+
+    @staticmethod
+    def _job_screen_sort_key(job_payload: dict) -> tuple:
+        status = job_payload.get("status")
+        scheduled = job_payload.get("scheduled_time") or ""
+        group = 1
+        if status in {"confirmed", "on_trip"}:
+            group = 0
+        elif status == "completed":
+            group = 2
+        elif status == "cancelled":
+            group = 3
+        return (group, scheduled)
+
+    @staticmethod
     def _is_pending_driver_offer(job: dict) -> bool:
         assignment = job.get("assignment") or {}
         return job.get("status") == "assigned" and assignment.get("status") == "offered"
@@ -244,28 +434,45 @@ class BookingService:
         }
 
     @staticmethod
-    async def get_driver_jobs(driver_id: str, status_filter: str = None, date_filter: str = None) -> List[dict]:
+    async def get_driver_jobs(driver_id: str, status_filter: str = None, date_filter: str = None) -> dict:
         try:
             driver_obj_id = ObjectId(driver_id)
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid driver id")
-            
-        query = {"driver_id": driver_obj_id}
-        
-        if date_filter:
-            query["schedule.date"] = date_filter
-            
+
+        selected_date = BookingService._selected_date(date_filter)
+        driver = await get_collection("driver_users").find_one({"_id": driver_obj_id})
+        if not driver:
+            raise HTTPException(status_code=404, detail="Driver not found")
+
+        query = {
+            "driver_id": driver_obj_id,
+            "$or": [
+                {"schedule.date": selected_date},
+                {"request_details.date": selected_date},
+            ],
+        }
+
         if status_filter:
             if status_filter == "new":
                 query["status"] = "assigned"
             elif status_filter == "active":
-                query["status"] = {"$in": ["accepted", "on_the_way", "arrived", "trip_started"]}
+                query["status"] = {"$in": ["accepted", "confirmed", "on_the_way", "arrived", "trip_started", "on_trip"]}
             elif status_filter != "all":
                 query["status"] = status_filter
-                
+
         bookings_col = get_collection("bookings")
-        jobs = await bookings_col.find(query).sort("schedule.pickup_datetime", 1).to_list(length=100)
-        return [BookingService._driver_job_payload(job) for job in jobs]
+        jobs = await bookings_col.find(query).to_list(length=100)
+        items = [BookingService._driver_job_screen_payload(job) for job in jobs]
+        items.sort(key=BookingService._job_screen_sort_key)
+        return {
+            "success": True,
+            "date": selected_date,
+            "display_date": BookingService._display_date(selected_date),
+            "total_assignments": len(items),
+            "driver": BookingService._driver_header(driver),
+            "jobs": items,
+        }
 
     @staticmethod
     async def get_job_detail(driver_id: str, booking_id: str) -> dict:
@@ -333,6 +540,132 @@ class BookingService:
         await logs_col.insert_one(log_entry.model_dump(by_alias=True, exclude_none=True))
         
         return BookingService._to_str(updated_job)
+
+    @staticmethod
+    async def complete_driver_job(driver_id: str, job_id: str, payload: DriverJobCompleteRequest) -> dict:
+        try:
+            driver_obj_id = ObjectId(driver_id)
+            job_obj_id = ObjectId(job_id)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Job not found")
+
+        bookings_col = get_collection("bookings")
+        job = await bookings_col.find_one({"_id": job_obj_id})
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        if job.get("driver_id") != driver_obj_id:
+            raise HTTPException(status_code=403, detail="Job does not belong to authenticated driver")
+
+        status_value = str(job.get("status") or "").strip().lower()
+        if status_value not in {"on_trip", "trip_started"}:
+            raise HTTPException(status_code=400, detail="Job status must be on_trip")
+
+        now = datetime.now(timezone.utc)
+        updated_job = await bookings_col.find_one_and_update(
+            {"_id": job_obj_id, "driver_id": driver_obj_id},
+            {
+                "$set": {
+                    "status": "completed",
+                    "completed_at": now,
+                    "complete_location": {
+                        "lat": payload.lat,
+                        "lng": payload.lng,
+                    },
+                    "complete_note": payload.note or "",
+                    "updated_at": now,
+                }
+            },
+            return_document=True,
+        )
+
+        logs_col = get_collection("booking_status_logs")
+        log_entry = BookingStatusLog(
+            booking_id=job_obj_id,
+            driver_id=driver_obj_id,
+            status="completed",
+            note=payload.note or "Passenger dropped off",
+        )
+        await logs_col.insert_one(log_entry.model_dump(by_alias=True, exclude_none=True))
+
+        completed_at = BookingService._ensure_bali_datetime(updated_job.get("completed_at") if updated_job else now)
+        return {
+            "success": True,
+            "job": {
+                "id": str(job_obj_id),
+                "status": "completed",
+                "status_label": "Completed",
+                "completed_at": completed_at.isoformat() if completed_at else now.isoformat(),
+            },
+        }
+
+    @staticmethod
+    async def verify_driver_ride_otp(driver_id: str, job_id: str, payload: DriverRideOtpVerifyRequest) -> dict:
+        try:
+            driver_obj_id = ObjectId(driver_id)
+            job_obj_id = ObjectId(job_id)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Job not found")
+
+        bookings_col = get_collection("bookings")
+        job = await bookings_col.find_one({"_id": job_obj_id})
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        if job.get("driver_id") != driver_obj_id:
+            raise HTTPException(status_code=403, detail="Job does not belong to authenticated driver")
+
+        status_value = str(job.get("status") or "").strip().lower()
+        if status_value in {"completed", "cancelled"}:
+            raise HTTPException(status_code=400, detail="Job cannot be started from current status")
+
+        ride_otp = job.get("ride_otp") or {}
+        expected_code = str(ride_otp.get("code") or "").strip()
+        if not expected_code or ride_otp.get("status") != "active":
+            raise HTTPException(status_code=400, detail="Ride OTP is not active")
+
+        submitted_code = str(payload.otp or "").strip()
+        now = datetime.now(timezone.utc)
+        if submitted_code != expected_code:
+            await bookings_col.update_one(
+                {"_id": job_obj_id},
+                {
+                    "$inc": {"ride_otp.attempts": 1},
+                    "$set": {"ride_otp.last_attempt_at": now, "updated_at": now},
+                },
+            )
+            raise HTTPException(status_code=400, detail="Invalid Ride OTP")
+
+        set_values: dict[str, Any] = {
+            "status": "on_trip",
+            "started_at": now,
+            "ride_otp.status": "verified",
+            "ride_otp.verified_at": now,
+            "ride_otp.verified_by_driver_id": driver_obj_id,
+            "updated_at": now,
+        }
+        if payload.lat is not None and payload.lng is not None:
+            set_values["start_location"] = {"lat": payload.lat, "lng": payload.lng}
+
+        await bookings_col.update_one({"_id": job_obj_id, "driver_id": driver_obj_id}, {"$set": set_values})
+
+        logs_col = get_collection("booking_status_logs")
+        log_entry = BookingStatusLog(
+            booking_id=job_obj_id,
+            driver_id=driver_obj_id,
+            status="on_trip",
+            note="Ride OTP verified",
+        )
+        await logs_col.insert_one(log_entry.model_dump(by_alias=True, exclude_none=True))
+
+        started_at = BookingService._ensure_bali_datetime(now)
+        return {
+            "success": True,
+            "job": {
+                "id": str(job_obj_id),
+                "status": "on_trip",
+                "status_label": "On Trip",
+                "started_at": started_at.isoformat() if started_at else now.isoformat(),
+            },
+        }
 
     @staticmethod
     async def get_job_summary(driver_id: str, booking_id: str) -> dict:

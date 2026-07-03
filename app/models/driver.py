@@ -124,6 +124,18 @@ class BookingStatusUpdate(BaseModel):
     note: str = ""
 
 
+class DriverJobCompleteRequest(BaseModel):
+    lat: float
+    lng: float
+    note: str = ""
+
+
+class DriverRideOtpVerifyRequest(BaseModel):
+    otp: str = Field(..., min_length=4, max_length=10)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+
+
 class DriverLocationUpdate(BaseModel):
     lat: float
     lng: float

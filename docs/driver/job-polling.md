@@ -2,6 +2,152 @@
 
 Use this endpoint as the driver's polling fallback for new job offers.
 
+## Driver Jobs Screen
+
+Use this endpoint to load the Driver Jobs screen after a driver accepts a job.
+
+```http
+GET /api/driver/jobs?date=today
+Authorization: Bearer <driver_access_token>
+```
+
+`date` defaults to `today`. Later, the app can send a `YYYY-MM-DD` value.
+
+Success response:
+
+```json
+{
+  "success": true,
+  "date": "2026-07-03",
+  "display_date": "Friday, Jul 3",
+  "total_assignments": 2,
+  "driver": {
+    "id": "driver_123",
+    "name": "Wayan Driver",
+    "avatar_url": "https://cdn.brodewata.com/drivers/wayan.webp",
+    "status": "online"
+  },
+  "jobs": [
+    {
+      "id": "job_001",
+      "booking_id": "job_001",
+      "status": "confirmed",
+      "status_label": "Confirmed",
+      "scheduled_time": "2026-07-03T09:30:00+08:00",
+      "display_time": "09:30 AM",
+      "starts_in_minutes": 45,
+      "starts_in_label": "Starts in 45m",
+      "passenger": {
+        "name": "Sarah Connor",
+        "phone": "+628123456789",
+        "passenger_count": 2
+      },
+      "vehicle_type": "Standard SUV",
+      "pickup": {
+        "label": "Ngurah Rai International Airport (DPS)",
+        "address": "Arrival Terminal, Gate 3",
+        "lat": -8.7467,
+        "lng": 115.1671
+      },
+      "dropoff": {
+        "label": "Grand Hyatt Bali",
+        "address": "Nusa Dua, ITDC Complex",
+        "lat": -8.8011,
+        "lng": 115.231
+      },
+      "route_summary": "Ngurah Rai International Airport (DPS) to Grand Hyatt Bali",
+      "can_start": true,
+      "can_complete": false
+    }
+  ]
+}
+```
+
+Status labels are always English:
+
+- `confirmed`: `Confirmed`
+- `on_trip`: `On Trip`
+- `completed`: `Completed`
+- `cancelled`: `Cancelled`
+
+Do not show `Jalan`; use `On Trip`.
+
+## Complete Job
+
+Mark an `on_trip` job as completed.
+
+```http
+POST /api/driver/jobs/{job_id}/complete
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+
+{
+  "lat": -8.8011,
+  "lng": 115.231,
+  "note": "Passenger dropped off"
+}
+```
+
+Success response:
+
+```json
+{
+  "success": true,
+  "job": {
+    "id": "job_001",
+    "status": "completed",
+    "status_label": "Completed",
+    "completed_at": "2026-07-03T10:25:00+08:00"
+  }
+}
+```
+
+Rules:
+
+- The job must belong to the authenticated driver.
+- The job status must be `on_trip`.
+- Existing legacy `trip_started` jobs are accepted as `on_trip` for compatibility.
+- The API stores `completed_at`, `complete_location`, `complete_note`, and `updated_at`.
+
+## Ride OTP Note
+
+Ride OTP is generated in the payment/booking flow after payment is paid.
+
+Use this endpoint when the driver taps Start Trip and enters the passenger Ride OTP:
+
+```http
+POST /api/driver/jobs/{job_id}/ride-otp/verify
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+
+{
+  "otp": "123456",
+  "lat": -8.7467,
+  "lng": 115.1671
+}
+```
+
+Success response:
+
+```json
+{
+  "success": true,
+  "job": {
+    "id": "job_001",
+    "status": "on_trip",
+    "status_label": "On Trip",
+    "started_at": "2026-07-03T09:35:00+08:00"
+  }
+}
+```
+
+Rules:
+
+- The job must belong to the authenticated driver.
+- The Ride OTP must be active and match the booking's generated OTP.
+- On success, booking status becomes `on_trip`.
+- The response never exposes `ride_otp` or OTP hash/code.
+
 ## Endpoint
 
 ```http
