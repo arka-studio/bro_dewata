@@ -42,6 +42,14 @@ def _driver_status(value: str | None) -> str:
     return value if value in DRIVER_STATUSES else "pending"
 
 
+def _driver_has_photo(doc: dict) -> bool:
+    return bool(_clean(doc.get("photo_url") or doc.get("avatar_url")))
+
+
+def _approval_photo_error() -> str:
+    return "Driver can only be approved after a photo has been uploaded from the app."
+
+
 def _serialize_driver(doc: dict) -> dict:
     item = dict(doc)
     item["_id"] = _str_id(item.get("_id"))
@@ -172,6 +180,8 @@ async def driver_create(request: Request, admin: dict = Depends(require_admin), 
     if email and await col.find_one({"email": _clean(email).lower()}):
         return templates.TemplateResponse("admin/drivers/form.html", {"request": request, "admin": admin, "mode": "create", "driver": {}, "tiers": await _load_tiers(), "statuses": DRIVER_STATUSES, "error": "Email already registered"})
     doc = _driver_doc_from_form(name=name, email=email, phone=phone, password=password, status=status, photo_url=photo_url, address=address, emergency_contact=emergency_contact, vehicle_type=vehicle_type, brand=brand, model=model, color=color, year=year, plate_number=plate_number, tier_id=tier_id, max_pax=max_pax, max_luggage=max_luggage, airport_transfer=airport_transfer, private_drop_off=private_drop_off)
+    if doc["status"] == "approved" and not _driver_has_photo(doc):
+        return templates.TemplateResponse("admin/drivers/form.html", {"request": request, "admin": admin, "mode": "create", "driver": _serialize_driver(doc), "tiers": await _load_tiers(), "statuses": DRIVER_STATUSES, "error": _approval_photo_error()})
     doc["created_at"] = datetime.now(timezone.utc)
     result = await col.insert_one(doc)
     return _redirect(f"/admin/drivers/{result.inserted_id}?created=1")
@@ -196,6 +206,9 @@ async def driver_edit(driver_id: str, request: Request, admin: dict = Depends(re
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Invalid driver id") from exc
     doc = _driver_doc_from_form(name=name, email=email, phone=phone, password=password or None, status=status, photo_url=photo_url, address=address, emergency_contact=emergency_contact, vehicle_type=vehicle_type, brand=brand, model=model, color=color, year=year, plate_number=plate_number, tier_id=tier_id, max_pax=max_pax, max_luggage=max_luggage, airport_transfer=airport_transfer, private_drop_off=private_drop_off)
+    if doc["status"] == "approved" and not _driver_has_photo(doc):
+        doc["_id"] = driver_id
+        return templates.TemplateResponse("admin/drivers/form.html", {"request": request, "admin": admin, "mode": "edit", "driver": _serialize_driver(doc), "tiers": await _load_tiers(), "statuses": DRIVER_STATUSES, "error": _approval_photo_error()})
     result = await get_collection("driver_users").update_one({"_id": obj_id}, {"$set": doc})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Driver not found")
@@ -209,5 +222,10 @@ async def driver_status(driver_id: str, status: str = Form(...), admin: dict = D
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Invalid driver id") from exc
     final_status = _driver_status(status)
+    existing = await get_collection("driver_users").find_one({"_id": obj_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Driver not found")
+    if final_status == "approved" and not _driver_has_photo(existing):
+        raise HTTPException(status_code=400, detail=_approval_photo_error())
     await get_collection("driver_users").update_one({"_id": obj_id}, {"$set": {"status": final_status, "verification_status": final_status, "is_active": final_status == "approved", "vehicle.status": final_status, "updated_at": datetime.now(timezone.utc)}})
     return _redirect(f"/admin/drivers/{driver_id}?status_updated=1")

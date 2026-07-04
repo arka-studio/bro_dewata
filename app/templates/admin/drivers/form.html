@@ -3,6 +3,7 @@
 {% set is_edit = mode == 'edit' %}
 {% set vehicle = driver.vehicle or {} %}
 {% set services = vehicle.services or driver.services or {} %}
+{% set can_approve = driver.photo_url or driver.avatar_url %}
 {% block title %}{{ 'Edit Driver' if is_edit else 'Add Driver' }} — Bro Dewata Admin{% endblock %}
 {% block page_title %}{{ 'Edit Driver' if is_edit else 'Add Driver' }}{% endblock %}
 
@@ -18,8 +19,8 @@
           <div class="col-md-6"><label class="form-label">WhatsApp / Phone *</label><input name="phone" required class="form-control" value="{{ driver.phone or '' }}" placeholder="62812..."></div>
           <div class="col-md-6"><label class="form-label">Email</label><input name="email" type="email" class="form-control" value="{{ driver.email or '' }}"></div>
           <div class="col-md-6"><label class="form-label">Password {% if not is_edit %}*{% endif %}</label><input name="password" type="password" class="form-control" {% if not is_edit %}required{% endif %} placeholder="{{ 'Leave blank to keep current password' if is_edit else '' }}"></div>
-          <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select">{% for item in statuses %}<option value="{{ item }}" {% if (driver.status or 'pending') == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}</select></div>
-          <div class="col-md-6"><label class="form-label">Photo URL</label><input name="photo_url" class="form-control" value="{{ driver.photo_url or '' }}"></div>
+          <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select">{% for item in statuses %}<option value="{{ item }}" {% if item == 'approved' and not can_approve %}disabled{% endif %} {% if (driver.status or 'pending') == item %}selected{% endif %}>{{ item|title }}{% if item == 'approved' and not can_approve %} - photo required{% endif %}</option>{% endfor %}</select><div class="form-text">Approve is available after the driver uploads a photo from the app.</div></div>
+          <div class="col-md-6"><label class="form-label">Photo URL</label><input name="photo_url" class="form-control" value="{{ driver.photo_url or '' }}"><div class="form-text">Usually filled automatically by the driver app avatar upload.</div></div>
           <div class="col-md-6"><label class="form-label">Address</label><input name="address" class="form-control" value="{{ driver.address or '' }}"></div>
           <div class="col-md-6"><label class="form-label">Emergency Contact</label><input name="emergency_contact" class="form-control" value="{{ driver.emergency_contact or '' }}"></div>
         </div></div>

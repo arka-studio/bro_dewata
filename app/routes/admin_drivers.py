@@ -40,6 +40,19 @@ async def update_driver(driver_id: str, payload: UpdateDriverRequest, admin: dic
         return {"ok": True, "detail": "No fields to update"}
         
     col = get_collection("driver_users")
+    if update_data.get("is_active") is True:
+        existing = await col.find_one({"_id": obj_id})
+        if not existing:
+            raise HTTPException(status_code=404, detail="Driver not found")
+        if not str(existing.get("photo_url") or existing.get("avatar_url") or "").strip():
+            raise HTTPException(
+                status_code=400,
+                detail="Driver can only be approved after a photo has been uploaded from the app.",
+            )
+        update_data["status"] = "approved"
+        update_data["verification_status"] = "approved"
+        update_data["vehicle.status"] = "approved"
+
     updated = await col.find_one_and_update(
         {"_id": obj_id},
         {"$set": update_data},

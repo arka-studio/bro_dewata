@@ -62,6 +62,11 @@ class DriverService:
         )
         
         doc_dict = driver_doc.model_dump(by_alias=True, exclude_none=True)
+        doc_dict.update({
+            "status": "pending",
+            "verification_status": "pending",
+            "is_active": False,
+        })
         result = await col.insert_one(doc_dict)
         doc_dict["_id"] = str(result.inserted_id)
         doc_dict.pop("hashed_password", None)
@@ -79,7 +84,10 @@ class DriverService:
         if not verify_password(payload.password, driver["hashed_password"]):
             raise HTTPException(status_code=401, detail="Invalid credentials")
             
-        if not driver.get("is_active", True):
+        driver_status = str(driver.get("status") or driver.get("verification_status") or "").lower()
+        if driver_status in {"suspended", "rejected"}:
+            raise HTTPException(status_code=403, detail="Account is deactivated")
+        if driver_status != "pending" and not driver.get("is_active", True):
             raise HTTPException(status_code=403, detail="Account is deactivated")
             
         driver_id_str = str(driver["_id"])
