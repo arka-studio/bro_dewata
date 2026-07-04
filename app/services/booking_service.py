@@ -220,26 +220,35 @@ class BookingService:
 
     @staticmethod
     def _map_preview_url(pickup: dict, destination: dict) -> str:
+        from app.core.config import settings
+        api_key = settings.GOOGLE_MAPS_API_KEY
+        if not api_key:
+            return ""
+
         pickup_lat = pickup.get("lat")
         pickup_lng = pickup.get("lng")
         destination_lat = destination.get("lat")
         destination_lng = destination.get("lng")
-        if pickup_lat not in (None, "") and pickup_lng not in (None, "") and destination_lat not in (None, "") and destination_lng not in (None, ""):
-            return (
-                "https://www.google.com/maps/dir/?api=1"
-                f"&origin={quote_plus(f'{pickup_lat},{pickup_lng}')}"
-                f"&destination={quote_plus(f'{destination_lat},{destination_lng}')}"
-                "&travelmode=driving"
-            )
-        pickup_label = pickup.get("name") or pickup.get("address")
-        destination_label = destination.get("name") or destination.get("address")
-        if pickup_label and destination_label:
-            return (
-                "https://www.google.com/maps/dir/?api=1"
-                f"&origin={quote_plus(str(pickup_label))}"
-                f"&destination={quote_plus(str(destination_label))}"
-                "&travelmode=driving"
-            )
+        
+        markers = []
+        if pickup_lat not in (None, "") and pickup_lng not in (None, ""):
+            markers.append(f"markers=color:0x00B14F|label:P|{pickup_lat},{pickup_lng}")
+        else:
+            pickup_label = pickup.get("name") or pickup.get("address")
+            if pickup_label:
+                markers.append(f"markers=color:0x00B14F|label:P|{quote_plus(str(pickup_label))}")
+                
+        if destination_lat not in (None, "") and destination_lng not in (None, ""):
+            markers.append(f"markers=color:0x191C1D|label:D|{destination_lat},{destination_lng}")
+        else:
+            destination_label = destination.get("name") or destination.get("address")
+            if destination_label:
+                markers.append(f"markers=color:0x191C1D|label:D|{quote_plus(str(destination_label))}")
+                
+        if markers:
+            markers_str = "&".join(markers)
+            return f"https://maps.googleapis.com/maps/api/staticmap?size=400x150&scale=2&{markers_str}&key={api_key}"
+            
         return ""
 
     @staticmethod
@@ -254,6 +263,7 @@ class BookingService:
             "id": str(job.get("_id") or ""),
             "booking_id": str(job.get("_id") or ""),
             "booking_code": job.get("booking_code"),
+            "status": job.get("status"),
             "type": BookingService._first_present(request_details.get("transfer_type"), job.get("type"), job.get("service_type"), default="pickup"),
             "pickup_time": BookingService._pickup_time_iso(job),
             "pickup_label": BookingService._first_present(pickup.get("name"), request_details.get("pickup_name"), default="Pickup"),
@@ -372,6 +382,10 @@ class BookingService:
         if not BookingService._is_pending_driver_offer(job):
             full_job = BookingService._to_str(job)
             full_job["has_full_details"] = True
+            route = job.get("route") or {}
+            pickup = route.get("pickup") or job.get("pickup") or {}
+            destination = route.get("destination") or job.get("destination") or {}
+            full_job["map_preview_url"] = BookingService._map_preview_url(pickup, destination)
             return full_job
 
         from app.services.driver_assignment_service import build_job_preview
@@ -398,6 +412,13 @@ class BookingService:
         if not driver:
             raise HTTPException(status_code=404, detail="Driver not found")
             
+        # Expire stale job offers so they don't show up on dashboard
+        from app.services.driver_assignment_service import expire_stale_offers
+        try:
+            await expire_stale_offers()
+        except Exception as e:
+            logger.error(f"Error expiring stale offers on dashboard: {e}")
+
         dashboard_date = (date_filter or datetime.now(BALI_TZ).date().isoformat()).strip()
         bookings_col = get_collection("bookings")
 
@@ -415,10 +436,20 @@ class BookingService:
         currency = next((BookingService._job_currency(j) for j in today_jobs if BookingService._job_currency(j)), "IDR")
 
         next_job = None
-        pending_jobs = [j for j in today_jobs if j.get("status") not in ["completed", "cancelled"]]
-        if pending_jobs:
-            pending_jobs.sort(key=BookingService._job_sort_value)
-            next_job = BookingService._dashboard_next_job_payload(pending_jobs[0])
+        # Query bookings for any pending/active status today or in the future
+        next_job_cursor = bookings_col.find({
+            "driver_id": driver_obj_id,
+            "status": {"$in": ["assigned", "accepted", "confirmed", "on_the_way", "arrived", "trip_started", "on_trip"]},
+        })
+        all_pending_jobs = await next_job_cursor.to_list(length=100)
+        if all_pending_jobs:
+            all_pending_jobs.sort(key=BookingService._job_sort_value)
+            future_or_today_pending = [
+                j for j in all_pending_jobs 
+                if BookingService._job_date(j) >= dashboard_date
+            ]
+            if future_or_today_pending:
+                next_job = BookingService._dashboard_next_job_payload(future_or_today_pending[0])
 
         summary = {
             "date": dashboard_date,
