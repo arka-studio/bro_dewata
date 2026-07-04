@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query, HTTPException, status
+from fastapi import APIRouter, Depends, Query, HTTPException, status, UploadFile, File
 from typing import Optional
 from pydantic import BaseModel, Field
 from app.core.auth_driver import require_driver
@@ -140,3 +140,28 @@ async def get_job_summary(booking_id: str, driver: dict = Depends(require_driver
     driver_id = driver.get("driver_id")
     summary = await BookingService.get_job_summary(driver_id, booking_id)
     return {"ok": True, "data": summary}
+
+@router.post("/me/avatar")
+async def upload_driver_avatar(file: UploadFile = File(...), driver: dict = Depends(require_driver)):
+    driver_id = driver.get("driver_id")
+    try:
+        from app.services.r2_storage_service import upload_file_to_r2
+        upload_result = await upload_file_to_r2(
+            file,
+            prefix="drivers",
+            owner_slug=str(driver_id),
+            image_type="avatar"
+        )
+        avatar_url = upload_result.url
+        
+        from app.core.database import get_collection
+        from bson import ObjectId
+        await get_collection("driver_users").update_one(
+            {"_id": ObjectId(driver_id)},
+            {"$set": {"photo_url": avatar_url, "avatar_url": avatar_url}}
+        )
+        
+        return {"ok": True, "avatar_url": avatar_url}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
