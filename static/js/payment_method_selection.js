@@ -50,6 +50,25 @@
     window.location.href = url || fallback || "/";
   }
 
+  function extractCheckoutAction(data) {
+    const payment = data.payment || {};
+    const nestedAction = payment.checkout_action || {};
+    const action = data.checkout_action || nestedAction || {};
+    if (!action.type && (data.snap_token || action.snap_token)) {
+      action.type = "midtrans_snap";
+    }
+    if (!action.snap_token && data.snap_token) {
+      action.snap_token = data.snap_token;
+    }
+    if (!action.redirect_url && data.redirect_url) {
+      action.redirect_url = data.redirect_url;
+    }
+    if (!action.enabled_payments && data.enabled_payments) {
+      action.enabled_payments = data.enabled_payments;
+    }
+    return action;
+  }
+
   async function openSnap(paymentMethod, label) {
     if (isProcessing) return;
     activeMethod = paymentMethod;
@@ -72,7 +91,13 @@
         throw new Error(data.detail || "Failed to prepare payment.");
       }
 
-      if (!data.snap_token) {
+      const action = extractCheckoutAction(data);
+      if (action.type !== "midtrans_snap") {
+        throw new Error("Selected payment method is not available in this checkout yet.");
+      }
+
+      const snapToken = action.snap_token || data.snap_token;
+      if (!snapToken) {
         throw new Error("Snap token is missing from the payment response.");
       }
 
@@ -83,7 +108,7 @@
       setStatus("Opening secure checkout for " + label + "...");
 
       const snapOptions = {
-        enabledPayments: data.enabled_payments || [],
+        enabledPayments: action.enabled_payments || data.enabled_payments || [],
         onSuccess: function () {
           redirectTo(data.finish_url, data.payment_status_url);
         },
@@ -103,7 +128,7 @@
         snapOptions.uiMode = "auto";
       }
 
-      window.snap.pay(data.snap_token, snapOptions);
+      window.snap.pay(snapToken, snapOptions);
     } catch (error) {
       setProcessing(false, activeMethod);
       setStatus("");
