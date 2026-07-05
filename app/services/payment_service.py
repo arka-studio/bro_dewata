@@ -11,7 +11,6 @@ from app.core.database import get_collection
 from app.services.driver_assignment_service import dispatch_paid_booking
 from app.services.midtrans_service import midtrans_service
 
-
 PAID_STATUSES = {"paid"}
 FINAL_FAILED_STATUSES = {"failed", "expired", "cancelled"}
 RIDE_OTP_SERVICE_TYPES = {"airport_transfer", "private_drop_off"}
@@ -90,12 +89,7 @@ async def ensure_ride_otp_for_booking(
                 {"ride_otp.code": ""},
             ],
         },
-        {
-            "$set": {
-                "ride_otp": ride_otp,
-                "updated_at": now,
-            }
-        },
+        {"$set": {"ride_otp": ride_otp, "updated_at": now}},
     )
 
     refreshed = await collection.find_one({"_id": booking_oid}, {"ride_otp": 1})
@@ -111,7 +105,6 @@ async def generate_payment_code(now: datetime | None = None) -> str:
 
 
 def make_order_id(payment_code: str) -> str:
-    # Keep order_id stable, unique, and easy to find from Midtrans dashboard.
     return payment_code.replace("_", "-")
 
 
@@ -133,17 +126,8 @@ def normalize_item_details(item_details: list[dict[str, Any]], gross_amount: int
             }
         )
 
-    # Midtrans requires item total to match gross_amount. If upstream item details
-    # are incomplete, use a single fallback item.
     if not normalized or running_total != gross_amount:
-        return [
-            {
-                "id": "bro-dewata-service",
-                "price": gross_amount,
-                "quantity": 1,
-                "name": "Bro Dewata Service",
-            }
-        ]
+        return [{"id": "bro-dewata-service", "price": gross_amount, "quantity": 1, "name": "Bro Dewata Service"}]
     return normalized
 
 
@@ -178,10 +162,7 @@ async def create_payment_for_booking(
         raise ValueError("Payment amount must be greater than zero")
 
     normalized_enabled_payments = normalize_enabled_payments(enabled_payments)
-    selected_payment_method = (
-        str(selected_payment_method or (normalized_enabled_payments[0] if len(normalized_enabled_payments) == 1 else "")).strip()
-        or None
-    )
+    selected_payment_method = str(selected_payment_method or (normalized_enabled_payments[0] if len(normalized_enabled_payments) == 1 else "")).strip() or None
 
     payment_code = await generate_payment_code(now)
     order_id = make_order_id(payment_code)
@@ -192,7 +173,12 @@ async def create_payment_for_booking(
     payment_doc: dict[str, Any] = {
         "payment_code": payment_code,
         "gateway": "midtrans",
+        "gateway_reference": order_id,
+        "gateway_status": "pending",
         "gateway_mode": "production" if settings.MIDTRANS_IS_PRODUCTION else "sandbox",
+        "provider": {"name": "midtrans", "reference": order_id},
+        "checkout_action": {"type": "midtrans_snap", "snap_token": None, "redirect_url": None, "enabled_payments": normalized_enabled_payments},
+        "provider_payload": {},
         "source": {
             "type": "booking",
             "module": module,
@@ -229,10 +215,7 @@ async def create_payment_for_booking(
     }
 
     snap_payload = {
-        "transaction_details": {
-            "order_id": order_id,
-            "gross_amount": amount,
-        },
+        "transaction_details": {"order_id": order_id, "gross_amount": amount},
         "customer_details": midtrans_customer(customer),
         "item_details": items,
         "callbacks": {
@@ -240,31 +223,30 @@ async def create_payment_for_booking(
             "unfinish": f"{base_url}/payments/unfinish?order_id={order_id}",
             "error": f"{base_url}/payments/error?order_id={order_id}",
         },
-        "expiry": {
-            "unit": "hour",
-            "duration": 24,
-        },
+        "expiry": {"unit": "hour", "duration": 24},
     }
     if normalized_enabled_payments:
         snap_payload["enabled_payments"] = normalized_enabled_payments
 
     if midtrans_service.configured:
         snap = await midtrans_service.create_snap_transaction(snap_payload)
-        payment_doc["midtrans"]["snap_token"] = snap.get("token")
-        payment_doc["midtrans"]["redirect_url"] = snap.get("redirect_url")
+        snap_token = snap.get("token")
+        redirect_url = snap.get("redirect_url")
+        payment_doc["midtrans"]["snap_token"] = snap_token
+        payment_doc["midtrans"]["redirect_url"] = redirect_url
         payment_doc["midtrans"]["snap_response"] = snap
+        payment_doc["checkout_action"] = {"type": "midtrans_snap", "snap_token": snap_token, "redirect_url": redirect_url, "enabled_payments": normalized_enabled_payments}
+        payment_doc["provider_payload"] = {"order_id": order_id, "snap_token": snap_token, "redirect_url": redirect_url, "enabled_payments": normalized_enabled_payments}
     else:
         payment_doc["status"] = "gateway_not_configured"
+        payment_doc["gateway_status"] = "gateway_not_configured"
         payment_doc["midtrans"]["error"] = "MIDTRANS_SERVER_KEY is not configured"
+        payment_doc["checkout_action"]["message"] = "MIDTRANS_SERVER_KEY is not configured"
 
     result = await get_collection("payments").insert_one(payment_doc)
     payment_doc["_id"] = result.inserted_id
 
-    await attach_payment_to_booking(
-        booking_collection=booking_collection,
-        booking_id=booking_id,
-        payment=payment_doc,
-    )
+    await attach_payment_to_booking(booking_collection=booking_collection, booking_id=booking_id, payment=payment_doc)
     return payment_doc
 
 
@@ -279,14 +261,17 @@ async def attach_payment_to_booking(*, booking_collection: str, booking_id: str 
                     "status": payment.get("status"),
                     "payment_id": payment.get("_id"),
                     "payment_code": payment.get("payment_code"),
-                    "method": "midtrans",
+                    "method": payment.get("gateway") or "midtrans",
+                    "gateway": payment.get("gateway") or "midtrans",
+                    "gateway_reference": payment.get("gateway_reference"),
+                    "checkout_action": payment.get("checkout_action") or {},
                     "selected_payment_method": payment.get("selected_payment_method"),
                     "enabled_payments": payment.get("enabled_payments") or [],
                     "gross_amount": payment.get("gross_amount"),
                     "paid_amount": payment.get("gross_amount") if payment.get("status") == "paid" else 0,
                     "paid_at": payment.get("paid_at"),
-                    "redirect_url": (payment.get("midtrans") or {}).get("redirect_url"),
-                    "snap_token": (payment.get("midtrans") or {}).get("snap_token"),
+                    "redirect_url": (payment.get("checkout_action") or {}).get("redirect_url") or (payment.get("midtrans") or {}).get("redirect_url"),
+                    "snap_token": (payment.get("checkout_action") or {}).get("snap_token") or (payment.get("midtrans") or {}).get("snap_token"),
                 },
                 "selected_payment_method": payment.get("selected_payment_method"),
                 "payment_status": payment.get("status"),
@@ -324,6 +309,7 @@ async def update_payment_from_midtrans_payload(payload: dict[str, Any], *, verif
         {
             "$set": {
                 "status": status,
+                "gateway_status": status,
                 "paid_at": paid_at,
                 "updated_at": now,
                 "midtrans.transaction_id": payload.get("transaction_id"),
@@ -333,17 +319,12 @@ async def update_payment_from_midtrans_payload(payload: dict[str, Any], *, verif
                 "midtrans.last_notification": payload,
                 "midtrans.last_notification_verified": verified,
             },
-            "$push": {
-                "midtrans.raw_notifications": {
-                    "received_at": now,
-                    "verified": verified,
-                    "payload": payload,
-                }
-            },
+            "$push": {"midtrans.raw_notifications": {"received_at": now, "verified": verified, "payload": payload}},
         },
     )
 
     payment["status"] = status
+    payment["gateway_status"] = status
     payment["paid_at"] = paid_at
     await update_booking_after_payment(payment, status, paid_at)
     return await get_collection("payments").find_one({"_id": payment["_id"]})
@@ -370,22 +351,17 @@ async def update_booking_after_payment(payment: dict[str, Any], status: str, pai
         "payment.status": status,
         "payment.paid_at": paid_at,
         "payment.paid_amount": payment.get("gross_amount") if status == "paid" else 0,
+        "payment.gateway_status": payment.get("gateway_status") or status,
         "payment_status": status,
         "updated_at": now_utc(),
     }
     if booking_status:
         set_values["status"] = booking_status
 
-    await get_collection(booking_collection).update_one(
-        {"_id": ObjectId(str(booking_id))},
-        {"$set": set_values},
-    )
+    await get_collection(booking_collection).update_one({"_id": ObjectId(str(booking_id))}, {"$set": set_values})
 
     if status == "paid":
-        await ensure_ride_otp_for_booking(
-            booking_collection=booking_collection,
-            booking_id=booking_id,
-        )
+        await ensure_ride_otp_for_booking(booking_collection=booking_collection, booking_id=booking_id)
         await dispatch_paid_booking(booking_collection, booking_id)
 
 
@@ -393,6 +369,8 @@ async def create_payment_indexes() -> None:
     payments = get_collection("payments")
     await payments.create_index("payment_code", unique=True)
     await payments.create_index("midtrans.order_id", unique=True)
+    await payments.create_index("gateway")
+    await payments.create_index("gateway_reference")
     await payments.create_index("status")
     await payments.create_index("source.module")
     await payments.create_index("source.id")
