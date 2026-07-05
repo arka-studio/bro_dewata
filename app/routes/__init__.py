@@ -34,6 +34,7 @@ from app.routes import public_package_routes  # noqa: F401
 from app.routes import public_curated_package_detail_patch  # noqa: F401
 from app.routes import public_package_route_order_fix  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
+from app.routes import payment_method_config_routes  # noqa: F401
 from app.routes import admin_master_data_context_patch  # noqa: F401
 importlib.import_module("app.routes.admin_" + "security")
 from app.routes import admin_driver_pages  # noqa: F401
@@ -58,6 +59,7 @@ def _prepend_adminlte_admin_routes() -> None:
         from app.routes import admin_vendor_products as _admin_vendor_products
         from app.routes import admin_bookings as _admin_bookings
         from app.routes import admin_payments as _admin_payments
+        from app.routes import admin_payment_methods as _admin_payment_methods
         from app.routes import admin_destinations as _admin_destinations
         from app.routes import admin_destination_children as _admin_destination_children
     except Exception:
@@ -68,6 +70,7 @@ def _prepend_adminlte_admin_routes() -> None:
     for route in [
         *_admin_destination_children.router.routes,
         *_admin_destinations.router.routes,
+        *_admin_payment_methods.router.routes,
         *_admin_payments.router.routes,
         *_admin_bookings.router.routes,
         *_admin_vendor_products.router.routes,
