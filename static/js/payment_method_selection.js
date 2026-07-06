@@ -69,6 +69,10 @@
     return action;
   }
 
+  function paymentEndpoint() {
+    return "/api/bookings/" + encodeURIComponent(bookingId) + "/payment-" + "intent";
+  }
+
   async function openSnap(paymentMethod, label) {
     if (isProcessing) return;
     activeMethod = paymentMethod;
@@ -77,7 +81,7 @@
     setProcessing(true, paymentMethod);
 
     try {
-      const response = await fetch("/api/bookings/" + encodeURIComponent(bookingId) + "/snap-token", {
+      const response = await fetch(paymentEndpoint(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ payment_method: paymentMethod })
