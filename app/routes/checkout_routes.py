@@ -1,13 +1,107 @@
 from __future__ import annotations
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from app.routes import admin_products
+from app.routes.payment_routes import (
+    _find_reusable_payment,
+    _get_booking_or_404,
+    _payment_amount,
+    _payment_item_details,
+    _serialize_payment,
+)
+from app.services.payment_flow_service import build_checkout_response, create_booking_checkout
+from app.services.payment_method_config_service import get_payment_method
 
 router = admin_products.router
 
 
+def _existing_response(payment: dict, method_config: dict) -> dict:
+    midtrans = payment.get("midtrans") or {}
+    action = payment.get("checkout_action") or {}
+    enabled = method_config.get("enabled_payments") or payment.get("enabled_payments") or []
+    order_id = midtrans.get("order_id") or payment.get("gateway_reference")
+    if not action:
+        action = {
+            "type": "midtrans_snap",
+            "snap_token": midtrans.get("snap_token"),
+            "redirect_url": midtrans.get("redirect_url"),
+            "enabled_payments": enabled,
+        }
+    return {
+        "ok": True,
+        "reused": True,
+        "gateway": payment.get("gateway") or method_config.get("gateway") or "midtrans",
+        "gateway_reference": payment.get("gateway_reference") or order_id,
+        "gateway_status": payment.get("gateway_status") or payment.get("status"),
+        "payment": _serialize_payment(payment),
+        "payment_code": payment.get("payment_code"),
+        "payment_status_url": "/payments/" + str(payment.get("payment_code")),
+        "checkout_action": action,
+        "snap_token": action.get("snap_token") or midtrans.get("snap_token"),
+        "redirect_url": action.get("redirect_url") or midtrans.get("redirect_url"),
+        "order_id": order_id,
+        "enabled_payments": enabled,
+        "selected_payment_method": payment.get("selected_payment_method"),
+        "finish_url": "/payments/finish?order_id=" + str(order_id),
+        "unfinish_url": "/payments/unfinish?order_id=" + str(order_id),
+        "error_url": "/payments/error?order_id=" + str(order_id),
+    }
+
+
+async def _create_payload(booking_id: str, request: Request) -> dict:
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid payment method payload") from exc
+
+    method_id = str(payload.get("payment_method") or "").strip()
+    method_config = await get_payment_method(method_id, active_only=True)
+    if not method_config:
+        raise HTTPException(status_code=422, detail="Unsupported or disabled payment method")
+
+    booking_oid, booking = await _get_booking_or_404(booking_id)
+    if booking.get("payment_status") == "paid":
+        raise HTTPException(status_code=409, detail="This booking is already paid")
+
+    total_amount = _payment_amount(booking)
+    if total_amount <= 0:
+        raise HTTPException(status_code=422, detail="Booking amount is not ready")
+
+    existing = await _find_reusable_payment(booking_oid, method_id)
+    if existing:
+        return _existing_response(existing, method_config)
+
+    try:
+        result = await create_booking_checkout(
+            module=str(booking.get("service_type") or "booking"),
+            booking_id=booking_oid,
+            booking_code=str(booking.get("booking_code") or ""),
+            customer=booking.get("customer") or {},
+            gross_amount=total_amount,
+            item_details=_payment_item_details(booking, total_amount),
+            booking_collection="bookings",
+            payment_mode="full_payment",
+            metadata={"selected_payment_method": method_id},
+            method_id=method_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    data = build_checkout_response(result)
+    data["reused"] = False
+    data["payment"] = _serialize_payment(data.get("payment"))
+    return data
+
+
+@router.post("/api/bookings/{booking_id}/payment-" + "intent", tags=["Payments"])
+async def booking_payment_intent(booking_id: str, request: Request):
+    return JSONResponse(await _create_payload(booking_id, request))
+
+
 @router.post("/api/bookings/{booking_id}/checkout", tags=["Payments"])
 async def booking_checkout(booking_id: str, request: Request):
-    return JSONResponse({"ok": False, "detail": "Route is not wired yet"}, status_code=501)
+    return JSONResponse(await _create_payload(booking_id, request))
