@@ -21,7 +21,7 @@
 
 <div class="alert alert-info d-flex gap-2 align-items-start">
   <i class="bi bi-info-circle mt-1"></i>
-  <div><strong>Phase 1:</strong> halaman ini memindahkan konfigurasi metode pembayaran ke database. Midtrans tetap menjadi checkout aktif saat ini. Xendit disiapkan untuk fase adapter berikutnya.</div>
+  <div><strong>Xendit active:</strong> QRIS and Virtual Account methods can now be routed to Xendit. Keep Credit Card on Midtrans until the card redirect flow is released.</div>
 </div>
 
 <div class="card card-outline card-primary">
@@ -66,7 +66,7 @@
             <td>
               <select form="{{ form_id }}" name="gateway" class="form-select form-select-sm">
                 {% for gateway in supported_gateways %}
-                <option value="{{ gateway }}" {% if method.gateway == gateway %}selected{% endif %}>{{ gateway|title }}</option>
+                <option value="{{ gateway }}" {% if method.gateway == gateway %}selected{% endif %} {% if method.method_id == 'credit_card' and gateway == 'xendit' %}disabled{% endif %}>{{ gateway|title }}</option>
                 {% endfor %}
               </select>
             </td>
@@ -76,7 +76,7 @@
             </td>
             <td>
               <input form="{{ form_id }}" type="text" name="xendit_channel_code" value="{{ method.xendit_channel_code or '' }}" class="form-control form-control-sm" placeholder="QRIS">
-              <div class="small text-muted mt-1">Prepared for next phase</div>
+              <div class="small text-muted mt-1">Xendit channel code</div>
             </td>
             <td><input form="{{ form_id }}" type="number" name="priority" value="{{ method.priority }}" class="form-control form-control-sm"></td>
             <td>
