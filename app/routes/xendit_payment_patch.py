@@ -8,12 +8,21 @@ from app.core.database import get_collection
 from app.routes import checkout_routes, payment_routes
 from app.services.payment_gateways.xendit_adapter import XenditPaymentAdapter
 from app.services.payment_flow_service import ADAPTERS
+from app.services.payment_index_migration import ensure_multi_gateway_payment_indexes
 from app.services.payment_service import now_utc, update_booking_after_payment
 from app.services.xendit_service import xendit_service
 
 logger = logging.getLogger(__name__)
-ADAPTERS["xendit"] = XenditPaymentAdapter()
 _original_sync_pending_payment = payment_routes._sync_pending_payment
+
+
+class IndexedXenditPaymentAdapter(XenditPaymentAdapter):
+    async def create_payment(self, context):
+        await ensure_multi_gateway_payment_indexes()
+        return await super().create_payment(context)
+
+
+ADAPTERS["xendit"] = IndexedXenditPaymentAdapter()
 
 
 async def _find_gateway_reusable_payment(
