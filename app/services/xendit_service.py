@@ -19,8 +19,18 @@ class XenditService:
     def __init__(self) -> None:
         self.secret_key = str(settings.XENDIT_SECRET_KEY or "").strip()
         self.base_url = str(settings.XENDIT_API_BASE_URL or "https://api.xendit.co").rstrip("/")
-        path = str(settings.XENDIT_PAYMENT_REQUESTS_PATH or "/payment_requests").strip()
-        self.payment_requests_path = path if path.startswith("/") else "/" + path
+
+        configured_path = str(settings.XENDIT_PAYMENT_REQUESTS_PATH or "/v3/payment_requests").strip()
+        if not configured_path.startswith("/"):
+            configured_path = "/" + configured_path
+
+        # Older Bro Dewata env files used /payment_requests. The current
+        # Payments API endpoint is /v3/payment_requests, so upgrade that
+        # legacy value automatically to avoid requiring a manual env edit.
+        if configured_path == "/payment_requests":
+            configured_path = "/v3/payment_requests"
+
+        self.payment_requests_path = configured_path
 
     @property
     def configured(self) -> bool:
@@ -33,7 +43,7 @@ class XenditService:
             "Accept": "application/json",
             "Content-Type": "application/json",
         }
-        api_version = str(settings.XENDIT_API_VERSION or "").strip()
+        api_version = str(settings.XENDIT_API_VERSION or "2024-11-11").strip()
         if api_version:
             headers["api-version"] = api_version
         return headers
