@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
@@ -15,6 +17,7 @@ from app.services.payment_flow_service import build_checkout_response, create_bo
 from app.services.payment_method_config_service import get_payment_method
 
 router = admin_products.router
+logger = logging.getLogger(__name__)
 
 
 def _existing_response(payment: dict, method_config: dict) -> dict:
@@ -40,7 +43,7 @@ def _existing_response(payment: dict, method_config: dict) -> dict:
         "payment_status_url": "/payments/" + str(payment.get("payment_code")),
         "checkout_action": action,
         "snap_token": action.get("snap_token") or midtrans.get("snap_token"),
-        "redirect_url": action.get("redirect_url") or midtrans.get("redirect_url"),
+        "redirect_url": action.get("redirect_url") or action.get("url") or midtrans.get("redirect_url"),
         "order_id": order_id,
         "enabled_payments": enabled,
         "selected_payment_method": payment.get("selected_payment_method"),
@@ -59,6 +62,7 @@ async def _create_payload(booking_id: str, request: Request) -> dict:
     method_id = str(payload.get("payment_method") or "").strip()
     method_config = await get_payment_method(method_id, active_only=True)
     if not method_config:
+        logger.warning("Payment intent rejected: booking=%s method=%s reason=unsupported_or_disabled", booking_id, method_id)
         raise HTTPException(status_code=422, detail="Unsupported or disabled payment method")
 
     booking_oid, booking = await _get_booking_or_404(booking_id)
@@ -87,8 +91,22 @@ async def _create_payload(booking_id: str, request: Request) -> dict:
             method_id=method_id,
         )
     except ValueError as exc:
+        logger.warning(
+            "Payment intent validation failed: booking=%s method=%s gateway=%s detail=%s",
+            booking_id,
+            method_id,
+            method_config.get("gateway"),
+            exc,
+        )
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
+        logger.exception(
+            "Payment intent gateway failed: booking=%s method=%s gateway=%s detail=%s",
+            booking_id,
+            method_id,
+            method_config.get("gateway"),
+            exc,
+        )
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     data = build_checkout_response(result)
