@@ -11,6 +11,7 @@ from app.services.payment_flow_service import ADAPTERS
 from app.services.payment_index_migration import ensure_multi_gateway_payment_indexes
 from app.services.payment_service import now_utc, update_booking_after_payment
 from app.services.xendit_service import xendit_service
+from app.services.xendit_time import payment_request_expiry
 
 logger = logging.getLogger(__name__)
 _original_sync_pending_payment = payment_routes._sync_pending_payment
@@ -65,22 +66,29 @@ async def _sync_gateway_pending_payment(payment):
     now = now_utc()
     paid_at = payment.get("paid_at") or (now if status == "paid" else None)
     action = xendit_service.normalize_checkout_action(payload)
+    expiry = payment_request_expiry(payload)
+    set_values = {
+        "status": status,
+        "gateway_status": status,
+        "paid_at": paid_at,
+        "checkout_action": action,
+        "provider_payload.status": payload.get("status"),
+        "provider_payload.actions": payload.get("actions") or [],
+        "xendit.status": payload.get("status"),
+        "xendit.actions": payload.get("actions") or [],
+        "xendit.raw_response": payload,
+        "updated_at": now,
+    }
+    if expiry:
+        set_values["expires_at"] = expiry
+
     await get_collection("payments").update_one(
         {"_id": payment["_id"]},
-        {"$set": {
-            "status": status,
-            "gateway_status": status,
-            "paid_at": paid_at,
-            "checkout_action": action,
-            "provider_payload.status": payload.get("status"),
-            "provider_payload.actions": payload.get("actions") or [],
-            "xendit.status": payload.get("status"),
-            "xendit.actions": payload.get("actions") or [],
-            "xendit.raw_response": payload,
-            "updated_at": now,
-        }},
+        {"$set": set_values},
     )
     payment.update({"status": status, "gateway_status": status, "paid_at": paid_at, "checkout_action": action})
+    if expiry:
+        payment["expires_at"] = expiry
     await update_booking_after_payment(payment, status, paid_at)
     return await get_collection("payments").find_one({"_id": payment["_id"]})
 
