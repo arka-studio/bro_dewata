@@ -45,17 +45,27 @@ async def init_cache_indexes() -> None:
         stop_col = get_collection("google_route_stop_cache")
         await stop_col.create_index([("route_hash", 1), ("category", 1)], unique=True)
         await stop_col.create_index("expires_at", expireAfterSeconds=0)
-        
+
         logger.info("MongoDB cache indexes initialized.")
     except Exception as e:
         logger.error("Failed to initialize MongoDB cache indexes: %s", e)
 
 
 async def init_payment_indexes() -> None:
-    """Create reusable payment indexes if the payment module is available."""
+    """Create gateway-neutral payment indexes safely and idempotently."""
     try:
-        from app.services.payment_service import create_payment_indexes
-        await create_payment_indexes()
+        from app.services.payment_index_migration import ensure_multi_gateway_payment_indexes
+
+        await ensure_multi_gateway_payment_indexes()
+
+        payments = get_collection("payments")
+        await payments.create_index("payment_code", unique=True)
+        await payments.create_index("status")
+        await payments.create_index("source.module")
+        await payments.create_index("source.id")
+        await payments.create_index("selected_payment_method")
+        await payments.create_index("created_at")
+
         logger.info("MongoDB payment indexes initialized.")
     except Exception as e:
         logger.error("Failed to initialize MongoDB payment indexes: %s", e)
@@ -74,8 +84,8 @@ async def connect_to_mongo() -> None:
     # Verify connectivity
     await _client.admin.command("ping")
     logger.info("MongoDB Atlas connected → database: '%s'", settings.MONGO_DB_NAME)
-    
-    # Initialize cache indexes
+
+    # Initialize cache and payment indexes
     await init_cache_indexes()
     await init_payment_indexes()
 
