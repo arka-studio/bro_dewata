@@ -91,5 +91,40 @@ class XenditService:
             return "cancelled"
         return "pending"
 
+    @staticmethod
+    def normalize_checkout_action(payload: dict[str, Any]) -> dict[str, Any]:
+        actions = [item for item in (payload.get("actions") or []) if isinstance(item, dict)]
+        expires_at = payload.get("expires_at") or (payload.get("channel_properties") or {}).get("expires_at")
+
+        redirects = [item for item in actions if str(item.get("type") or "").upper() == "REDIRECT_CUSTOMER"]
+        if redirects:
+            priority = {"WEB_URL": 0, "MOBILE_WEB_URL": 1, "DEEPLINK": 2}
+            selected = sorted(
+                redirects,
+                key=lambda item: priority.get(str(item.get("descriptor") or "").upper(), 99),
+            )[0]
+            url = selected.get("value") or selected.get("url")
+            return {
+                "type": "redirect",
+                "url": url,
+                "redirect_url": url,
+                "descriptor": selected.get("descriptor"),
+                "expires_at": expires_at,
+                "actions": actions,
+            }
+
+        presented = [item for item in actions if str(item.get("type") or "").upper() == "PRESENT_TO_CUSTOMER"]
+        if presented:
+            selected = presented[0]
+            return {
+                "type": "present_to_customer",
+                "value": selected.get("value"),
+                "descriptor": selected.get("descriptor"),
+                "expires_at": expires_at,
+                "actions": actions,
+            }
+
+        return {"type": "none", "expires_at": expires_at, "actions": actions}
+
 
 xendit_service = XenditService()
