@@ -47,6 +47,17 @@ class Settings(BaseSettings):
     MIDTRANS_SNAP_BASE_URL: str = ""
     MIDTRANS_API_BASE_URL: str = ""
 
+    # ── Payment Gateway: Xendit ──────────────────────────────────────────────
+    XENDIT_SECRET_KEY: str = ""
+    XENDIT_WEBHOOK_TOKEN: str = ""
+    XENDIT_IS_PRODUCTION: bool = False
+    XENDIT_API_BASE_URL: str = "https://api.xendit.co"
+    XENDIT_PAYMENT_REQUESTS_PATH: str = "/payment_requests"
+    XENDIT_API_VERSION: str = ""
+    XENDIT_COUNTRY: str = "ID"
+    XENDIT_CURRENCY: str = "IDR"
+    XENDIT_TIMEOUT_SECONDS: float = 30.0
+
     # ── External APIs ────────────────────────────────────────────────────────
     MAPBOX_API: str = ""
     MAPBOX_ACCESS_TOKEN: str = ""
