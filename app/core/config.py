@@ -52,8 +52,8 @@ class Settings(BaseSettings):
     XENDIT_WEBHOOK_TOKEN: str = ""
     XENDIT_IS_PRODUCTION: bool = False
     XENDIT_API_BASE_URL: str = "https://api.xendit.co"
-    XENDIT_PAYMENT_REQUESTS_PATH: str = "/payment_requests"
-    XENDIT_API_VERSION: str = ""
+    XENDIT_PAYMENT_REQUESTS_PATH: str = "/v3/payment_requests"
+    XENDIT_API_VERSION: str = "2024-11-11"
     XENDIT_COUNTRY: str = "ID"
     XENDIT_CURRENCY: str = "IDR"
     XENDIT_TIMEOUT_SECONDS: float = 30.0
