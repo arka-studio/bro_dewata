@@ -9,6 +9,7 @@ from app.services.payment_gateways.xendit_payload import build_xendit_request_pa
 from app.services.payment_gateways.xendit_support import channel_code_from_context, normalize_amount
 from app.services.payment_service import attach_payment_to_booking, generate_payment_code, now_utc
 from app.services.xendit_service import XenditAPIError, xendit_service
+from app.services.xendit_time import payment_request_expiry
 
 
 class XenditPaymentAdapter(PaymentGatewayAdapter):
@@ -46,12 +47,14 @@ class XenditPaymentAdapter(PaymentGatewayAdapter):
         provider_status = str(response.get("status") or "PENDING").upper()
         status = xendit_service.map_payment_status(response)
         action = xendit_service.normalize_checkout_action(response)
+        provider_expiry = payment_request_expiry(response)
         provider_payload = {
             "payment_request_id": response.get("payment_request_id"),
             "reference_id": response.get("reference_id") or payment_code,
             "channel_code": response.get("channel_code") or channel_code,
             "status": provider_status,
             "actions": response.get("actions") or [],
+            "expires_at": provider_expiry,
         }
 
         values = {
@@ -69,6 +72,9 @@ class XenditPaymentAdapter(PaymentGatewayAdapter):
             "xendit.raw_response": response,
             "updated_at": now_utc(),
         }
+        if provider_expiry:
+            values["expires_at"] = provider_expiry
+
         await get_collection("payments").update_one({"_id": payment["_id"]}, {"$set": values})
         payment.update({
             "gateway_reference": reference,
@@ -79,6 +85,8 @@ class XenditPaymentAdapter(PaymentGatewayAdapter):
             "status": status,
             "updated_at": values["updated_at"],
         })
+        if provider_expiry:
+            payment["expires_at"] = provider_expiry
         payment["xendit"].update({
             "payment_request_id": response.get("payment_request_id"),
             "reference_id": response.get("reference_id") or payment_code,
