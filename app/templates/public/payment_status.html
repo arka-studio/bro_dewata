@@ -4,38 +4,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }}</title>
-  <meta name="description" content="{{ description }}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{--bg:#f8f9fa;--card:#fff;--text:#191c1d;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--yellow:#fff7dc;--red:#fff1f1}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,sans-serif;color:var(--text)}a{text-decoration:none;color:inherit}.container{width:min(860px,calc(100% - 32px));margin:0 auto}.header{height:72px;background:rgba(248,249,250,.94);border-bottom:1px solid var(--border);display:flex;align-items:center}.brand{display:flex;align-items:center;gap:12px;font-weight:800;color:var(--green-dark)}.brand-mark{width:38px;height:38px;border-radius:999px;background:var(--green-soft);display:grid;place-items:center;font-size:12px}.card{margin:48px auto;background:var(--card);border:1px solid var(--border);border-radius:28px;padding:34px;box-shadow:0 18px 42px -32px rgba(15,23,42,.45)}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--green-dark);margin-bottom:10px}.title{font-size:clamp(30px,5vw,46px);letter-spacing:-.04em;line-height:1.05;margin:0 0 12px}.muted{color:var(--muted);line-height:1.7}.status{display:inline-flex;align-items:center;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;text-transform:uppercase;background:var(--yellow);color:#8a5a00;margin:16px 0}.status.paid{background:var(--green-soft);color:var(--green-dark)}.status.failed,.status.expired,.status.cancelled{background:var(--red);color:#9b1c1c}.summary{display:grid;gap:12px;margin:26px 0}.row{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding:12px 0}.row span:first-child{color:var(--muted)}.amount{font-size:34px;font-weight:800;color:var(--green-dark);letter-spacing:-.04em}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}.btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:0 22px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em}.btn-primary{background:var(--green);color:#fff}.btn-outline{border:1px solid var(--border);background:#fff}.note{margin-top:22px;padding:14px 16px;border-radius:16px;background:#f3f4f5;color:#3d4a3d;font-size:14px;line-height:1.6}@media(max-width:640px){.card{padding:24px;margin:28px auto}.actions{display:grid}.btn{width:100%}.row{display:grid;gap:4px}.amount{font-size:28px}}
+    *{box-sizing:border-box}body{margin:0;background:#f8f9fa;color:#191c1d;font-family:Arial,sans-serif}.container{width:min(820px,calc(100% - 32px));margin:auto}.header{padding:20px 0;border-bottom:1px solid #e5e7eb}.brand{font-weight:800;color:#006e2e;text-decoration:none}.card{margin:36px 0;background:#fff;border:1px solid #e5e7eb;border-radius:24px;padding:30px}.muted{color:#6b7280;line-height:1.6}.status{display:inline-block;margin:12px 0;padding:8px 13px;border-radius:20px;background:#fff7dc;font-weight:800;text-transform:uppercase}.status.paid{background:#e6f7ed;color:#006e2e}.status.failed,.status.expired,.status.cancelled,.status.gateway_error{background:#fff1f1;color:#9b1c1c}.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #e5e7eb}.instruction{margin:24px 0;padding:22px;border:1px solid #e5e7eb;border-radius:20px;text-align:center}.code{display:block;margin:16px 0;padding:15px;background:#f8f9fa;border-radius:12px;font-size:20px;font-weight:800;overflow-wrap:anywhere}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.btn{padding:13px 20px;border-radius:999px;border:1px solid #e5e7eb;background:#fff;color:#191c1d;text-decoration:none;font-weight:800}.primary{background:#00b14f;color:#fff;border-color:#00b14f}.note{margin-top:20px;padding:14px;border-radius:14px;background:#f3f4f5;line-height:1.5}@media(max-width:600px){.card{padding:22px}.row{display:grid}.actions{display:grid}.btn{text-align:center}}
   </style>
 </head>
 <body>
-  <header class="header"><div class="container"><a class="brand" href="/"><span class="brand-mark">BD</span><span>Bro Dewata</span></a></div></header>
-  <main class="container">
-    <section class="card">
-      <div class="eyebrow">Payment</div>
-      <h1 class="title">Complete Your Payment</h1>
-      <p class="muted">Use this page to complete or check your Bro Dewata payment. Final booking confirmation is updated after secure payment confirmation is received.</p>
-      <div class="status {{ payment.status }}">{{ payment.status|replace('_', ' ') }}</div>
-      <div class="summary">
-        <div class="row"><span>Payment Code</span><strong>{{ payment.payment_code }}</strong></div>
-        <div class="row"><span>Booking Code</span><strong>{{ payment.source.booking_code }}</strong></div>
-        <div class="row"><span>Service</span><strong>{{ payment.source.module|replace('_', ' ')|title }}</strong></div>
-        <div class="row"><span>Amount</span><strong class="amount">IDR {{ '{:,.0f}'.format(payment.gross_amount or 0) }}</strong></div>
-      </div>
-      <div class="actions">
-        {% if payment.midtrans.redirect_url %}<a class="btn btn-primary" href="{{ payment.midtrans.redirect_url }}">Pay Securely</a>{% endif %}
-        <a class="btn btn-outline" href="/">Back to Home</a>
-      </div>
-      {% if payment.status == 'gateway_not_configured' %}
-      <div class="note">Payment gateway is not configured yet. Please contact Bro Dewata via WhatsApp to continue this booking.</div>
+  {% set action = payment.checkout_action or {} %}
+  {% set value = action.value or '' %}
+  {% set descriptor = action.descriptor or '' %}
+  {% set redirect_url = action.url or action.redirect_url or (payment.midtrans.redirect_url if payment.midtrans else '') %}
+  <header class="header"><div class="container"><a class="brand" href="/">Bro Dewata</a></div></header>
+  <main class="container"><section class="card">
+    <h1>Complete Your Payment</h1>
+    <p class="muted">Complete the payment below. Booking status updates after provider confirmation.</p>
+    <div class="status {{ payment.status }}">{{ payment.status|replace('_',' ') }}</div>
+    <div class="row"><span>Payment Code</span><strong>{{ payment.payment_code }}</strong></div>
+    <div class="row"><span>Booking Code</span><strong>{{ payment.source.booking_code }}</strong></div>
+    <div class="row"><span>Gateway</span><strong>{{ payment.gateway|title }}</strong></div>
+    <div class="row"><span>Method</span><strong>{{ (payment.selected_payment_method or '-')|replace('_',' ')|title }}</strong></div>
+    <div class="row"><span>Amount</span><strong>IDR {{ '{:,.0f}'.format(payment.gross_amount or 0) }}</strong></div>
+
+    {% if action.type == 'present_to_customer' and value %}
+    <div class="instruction">
+      {% if 'QR' in descriptor|upper %}
+      <h2>Scan this QR code</h2>
+      <p class="muted">Use a supported banking or e-wallet application.</p>
+      <div id="payment-qr"></div>
       {% else %}
-      <div class="note">Already paid? This page may update after webhook confirmation. If it does not update, contact Bro Dewata and mention your payment code.</div>
+      <h2>Payment Number</h2>
+      <p class="muted">Use this number in your banking application.</p>
+      <code class="code">{{ value }}</code>
       {% endif %}
-    </section>
-  </main>
+    </div>
+    {% endif %}
+
+    <div class="actions">
+      {% if redirect_url %}<a class="btn primary" href="{{ redirect_url }}">Pay Securely</a>{% endif %}
+      <a class="btn" href="/payments/{{ payment.payment_code }}">Check Status</a>
+      <a class="btn" href="/">Back to Home</a>
+    </div>
+    {% if payment.status == 'paid' %}<div class="note">Payment confirmed. Your booking has been updated.</div>
+    {% elif payment.status in ['gateway_error','gateway_not_configured'] %}<div class="note">The provider could not prepare this transaction. Choose another payment method.</div>
+    {% else %}<div class="note">Already paid? Confirmation can take a moment. Use Check Status while waiting.</div>{% endif %}
+  </section></main>
+  {% if action.type == 'present_to_customer' and value and 'QR' in descriptor|upper %}
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>new QRCode(document.getElementById('payment-qr'),{text:{{ value|tojson }},width:250,height:250});</script>
+  {% endif %}
+  {% if payment.status in ['pending','payment_review'] %}<script>setTimeout(function(){location.reload()},15000)</script>{% endif %}
 </body>
 </html>
