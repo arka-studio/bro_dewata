@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.routes import admin_products
+from app.services.xendit_webhook_helpers import webhook_event_name
+from app.services.xendit_webhook_inbox import store_unmatched_xendit_webhook
 from app.services.xendit_webhook_service import process_xendit_webhook
 
 router = admin_products.router
@@ -40,5 +42,22 @@ async def xendit_payment_webhook(request: Request):
 
     result = await process_xendit_webhook(payload, raw_body=raw_body)
     if result.get("not_found"):
-        raise HTTPException(status_code=404, detail="Xendit payment not found")
+        fingerprint = await store_unmatched_xendit_webhook(
+            payload,
+            raw_body=raw_body,
+            event=webhook_event_name(payload),
+        )
+        logger.warning(
+            "Accepted unmatched Xendit webhook: event=%s fingerprint=%s identifiers=%s",
+            webhook_event_name(payload),
+            fingerprint,
+            result.get("identifiers"),
+        )
+        result = {
+            **result,
+            "not_found": False,
+            "accepted": True,
+            "matched": False,
+            "fingerprint": fingerprint,
+        }
     return JSONResponse({"ok": True, **result})
