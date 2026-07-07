@@ -18,6 +18,19 @@ def base_notification(payload: dict[str, Any], event: str, fingerprint: str) -> 
     }
 
 
+def _capture_matches_payment(payment: dict[str, Any], data: dict[str, Any]) -> bool:
+    expected_amount = payment.get("payable_amount") or payment.get("gross_amount")
+    received_amount = data.get("request_amount")
+    expected_currency = str(payment.get("currency") or "IDR").upper()
+    received_currency = str(data.get("currency") or "").upper()
+
+    try:
+        amount_matches = float(received_amount) == float(expected_amount)
+    except (TypeError, ValueError):
+        amount_matches = False
+    return amount_matches and received_currency == expected_currency
+
+
 def build_status_values(
     payment: dict[str, Any],
     payload: dict[str, Any],
@@ -25,10 +38,16 @@ def build_status_values(
 ) -> tuple[dict[str, Any], str, Any]:
     data = webhook_data(payload)
     current = str(payment.get("status") or "pending")
-    status = effective_status(current, map_webhook_status(event, data))
+    incoming = map_webhook_status(event, data)
+    capture_verified = True
+    if event == "payment.capture":
+        capture_verified = _capture_matches_payment(payment, data)
+        if not capture_verified:
+            incoming = "payment_review"
+
+    status = effective_status(current, incoming)
     now = now_utc()
     paid_at = payment.get("paid_at")
-
     if status == "paid" and not paid_at:
         paid_at = parse_xendit_datetime(
             data.get("captured_at")
@@ -50,6 +69,7 @@ def build_status_values(
         "xendit.last_event": event,
         "xendit.last_notification": payload,
         "xendit.last_notification_verified": True,
+        "xendit.capture_verified": capture_verified,
         "provider_payload.status": provider_status,
     }
 
