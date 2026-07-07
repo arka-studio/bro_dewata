@@ -7,24 +7,6 @@ from typing import Any
 from app.services.xendit_webhook_helpers import webhook_data, webhook_event_name
 
 
-def webhook_fingerprint(raw_body: bytes, payload: dict[str, Any]) -> str:
-    explicit_id = str(
-        payload.get("id")
-        or payload.get("webhook_id")
-        or payload.get("event_id")
-        or ""
-    ).strip()
-    if explicit_id:
-        return explicit_id[:200]
-
-    canonical = raw_body or json.dumps(
-        payload,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return hashlib.sha256(canonical).hexdigest()
-
-
 def _first_text(*values: Any) -> str:
     for value in values:
         text = str(value or "").strip()
@@ -63,3 +45,34 @@ def payment_identifiers(payload: dict[str, Any]) -> dict[str, str]:
             payload.get("payment_id"),
         ),
     }
+
+
+def webhook_fingerprint(raw_body: bytes, payload: dict[str, Any]) -> str:
+    event = webhook_event_name(payload)
+    data = webhook_data(payload)
+    identifiers = payment_identifiers(payload)
+    captures = data.get("captures") if isinstance(data.get("captures"), list) else []
+    capture_id = ""
+    for capture in captures:
+        if isinstance(capture, dict) and capture.get("capture_id"):
+            capture_id = str(capture.get("capture_id")).strip()
+            break
+
+    stable_id = _first_text(
+        payload.get("id"),
+        payload.get("webhook_id"),
+        payload.get("event_id"),
+        capture_id,
+        identifiers["payment_id"],
+        identifiers["payment_request_id"],
+        identifiers["reference_id"],
+    )
+    if stable_id:
+        return f"{event}:{stable_id}"[:240]
+
+    canonical = raw_body or json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
