@@ -75,6 +75,7 @@
   {% set values = action.values or [] %}
   {% set descriptor = action.descriptor or '' %}
   {% set redirect_url = action.url or action.redirect_url or (payment.midtrans.redirect_url if payment.midtrans else '') %}
+  {% set is_paid = payment.status == 'paid' %}
 
   <header class="site-header">
     <div class="container nav-inner">
@@ -117,7 +118,7 @@
         <div class="row"><span>Amount</span><strong class="amount">IDR {{ '{:,.0f}'.format(payment.gross_amount or 0) }}</strong></div>
       </div>
 
-      {% if action.type == 'present_to_customer' and (value or values) %}
+      {% if not is_paid and action.type == 'present_to_customer' and (value or values) %}
       <div class="instruction">
         {% if action.value_type == 'image_url' and value %}
         <h2>Scan this QR code</h2>
@@ -142,13 +143,17 @@
       {% endif %}
 
       <div class="actions">
-        {% if redirect_url %}<a class="payment-btn primary" href="{{ redirect_url }}">Pay Securely</a>{% endif %}
-        <a class="payment-btn" href="/payments/{{ payment.payment_code }}">Check Status</a>
+        {% if is_paid %}
+        <a class="payment-btn primary" href="/account/bookings">View Booking</a>
+        {% elif redirect_url %}
+        <a class="payment-btn primary" href="{{ redirect_url }}">Pay Securely</a>
+        {% endif %}
+        {% if not is_paid %}<a class="payment-btn" href="/payments/{{ payment.payment_code }}">Check Status</a>{% endif %}
         <a class="payment-btn" href="/">Back to Home</a>
       </div>
 
       {% if payment.status == 'paid' %}
-      <div class="note">Payment confirmed. Your booking has been updated.</div>
+      <div class="note">Payment confirmed. Redirecting to your booking page.</div>
       {% elif payment.status in ['gateway_error','gateway_not_configured'] %}
       <div class="note">The provider could not prepare this transaction. Choose another payment method.</div>
       {% else %}
@@ -169,10 +174,11 @@
       });
     })();
   </script>
-  {% if action.type == 'present_to_customer' and value and action.value_type != 'image_url' and 'QR' in descriptor|upper %}
+  {% if not is_paid and action.type == 'present_to_customer' and value and action.value_type != 'image_url' and 'QR' in descriptor|upper %}
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>new QRCode(document.getElementById('payment-qr'),{text:{{ value|tojson }},width:250,height:250});</script>
   {% endif %}
+  {% if is_paid %}<script>setTimeout(function(){window.location.href='/account/bookings'},600)</script>{% endif %}
   {% if payment.status in ['pending','payment_review'] %}<script>setTimeout(function(){location.reload()},15000)</script>{% endif %}
 </body>
 </html>

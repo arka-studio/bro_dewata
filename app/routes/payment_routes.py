@@ -273,6 +273,10 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _customer_booking_page_url(payment: dict[str, Any] | None = None) -> str:
+    return "/account/bookings"
+
+
 async def _get_booking_or_404(booking_id: str) -> tuple[ObjectId, dict[str, Any]]:
     booking_oid = _object_id_or_404(booking_id)
     booking = await get_collection("bookings").find_one({"_id": booking_oid})
@@ -326,6 +330,8 @@ async def _sync_pending_payment(payment: dict[str, Any] | None) -> dict[str, Any
 async def payment_finish(request: Request, order_id: str = ""):
     payment = await get_payment_by_order_id(order_id) if order_id else None
     payment = await _sync_pending_payment(payment)
+    if payment and payment.get("status") == "paid":
+        return RedirectResponse(url=_customer_booking_page_url(payment), status_code=303)
     return templates.TemplateResponse(
         "public/payment_return.html",
         {
@@ -374,6 +380,8 @@ async def payment_status_page(request: Request, payment_code: str):
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
     payment = await _sync_pending_payment(payment)
+    if payment and payment.get("status") == "paid":
+        return RedirectResponse(url=_customer_booking_page_url(payment), status_code=303)
     return templates.TemplateResponse(
         "public/payment_status.html",
         {
