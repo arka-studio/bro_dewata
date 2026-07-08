@@ -32,7 +32,7 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
             ("bca_va", "BCA Virtual Account", "Bank Transfer", "Pay using BCA VA.", ["bca_va"], "BCA", "bca", "BCA_VIRTUAL_ACCOUNT"),
             ("bni_va", "BNI Virtual Account", "Bank Transfer", "Pay using BNI VA.", ["bni_va"], "BNI", "bni", "BNI_VIRTUAL_ACCOUNT"),
             ("bri_va", "BRI Virtual Account", "Bank Transfer", "Pay using BRI VA.", ["bri_va"], "BRI", "bri", "BRI_VIRTUAL_ACCOUNT"),
-            ("permata_va", "Permata Virtual Account", "Bank Transfer", "Pay using Permata VA.", ["permata_va"], "Permata", "permata", "PERMATA_VIRTUAL_ACCOUNT"),
+            ("mandiri_va", "Mandiri Virtual Account", "Bank Transfer", "Pay using Mandiri VA.", ["echannel"], "Mandiri", "mandiri", "MANDIRI_VIRTUAL_ACCOUNT"),
         ],
     },
     {
@@ -116,6 +116,10 @@ async def initialize_payment_method_indexes() -> None:
 
 async def seed_default_payment_methods() -> int:
     await initialize_payment_method_indexes()
+    await _collection().update_one(
+        {"method_id": "permata_va"},
+        {"$set": {"is_enabled": False, "updated_at": _now()}},
+    )
     created = 0
     for doc in default_payment_method_docs():
         result = await _collection().update_one(

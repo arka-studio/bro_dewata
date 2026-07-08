@@ -48,7 +48,8 @@
     .payment-method-option{min-height:62px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
     .payment-method-option:hover,.payment-method-option.is-selected,.payment-method-option.is-active{border-color:var(--green);background:var(--green-soft);box-shadow:0 6px 16px rgba(15,23,42,.06)}
     .method-main{display:flex;align-items:center;gap:12px;min-width:0}
-    .pay-logo{min-height:28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e5e7eb;background:#fff;border-radius:7px;padding:0 9px;font-size:11px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    .pay-logo{width:58px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.04);flex:0 0 58px}
+    .pay-logo img{display:block;max-width:100%;max-height:22px;object-fit:contain}
     .pay-logo.gopay{color:#00a7b5}.pay-logo.ovo{color:#5b21b6}.pay-logo.dana{color:#0284c7}.pay-logo.shopeepay{color:#ea580c}.pay-logo.qris{color:#111827}.pay-logo.bca{color:#1d4ed8}.pay-logo.bni{color:#ea580c}.pay-logo.bri{color:#0f58a8}.pay-logo.permata{color:#15803d}.pay-logo.card{color:#1e3a8a}
     .method-title{display:block;font-size:14px;font-weight:700;line-height:1.35;white-space:normal}
     .method-category{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
@@ -83,6 +84,17 @@
   </style>
 </head>
 <body data-booking-id="{{ booking_id }}">
+  {% set payment_logo_paths = {
+    "bca": "/static/uploads/logos/bca.svg",
+    "bni": "/static/uploads/logos/bni.svg",
+    "bri": "/static/uploads/logos/bri.svg",
+    "mandiri": "/static/uploads/logos/mandiri.svg",
+    "dana": "/static/uploads/logos/dana.png",
+    "gopay": "/static/uploads/logos/gopay.png",
+    "ovo": "/static/uploads/logos/ovo.png",
+    "qris": "/static/uploads/logos/qris.png",
+    "shopeepay": "/static/uploads/logos/shopeepay.png"
+  } %}
   <header class="hn-header">
     <div class="hn-container">
       <nav class="hn-nav-inner">
@@ -134,9 +146,16 @@
             <div class="payment-group-panel">
               <div class="method-grid">
                 {% for method in group.methods %}
+                {% set logo_src = payment_logo_paths.get(method.logo_class) %}
                 <button type="button" class="payment-method-option" data-payment-method="{{ method.id }}" data-method-label="{{ method.label }}">
                   <span class="method-main">
-                    <span class="pay-logo {{ method.logo_class }}">{{ method.logo_label }}</span>
+                    <span class="pay-logo {{ method.logo_class }}">
+                      {% if logo_src %}
+                      <img src="{{ logo_src }}" alt="{{ method.logo_label }}" loading="lazy">
+                      {% else %}
+                      {{ method.logo_label }}
+                      {% endif %}
+                    </span>
                     <span>
                       <span class="method-title">{{ method.label }}</span>
                       <span class="method-category">{{ method.category }}</span>
