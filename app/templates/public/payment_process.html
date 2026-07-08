@@ -45,8 +45,10 @@
     .actions{padding:24px;display:grid;gap:12px}
     .btn{min-height:52px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);background:#fff;font-size:14px;font-weight:900}
     .btn.primary{border-color:var(--green);background:var(--green);color:#fff}
-    .visual{height:150px;margin:0 24px 24px;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,rgba(6,43,79,.88),rgba(0,110,46,.45)),url('/static/images/placeholder-destination.webp') center/cover}
-    .visual p{margin:0;height:100%;display:flex;align-items:flex-end;padding:22px;color:#fff;font-size:18px;font-weight:900;line-height:1.25}
+    .visual{position:relative;height:150px;margin:0 24px 24px;border-radius:22px;overflow:hidden;background:#e5e7eb}
+    .visual img{width:100%;height:100%;object-fit:cover;display:block}
+    .visual:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(6,43,79,.82),rgba(6,43,79,.10),transparent)}
+    .visual p{position:absolute;inset:0;z-index:1;margin:0;display:flex;align-items:flex-end;padding:22px;color:#fff;font-size:18px;font-weight:900;line-height:1.25}
     @keyframes spin{to{transform:rotate(360deg)}}
     @keyframes ring{0%{transform:scale(.35);opacity:.85}85%,100%{transform:scale(1.35);opacity:0}}
     @keyframes dot{0%,100%{transform:scale(.88)}50%{transform:scale(1)}}
@@ -97,7 +99,10 @@
         <a class="btn primary" href="{{ booking_page_url }}">Lihat Detail Booking</a>
         <a class="btn" href="/account/bookings">My Bookings</a>
       </div>
-      <div class="visual"><p>Liburan Anda selangkah lagi.</p></div>
+      <div class="visual">
+        <img src="{{ summary_image_url or '/static/uploads/units/tier-standart-b04bf6.webp' }}" alt="{{ summary_image_alt or 'Detail pesanan' }}" loading="lazy">
+        <p>Liburan Anda selangkah lagi.</p>
+      </div>
     </aside>
   </main>
   <script>

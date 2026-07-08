@@ -274,6 +274,54 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _public_asset_url(path: str | None) -> str:
+    value = str(path or "").strip()
+    if not value:
+        return ""
+    if value.startswith(("http://", "https://", "/")):
+        return value
+    return f"/{value}"
+
+
+def _booking_summary_image_url(booking: dict[str, Any] | None) -> str:
+    if not booking:
+        return "/static/uploads/units/tier-standart-b04bf6.webp"
+    vehicle = booking.get("selected_vehicle") or {}
+    for key in ("cover_url", "image", "image_url", "exterior_photo_url", "photo_url"):
+        value = vehicle.get(key)
+        if value:
+            return _public_asset_url(value)
+    for key in ("cover_url", "image", "image_url"):
+        value = booking.get(key)
+        if value:
+            return _public_asset_url(value)
+    return "/static/uploads/units/tier-standart-b04bf6.webp"
+
+
+def _booking_vehicle_label(booking: dict[str, Any] | None) -> str:
+    vehicle = (booking or {}).get("selected_vehicle") or {}
+    return str(vehicle.get("label") or vehicle.get("name") or "Detail Pesanan")
+
+
+async def _booking_for_payment(payment: dict[str, Any] | None) -> dict[str, Any] | None:
+    source = (payment or {}).get("source") or {}
+    source_id = source.get("id")
+    if source_id:
+        if isinstance(source_id, ObjectId):
+            query_id = source_id
+        elif ObjectId.is_valid(str(source_id)):
+            query_id = ObjectId(str(source_id))
+        else:
+            query_id = source_id
+        booking = await get_collection(str(source.get("collection") or "bookings")).find_one({"_id": query_id})
+        if booking:
+            return booking
+    booking_code = str(source.get("booking_code") or "").strip()
+    if booking_code:
+        return await get_collection(str(source.get("collection") or "bookings")).find_one({"booking_code": booking_code})
+    return None
+
+
 def _customer_booking_page_url(payment: dict[str, Any] | None = None) -> str:
     source = (payment or {}).get("source") or {}
     booking_code = str(source.get("booking_code") or "").strip()
@@ -394,6 +442,7 @@ async def payment_process_page(request: Request, payment_code: str):
     payment = await _sync_pending_payment(payment)
     if payment and payment.get("status") != "paid":
         return RedirectResponse(url=f"/payments/{quote(payment_code, safe='')}", status_code=303)
+    booking = await _booking_for_payment(payment)
     return templates.TemplateResponse(
         "public/payment_process.html",
         {
@@ -402,6 +451,8 @@ async def payment_process_page(request: Request, payment_code: str):
             "description": "Your payment has been confirmed. Preparing your booking details.",
             "payment": payment,
             "booking_page_url": _customer_booking_page_url(payment),
+            "summary_image_url": _booking_summary_image_url(booking),
+            "summary_image_alt": _booking_vehicle_label(booking),
         },
     )
 
@@ -414,6 +465,7 @@ async def payment_status_page(request: Request, payment_code: str):
     payment = await _sync_pending_payment(payment)
     if payment and payment.get("status") == "paid":
         return RedirectResponse(url=_payment_process_page_url(payment), status_code=303)
+    booking = await _booking_for_payment(payment)
     return templates.TemplateResponse(
         "public/payment_status.html",
         {
@@ -421,6 +473,8 @@ async def payment_status_page(request: Request, payment_code: str):
             "title": f"Payment {payment_code} - Bro Dewata",
             "description": "Complete or check your Bro Dewata payment status.",
             "payment": payment,
+            "summary_image_url": _booking_summary_image_url(booking),
+            "summary_image_alt": _booking_vehicle_label(booking),
             "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY,
             "is_production": settings.MIDTRANS_IS_PRODUCTION,
         },
