@@ -5,7 +5,12 @@ from typing import Any
 from app.core.database import get_collection
 from app.services.midtrans_service import midtrans_service
 from app.services.payment_gateways.base import PaymentGatewayAdapter, PaymentGatewayContext, PaymentGatewayResult
-from app.services.payment_service import create_payment_for_booking, now_utc
+from app.services.payment_service import (
+    create_midtrans_core_payment_for_booking,
+    create_payment_for_booking,
+    midtrans_core_supported,
+    now_utc,
+)
 
 
 class MidtransPaymentAdapter(PaymentGatewayAdapter):
@@ -20,29 +25,44 @@ class MidtransPaymentAdapter(PaymentGatewayAdapter):
             "payment_method_gateway": self.gateway_name,
         }
 
-        payment = await create_payment_for_booking(
-            module=context.module,
-            booking_id=context.booking_id,
-            booking_code=context.booking_code,
-            customer=context.customer,
-            gross_amount=context.gross_amount,
-            item_details=context.item_details,
-            booking_collection=context.booking_collection,
-            payment_mode=context.payment_mode,
-            metadata=metadata,
-            enabled_payments=enabled_payments,
-            selected_payment_method=context.selected_payment_method,
-        )
+        if midtrans_core_supported(context.selected_payment_method):
+            payment = await create_midtrans_core_payment_for_booking(
+                module=context.module,
+                booking_id=context.booking_id,
+                booking_code=context.booking_code,
+                customer=context.customer,
+                gross_amount=context.gross_amount,
+                item_details=context.item_details,
+                booking_collection=context.booking_collection,
+                payment_mode=context.payment_mode,
+                metadata=metadata,
+                selected_payment_method=str(context.selected_payment_method or ""),
+                method_label=str(method_config.get("label") or context.selected_payment_method or ""),
+            )
+        else:
+            payment = await create_payment_for_booking(
+                module=context.module,
+                booking_id=context.booking_id,
+                booking_code=context.booking_code,
+                customer=context.customer,
+                gross_amount=context.gross_amount,
+                item_details=context.item_details,
+                booking_collection=context.booking_collection,
+                payment_mode=context.payment_mode,
+                metadata=metadata,
+                enabled_payments=enabled_payments,
+                selected_payment_method=context.selected_payment_method,
+            )
 
         midtrans = payment.get("midtrans") or {}
-        checkout_action = {
+        checkout_action = payment.get("checkout_action") or {
             "type": "midtrans_snap",
             "snap_token": midtrans.get("snap_token"),
             "redirect_url": midtrans.get("redirect_url"),
             "enabled_payments": enabled_payments,
         }
         gateway_reference = midtrans.get("order_id") or payment.get("payment_code")
-        provider_payload = {
+        provider_payload = payment.get("provider_payload") or {
             "order_id": midtrans.get("order_id"),
             "snap_token": midtrans.get("snap_token"),
             "redirect_url": midtrans.get("redirect_url"),

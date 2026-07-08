@@ -67,6 +67,22 @@ class MidtransService:
                 raise RuntimeError(f"Midtrans Snap error {response.status_code}: {data}")
             return data
 
+    async def create_core_charge(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not self.configured:
+            raise RuntimeError("MIDTRANS_SERVER_KEY is not configured")
+
+        url = f"{self.api_base_url}/v2/charge"
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(url, json=payload, headers=self._auth_header())
+            try:
+                data = response.json()
+            except Exception:
+                data = {"raw": response.text}
+            if response.status_code >= 400:
+                logger.error("Midtrans Core API error %s: %s", response.status_code, data)
+                raise RuntimeError(f"Midtrans Core API error {response.status_code}: {data}")
+            return data
+
     async def get_transaction_status(self, order_id: str) -> dict[str, Any]:
         if not self.configured:
             raise RuntimeError("MIDTRANS_SERVER_KEY is not configured")

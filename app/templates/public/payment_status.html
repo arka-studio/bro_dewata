@@ -72,6 +72,7 @@
 <body>
   {% set action = payment.checkout_action or {} %}
   {% set value = action.value or '' %}
+  {% set values = action.values or [] %}
   {% set descriptor = action.descriptor or '' %}
   {% set redirect_url = action.url or action.redirect_url or (payment.midtrans.redirect_url if payment.midtrans else '') %}
 
@@ -116,16 +117,26 @@
         <div class="row"><span>Amount</span><strong class="amount">IDR {{ '{:,.0f}'.format(payment.gross_amount or 0) }}</strong></div>
       </div>
 
-      {% if action.type == 'present_to_customer' and value %}
+      {% if action.type == 'present_to_customer' and (value or values) %}
       <div class="instruction">
-        {% if 'QR' in descriptor|upper %}
+        {% if action.value_type == 'image_url' and value %}
+        <h2>Scan this QR code</h2>
+        <p class="muted">Use a supported banking or e-wallet application.</p>
+        <div id="payment-qr"><img src="{{ value }}" alt="{{ descriptor or 'Payment QR code' }}"></div>
+        {% elif 'QR' in descriptor|upper %}
         <h2>Scan this QR code</h2>
         <p class="muted">Use a supported banking or e-wallet application.</p>
         <div id="payment-qr"></div>
         {% else %}
-        <h2>Payment Number</h2>
-        <p class="muted">Use this number in your banking application.</p>
-        <code class="code">{{ value }}</code>
+        <h2>{{ descriptor or 'Payment Number' }}</h2>
+        <p class="muted">Use these details in your banking application.</p>
+        {% if values %}
+          {% for item in values %}
+          <div class="row"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>
+          {% endfor %}
+        {% else %}
+          <code class="code">{{ value }}</code>
+        {% endif %}
         {% endif %}
       </div>
       {% endif %}
@@ -158,7 +169,7 @@
       });
     })();
   </script>
-  {% if action.type == 'present_to_customer' and value and 'QR' in descriptor|upper %}
+  {% if action.type == 'present_to_customer' and value and action.value_type != 'image_url' and 'QR' in descriptor|upper %}
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>new QRCode(document.getElementById('payment-qr'),{text:{{ value|tojson }},width:250,height:250});</script>
   {% endif %}

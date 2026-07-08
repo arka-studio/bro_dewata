@@ -142,6 +142,225 @@ def midtrans_customer(customer: dict[str, Any]) -> dict[str, str]:
     }
 
 
+MIDTRANS_CORE_METHODS: dict[str, dict[str, Any]] = {
+    "bca_va": {"payment_type": "bank_transfer", "bank": "bca"},
+    "bni_va": {"payment_type": "bank_transfer", "bank": "bni"},
+    "bri_va": {"payment_type": "bank_transfer", "bank": "bri"},
+    "mandiri_va": {"payment_type": "echannel"},
+    "gopay": {"payment_type": "gopay"},
+    "qris": {"payment_type": "gopay"},
+    "ovo_qris": {"payment_type": "gopay"},
+    "dana_qris": {"payment_type": "gopay"},
+}
+
+
+def midtrans_core_supported(method_id: str | None) -> bool:
+    return str(method_id or "").strip() in MIDTRANS_CORE_METHODS
+
+
+def _core_charge_payload(
+    *,
+    method_id: str,
+    order_id: str,
+    amount: int,
+    customer: dict[str, Any],
+    items: list[dict[str, Any]],
+    base_url: str,
+) -> dict[str, Any]:
+    config = MIDTRANS_CORE_METHODS[method_id]
+    payment_type = config["payment_type"]
+    payload: dict[str, Any] = {
+        "payment_type": payment_type,
+        "transaction_details": {"order_id": order_id, "gross_amount": amount},
+        "customer_details": midtrans_customer(customer),
+        "item_details": items,
+        "custom_expiry": {"unit": "hour", "expiry_duration": 24},
+    }
+
+    if payment_type == "bank_transfer":
+        payload["bank_transfer"] = {"bank": config["bank"]}
+    elif payment_type == "echannel":
+        payload["echannel"] = {"bill_info1": "Payment:", "bill_info2": "Bro Dewata"}
+    elif payment_type == "gopay":
+        payload["gopay"] = {
+            "enable_callback": True,
+            "callback_url": f"{base_url}/payments/finish?order_id={order_id}",
+        }
+    return payload
+
+
+def _core_action_url(response: dict[str, Any], name: str) -> str:
+    for action in response.get("actions") or []:
+        if action.get("name") == name and action.get("url"):
+            return str(action["url"])
+    return ""
+
+
+def _checkout_action_from_core(method_id: str, method_label: str, response: dict[str, Any]) -> dict[str, Any]:
+    payment_type = str(response.get("payment_type") or "")
+    if payment_type == "bank_transfer":
+        va_numbers = response.get("va_numbers") or []
+        va_number = ""
+        bank = ""
+        if va_numbers:
+            first = va_numbers[0] or {}
+            va_number = str(first.get("va_number") or "")
+            bank = str(first.get("bank") or "")
+        va_number = va_number or str(response.get("permata_va_number") or "")
+        return {
+            "type": "present_to_customer",
+            "descriptor": method_label,
+            "value": va_number,
+            "value_type": "text",
+            "values": [{"label": f"{(bank or method_label).upper()} VA Number", "value": va_number}] if va_number else [],
+            "raw": response,
+        }
+
+    if payment_type == "echannel":
+        values = [
+            {"label": "Company Code", "value": str(response.get("biller_code") or "")},
+            {"label": "Payment Code", "value": str(response.get("bill_key") or "")},
+        ]
+        values = [item for item in values if item["value"]]
+        return {
+            "type": "present_to_customer",
+            "descriptor": method_label,
+            "value": " / ".join(item["value"] for item in values),
+            "value_type": "text",
+            "values": values,
+            "raw": response,
+        }
+
+    if payment_type == "gopay":
+        qr_url = _core_action_url(response, "generate-qr-code")
+        deeplink_url = _core_action_url(response, "deeplink-redirect")
+        descriptor = "QRIS" if method_id in {"qris", "ovo_qris", "dana_qris"} else method_label
+        return {
+            "type": "present_to_customer",
+            "descriptor": descriptor,
+            "value": qr_url,
+            "value_type": "image_url",
+            "url": deeplink_url,
+            "redirect_url": deeplink_url,
+            "actions": response.get("actions") or [],
+            "raw": response,
+        }
+
+    return {"type": "present_to_customer", "descriptor": method_label, "value": "", "raw": response}
+
+
+async def create_midtrans_core_payment_for_booking(
+    *,
+    module: str,
+    booking_id: str | ObjectId,
+    booking_code: str,
+    customer: dict[str, Any],
+    gross_amount: int | float,
+    item_details: list[dict[str, Any]] | None = None,
+    booking_collection: str = "bookings",
+    payment_mode: str = "full_payment",
+    metadata: dict[str, Any] | None = None,
+    selected_payment_method: str,
+    method_label: str = "",
+) -> dict[str, Any]:
+    now = now_utc()
+    amount = midtrans_service.normalize_amount(gross_amount)
+    if amount <= 0:
+        raise ValueError("Payment amount must be greater than zero")
+
+    method_id = str(selected_payment_method or "").strip()
+    if not midtrans_core_supported(method_id):
+        raise ValueError("Selected payment method is not supported by Midtrans Core API")
+
+    payment_code = await generate_payment_code(now)
+    order_id = make_order_id(payment_code)
+    expires_at = now + timedelta(hours=24)
+    base_url = public_base_url()
+    items = normalize_item_details(item_details or [], amount)
+    method_label = method_label or method_id.replace("_", " ").title()
+
+    checkout_action: dict[str, Any] = {
+        "type": "present_to_customer",
+        "descriptor": method_label,
+        "value": None,
+        "message": None,
+    }
+    charge_payload = _core_charge_payload(
+        method_id=method_id,
+        order_id=order_id,
+        amount=amount,
+        customer=customer,
+        items=items,
+        base_url=base_url,
+    )
+
+    payment_doc: dict[str, Any] = {
+        "payment_code": payment_code,
+        "gateway": "midtrans",
+        "gateway_reference": order_id,
+        "gateway_status": "pending",
+        "gateway_mode": "production" if settings.MIDTRANS_IS_PRODUCTION else "sandbox",
+        "provider": {"name": "midtrans", "reference": order_id},
+        "checkout_action": checkout_action,
+        "provider_payload": {"order_id": order_id, "core_payload": charge_payload},
+        "source": {
+            "type": "booking",
+            "module": module,
+            "collection": booking_collection,
+            "id": ObjectId(booking_id) if ObjectId.is_valid(str(booking_id)) else str(booking_id),
+            "booking_code": booking_code,
+        },
+        "customer": customer,
+        "currency": "IDR",
+        "gross_amount": amount,
+        "payable_amount": amount,
+        "payment_mode": payment_mode,
+        "item_details": items,
+        "selected_payment_method": method_id,
+        "enabled_payments": [],
+        "midtrans": {
+            "order_id": order_id,
+            "snap_token": None,
+            "redirect_url": None,
+            "transaction_id": None,
+            "payment_type": charge_payload["payment_type"],
+            "transaction_status": "pending",
+            "fraud_status": None,
+            "enabled_payments": [],
+            "selected_payment_method": method_id,
+            "raw_notifications": [],
+        },
+        "status": "pending",
+        "metadata": metadata or {},
+        "expires_at": expires_at,
+        "paid_at": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    if midtrans_service.configured:
+        charge = await midtrans_service.create_core_charge(charge_payload)
+        checkout_action = _checkout_action_from_core(method_id, method_label, charge)
+        payment_doc["checkout_action"] = checkout_action
+        payment_doc["provider_payload"] = {"order_id": order_id, "core_payload": charge_payload, "core_response": charge}
+        payment_doc["midtrans"]["charge_response"] = charge
+        payment_doc["midtrans"]["transaction_id"] = charge.get("transaction_id")
+        payment_doc["midtrans"]["payment_type"] = charge.get("payment_type") or charge_payload["payment_type"]
+        payment_doc["midtrans"]["transaction_status"] = charge.get("transaction_status") or "pending"
+        payment_doc["midtrans"]["fraud_status"] = charge.get("fraud_status")
+    else:
+        payment_doc["status"] = "gateway_not_configured"
+        payment_doc["gateway_status"] = "gateway_not_configured"
+        payment_doc["midtrans"]["error"] = "MIDTRANS_SERVER_KEY is not configured"
+        payment_doc["checkout_action"]["message"] = "MIDTRANS_SERVER_KEY is not configured"
+
+    result = await get_collection("payments").insert_one(payment_doc)
+    payment_doc["_id"] = result.inserted_id
+
+    await attach_payment_to_booking(booking_collection=booking_collection, booking_id=booking_id, payment=payment_doc)
+    return payment_doc
+
+
 async def create_payment_for_booking(
     *,
     module: str,

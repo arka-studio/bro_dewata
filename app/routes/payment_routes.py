@@ -297,7 +297,10 @@ async def _find_reusable_payment(booking_oid: ObjectId, payment_method: str) -> 
             "selected_payment_method": payment_method,
             "status": {"$in": ["pending", "payment_review"]},
             "expires_at": {"$gt": now_utc()},
-            "midtrans.snap_token": {"$exists": True, "$nin": [None, ""]},
+            "$or": [
+                {"midtrans.snap_token": {"$exists": True, "$nin": [None, ""]}},
+                {"checkout_action.type": {"$in": ["present_to_customer", "redirect"]}},
+            ],
         },
         sort=[("created_at", -1)],
     )
