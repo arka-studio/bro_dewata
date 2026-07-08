@@ -1,7 +1,9 @@
 from urllib.parse import quote
 
+from datetime import datetime, timezone
+from bson import ObjectId
 from fastapi import HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.config import settings
@@ -184,3 +186,140 @@ async def rental_detail_page(request: Request, slug: str):
             "whatsapp_number": _whatsapp_number(),
         },
     )
+
+
+@router.get("/transportation/rental/{slug}/book", response_class=HTMLResponse, tags=["Transportation"])
+async def rental_booking_page(request: Request, slug: str):
+    doc = await get_collection("products").find_one(
+        {
+            "slug": slug,
+            "category_id": "transport",
+            "service_types": "rental",
+            "is_published": {"$ne": False},
+        }
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Rental unit not found.")
+
+    tiers = await get_collection("master_tiers").find({}).to_list(length=100)
+    tier_by_id = {tier.get("id"): tier for tier in tiers if tier.get("id")}
+    unit = _rental_unit(doc, tier_by_id)
+    images = _unit_images(unit)
+
+    return templates.TemplateResponse(
+        "public/rental_booking.html",
+        {
+            "request": request,
+            "title": f"Book {unit.get('name')} | Bro Dewata",
+            "description": f"Book your {unit.get('name')} rental in Bali online.",
+            "unit": unit,
+            "images": images,
+            "whatsapp_number": _whatsapp_number(),
+        },
+    )
+
+
+@router.post("/transportation/rental/{slug}/book", tags=["Transportation"])
+async def create_rental_booking(request: Request, slug: str):
+    doc = await get_collection("products").find_one(
+        {
+            "slug": slug,
+            "category_id": "transport",
+            "service_types": "rental",
+            "is_published": {"$ne": False},
+        }
+    )
+    if not doc:
+        return JSONResponse({"ok": False, "message": "Rental unit not found."}, status_code=404)
+
+    tiers = await get_collection("master_tiers").find({}).to_list(length=100)
+    tier_by_id = {tier.get("id"): tier for tier in tiers if tier.get("id")}
+    unit = _rental_unit(doc, tier_by_id)
+
+    payload = await request.json()
+
+    name = payload.get("full_name", "").strip()
+    whatsapp = payload.get("whatsapp", "").strip()
+    email = payload.get("email", "").strip()
+    country = payload.get("country", "").strip()
+    rental_type = payload.get("rental_type", "Self Drive").strip()
+    start_date = payload.get("start_date", "").strip()
+    start_time = payload.get("start_time", "").strip()
+    end_date = payload.get("end_date", "").strip()
+    end_time = payload.get("end_time", "").strip()
+    pickup_location = payload.get("pickup_location", "").strip()
+    dropoff_location = payload.get("dropoff_location", "").strip()
+    flight_number = payload.get("flight_number", "").strip()
+    notes = payload.get("notes", "").strip()
+
+    if not name or not whatsapp or not start_date or not end_date:
+        return JSONResponse({"ok": False, "message": "Required fields are missing."}, status_code=400)
+
+    # Format notes to include rental details so it's readable in the standard admin UI
+    full_notes_lines = [
+        f"Rental Option: {rental_type}",
+        f"Period: {start_date} ({start_time}) to {end_date} ({end_time})",
+        f"Pickup: {pickup_location}",
+        f"Drop-off: {dropoff_location}"
+    ]
+    if flight_number:
+        full_notes_lines.append(f"Flight Number: {flight_number}")
+    if country:
+        full_notes_lines.append(f"Nationality: {country}")
+    if notes:
+        full_notes_lines.append(f"Customer Notes: {notes}")
+
+    formatted_notes = "\n".join(full_notes_lines)
+
+    now_utc = datetime.now(timezone.utc)
+    booking_doc = {
+        "booking_type": "product",
+        "status": "new",
+        "customer_name": name,
+        "customer_email": email if email else None,
+        "customer_whatsapp": whatsapp,
+        "product_slug": slug,
+        "product_name": unit.get("name"),
+        "vendor_slug": unit.get("vendor_slug") or doc.get("vendor_slug"),
+        "vendor_name": unit.get("vendor_name"),
+        "travel_date": start_date,
+        "pickup_location": pickup_location,
+        "dropoff_location": dropoff_location,
+        "guest_count": unit.get("passenger_capacity") or 1,
+        "notes": formatted_notes,
+        "source": "public_rental",
+        "created_at": now_utc,
+        "updated_at": now_utc,
+        "status_history": [
+            {
+                "status": "new",
+                "at": now_utc,
+                "by": "system",
+                "note": "Rental booking submitted online"
+            }
+        ],
+        "rental_details": {
+            "rental_type": rental_type,
+            "start_date": start_date,
+            "start_time": start_time,
+            "end_date": end_date,
+            "end_time": end_time,
+            "flight_number": flight_number
+        }
+    }
+
+    collection = get_collection("bookings")
+    inserted_id = ObjectId()
+    booking_code = f"BD-{now_utc.strftime('%Y%m%d')}-{str(inserted_id)[-6:].upper()}"
+    
+    booking_doc["_id"] = inserted_id
+    booking_doc["booking_code"] = booking_code
+
+    await collection.insert_one(booking_doc)
+
+    return JSONResponse({
+        "ok": True,
+        "booking_code": booking_code,
+        "message": "Your rental booking has been successfully submitted! Admin will contact you on WhatsApp."
+    })
+
