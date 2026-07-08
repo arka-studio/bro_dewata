@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.database import get_collection
 from app.services.driver_assignment_service import dispatch_paid_booking
 from app.services.midtrans_service import midtrans_service
+from app.services.rental_availability_service import confirm_booking_locks, release_booking_locks
 
 PAID_STATUSES = {"paid"}
 FINAL_FAILED_STATUSES = {"failed", "expired", "cancelled"}
@@ -550,6 +551,26 @@ async def update_payment_from_midtrans_payload(payload: dict[str, Any], *, verif
     return await get_collection("payments").find_one({"_id": payment["_id"]})
 
 
+async def _sync_rental_locks_after_payment(*, booking_collection: str, booking_id: str | ObjectId, status: str) -> None:
+    if booking_collection != "bookings" or not ObjectId.is_valid(str(booking_id)):
+        return
+    booking = await get_collection(booking_collection).find_one(
+        {"_id": ObjectId(str(booking_id))},
+        {"source": 1, "availability": 1, "rental_details": 1, "product_slug": 1},
+    )
+    if not booking:
+        return
+    availability = booking.get("availability") or {}
+    is_rental = booking.get("source") == "public_rental" or bool(availability.get("unit_slug")) or bool(booking.get("rental_details"))
+    if not is_rental:
+        return
+
+    if status == "paid":
+        await confirm_booking_locks(booking_id)
+    elif status in FINAL_FAILED_STATUSES:
+        await release_booking_locks(booking_id, reason=f"payment_{status}")
+
+
 async def update_booking_after_payment(payment: dict[str, Any], status: str, paid_at: datetime | None) -> None:
     source = payment.get("source") or {}
     booking_collection = source.get("collection") or "bookings"
@@ -579,6 +600,7 @@ async def update_booking_after_payment(payment: dict[str, Any], status: str, pai
         set_values["status"] = booking_status
 
     await get_collection(booking_collection).update_one({"_id": ObjectId(str(booking_id))}, {"$set": set_values})
+    await _sync_rental_locks_after_payment(booking_collection=booking_collection, booking_id=booking_id, status=status)
 
     if status == "paid":
         await ensure_ride_otp_for_booking(booking_collection=booking_collection, booking_id=booking_id)
