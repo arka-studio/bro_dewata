@@ -17,6 +17,12 @@ from app.core.config import settings
 from app.core.database import get_collection
 from app.core.user_session import require_customer_user, require_customer_user_api
 from app.routes import admin_products
+from app.services.customer_profile_service import (
+    apply_customer_prefill,
+    customer_prefill,
+    customer_snapshot,
+    load_customer_profile,
+)
 
 router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
@@ -50,6 +56,7 @@ async def airport_transfer_booking_page(
     request: Request,
     current_user: dict = Depends(require_customer_user),
 ):
+    profile = await load_customer_profile(current_user)
     return templates.TemplateResponse(
         "public/airport_transfer_booking.html",
         {
@@ -58,6 +65,8 @@ async def airport_transfer_booking_page(
             "description": "Complete your Bro Dewata transport booking details before WhatsApp confirmation.",
             "whatsapp_number": _whatsapp_number(),
             "current_user": current_user,
+            "customer_profile": profile,
+            "customer_prefill": customer_prefill(current_user, profile),
         },
     )
 
@@ -80,9 +89,9 @@ async def create_airport_transfer_booking(
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Invalid booking payload") from exc
 
-    customer = payload.get("customer") or {}
-    if current_user.get("email") and not customer.get("email"):
-        customer["email"] = current_user["email"]
+    profile = await load_customer_profile(current_user)
+    prefill = customer_prefill(current_user, profile)
+    customer = apply_customer_prefill(payload.get("customer") or {}, prefill)
 
     request_details = payload.get("request_details") or {}
     selected_vehicle = payload.get("selected_vehicle") or {}
@@ -99,16 +108,14 @@ async def create_airport_transfer_booking(
 
     now = datetime.now(timezone.utc)
     booking_code = await _generate_booking_code(now, service_type)
+    customer_fields = customer_snapshot(current_user, customer, prefill)
 
     booking_doc = {
         "booking_code": booking_code,
         "service_type": service_type,
         "status": "pending_payment",
         "payment_status": "unpaid",
-        "customer_uid": current_user.get("sub"),
-        "customer_email": current_user.get("email"),
-        "customer_name": current_user.get("name"),
-        "customer": customer,
+        **customer_fields,
         "flight": payload.get("flight") or {},
         "operational_details": payload.get("operational_details") or {},
         "assistance": payload.get("assistance") or {},
