@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">
+  <link rel="icon" type="image/webp" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+  <link rel="apple-touch-icon" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,13 +17,13 @@
     * { box-sizing: border-box; }
     body { margin:0; background:var(--surface); color:var(--text); font-family:Inter,system-ui,sans-serif; }
     .hn-header{position:sticky;top:0;z-index:50;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(229,231,235,.9)}
-    .hn-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hn-nav-inner{height:76px;display:flex;align-items:center;justify-content:space-between}.hn-brand{display:flex;align-items:center;gap:12px;font-weight:800;color:var(--green-dark);text-decoration:none}.hn-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:#e6f7ed;color:var(--green-dark);font-size:12px;font-weight:900}.hn-menu-btn{border:1px solid var(--border);background:#fff;border-radius:999px;width:40px;height:40px;display:grid;place-items:center}.hf-footer{margin-top:72px;background:#fff;border-top:1px solid var(--border);padding:64px 0}.hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hf-footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:32px}.hf-footer h3{font-size:24px;font-weight:800;color:var(--green-dark);margin:0 0 16px}.hf-footer h4{font-size:13px;font-weight:800;margin:0 0 14px}.hf-footer p,.hf-footer a{display:block;color:var(--muted);font-size:14px;line-height:1.8;text-decoration:none;margin-bottom:8px}
+    .hn-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hn-nav-inner{height:76px;display:flex;align-items:center;justify-content:space-between}.hn-brand{display:flex;align-items:center;color:var(--green-dark);text-decoration:none}.hn-brand-logo{height:50px;width:auto;max-width:178px;display:block;object-fit:contain}.hn-menu-btn{border:1px solid var(--border);background:#fff;border-radius:999px;width:40px;height:40px;display:grid;place-items:center}.hf-footer{margin-top:72px;background:#fff;border-top:1px solid var(--border);padding:64px 0}.hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.hf-footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:32px}.hf-footer h3{font-size:24px;font-weight:800;color:var(--green-dark);margin:0 0 16px}.hf-footer h4{font-size:13px;font-weight:800;margin:0 0 14px}.hf-footer p,.hf-footer a{display:block;color:var(--muted);font-size:14px;line-height:1.8;text-decoration:none;margin-bottom:8px}
     @media(max-width:760px){.hf-footer-grid{grid-template-columns:1fr 1fr}.hn-nav-inner{height:64px}}
     .form-input{width:100%;border:1px solid #d1d5db;border-radius:14px;padding:12px 14px;font-size:14px;background:#fff}.form-input:focus{outline:2px solid rgba(0,177,79,.22);border-color:var(--green)}.label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#374151;margin-bottom:7px;display:block}.card{background:#fff;border:1px solid var(--border);border-radius:24px;box-shadow:0 10px 30px rgba(15,23,42,.04)}
   </style>
 </head>
 <body data-whatsapp-number="{{ whatsapp_number }}">
-  <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/"><span class="hn-brand-mark">BD</span><span>Bro Dewata</span></a><button class="hn-menu-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span></button></nav></div></header>
+  <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><button class="hn-menu-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span></button></nav></div></header>
 
   <main class="w-[min(1180px,calc(100%-40px))] mx-auto py-10 md:py-14">
     <div id="empty-state" class="hidden card p-8 text-center"><h1 class="text-2xl font-extrabold mb-2">Booking data not found</h1><p id="empty-state-text" class="text-gray-500 mb-6">Please start again from the transportation search page.</p><a id="empty-state-link" href="/transportation" class="inline-flex bg-green-700 text-white px-5 py-3 rounded-full font-bold">Start Search</a></div>

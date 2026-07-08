@@ -28,7 +28,7 @@ def _public_nav_html(request: fastapi.Request, customer_user: dict | None) -> st
         return """
         <header class="site-header bd-public-header">
           <div class="bd-nav-container bd-nav-inner">
-            <a class="bd-brand" href="/" aria-label="Bro Dewata home"><span class="bd-brand-mark">BD</span><span>Bro Dewata</span></a>
+            <a class="bd-brand" href="/" aria-label="Bro Dewata home"><img src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata" style="height:50px;width:auto;max-width:178px;object-fit:contain"></a>
           </div>
         </header>
         """

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">
+  <link rel="icon" type="image/webp" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+  <link rel="apple-touch-icon" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
   <link rel="canonical" href="{{ package.seo.canonical_url }}">
   <meta name="robots" content="{{ package.seo.robots or 'index,follow' }}">
   <meta property="og:title" content="{{ package.seo.og_title or title }}">
@@ -36,7 +38,7 @@
   </style>
 </head>
 <body>
-  <header class="header"><div class="container nav"><a class="brand" href="/"><span class="mark">BD</span><span>Bro Dewata</span></a><a class="btn btn-light" href="/packages">Back to Packages</a></div></header>
+  <header class="header"><div class="container nav"><a class="brand" href="/" aria-label="Bro Dewata home"><img class="brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata" style="height:50px;width:auto;max-width:178px;object-fit:contain"></a><a class="btn btn-light" href="/packages">Back to Packages</a></div></header>
   <main>
     <section class="hero">
       <div class="container">

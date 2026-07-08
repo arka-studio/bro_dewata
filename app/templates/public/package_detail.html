@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">
+  <link rel="icon" type="image/webp" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+  <link rel="apple-touch-icon" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,7 +17,7 @@
   </style>
 </head>
 <body>
-  <header class="header"><div class="container nav"><a class="brand" href="/"><span class="mark">BD</span><span>Bro Dewata</span></a><a class="btn btn-light" href="/packages">Back to Packages</a></div></header>
+  <header class="header"><div class="container nav"><a class="brand" href="/" aria-label="Bro Dewata home"><img class="brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata" style="height:50px;width:auto;max-width:178px;object-fit:contain"></a><a class="btn btn-light" href="/packages">Back to Packages</a></div></header>
   <main class="container py-10 md:py-16">
     <div class="mb-8"><div class="inline-flex bg-[#e6f7ed] text-[#006e2e] px-4 py-1.5 rounded-full text-sm font-bold mb-5">Ready-made Package</div><h1 class="hero-title text-4xl md:text-5xl font-extrabold tracking-tight mb-4">{{ package.name }}</h1><p class="text-lg text-gray-600 max-w-3xl leading-relaxed">{{ package.description }}</p></div>
     <div class="hero-img mb-8"><img src="{{ package.cover_url }}" alt="{{ package.name }}"></div>

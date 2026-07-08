@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">
+  <link rel="icon" type="image/webp" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+  <link rel="apple-touch-icon" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -18,8 +20,8 @@
     .hn-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.78);backdrop-filter:blur(14px);border-bottom:1px solid rgba(203,213,225,.8)}
     .hn-container,.payment-page,.hf-container{width:min(1180px,calc(100% - 40px));margin:0 auto}
     .hn-nav-inner{height:76px;display:flex;align-items:center;justify-content:space-between}
-    .hn-brand{display:flex;align-items:center;gap:12px;font-weight:800;color:var(--green-dark);text-decoration:none}
-    .hn-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:900}
+    .hn-brand{display:flex;align-items:center;text-decoration:none}
+    .hn-brand-logo{height:50px;width:auto;max-width:178px;display:block;object-fit:contain}
     .hn-menu-btn{border:1px solid var(--line);background:#fff;border-radius:999px;width:40px;height:40px;display:grid;place-items:center;color:var(--green-dark);cursor:pointer}
     .payment-page{padding:32px 0 8px}
     .timer-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;border-radius:18px;background:#fee2e2;color:var(--danger);padding:16px 20px}
@@ -101,7 +103,7 @@
   <header class="hn-header">
     <div class="hn-container">
       <nav class="hn-nav-inner">
-        <a class="hn-brand" href="/"><span class="hn-brand-mark">BD</span><span>Bro Dewata</span></a>
+        <a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a>
         <button class="hn-menu-btn" onclick="history.back()" aria-label="Go back"><span class="material-symbols-outlined">arrow_back</span></button>
       </nav>
     </div>

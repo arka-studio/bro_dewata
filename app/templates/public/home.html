@@ -18,6 +18,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">
+  <link rel="icon" type="image/webp" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+  <link rel="apple-touch-icon" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="{{ home_url }}">
   <meta property="og:title" content="{{ title }}">
@@ -133,21 +135,16 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
       font-weight: 800;
       color: var(--green-dark);
       letter-spacing: -.02em;
     }
-    .brand-mark {
-      width: 38px;
-      height: 38px;
-      display: grid;
-      place-items: center;
-      border-radius: 999px;
-      background: var(--green-soft);
-      color: var(--green-dark);
-      font-size: 12px;
-      font-weight: 800;
+    .brand-logo {
+      height: 50px;
+      width: auto;
+      max-width: 178px;
+      display: block;
+      object-fit: contain;
     }
     .desktop-nav { display: flex; align-items: center; gap: 30px; }
     .nav-link {
@@ -629,7 +626,7 @@
 <body>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand" href="/"><span class="brand-mark">BD</span><span>Bro Dewata</span></a>
+      <a class="brand" href="/" aria-label="Bro Dewata home"><img class="brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a>
       <nav class="desktop-nav">
         <a class="nav-link active" href="/">Home</a>
         <a class="nav-link" href="/transportation">Transportation</a>
