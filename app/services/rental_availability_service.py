@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 from bson import ObjectId
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import BulkWriteError, DuplicateKeyError
 
 from app.core.database import get_collection
 
@@ -247,7 +247,7 @@ async def hold_unit_dates(
 
     try:
         await get_collection(LOCK_COLLECTION).insert_many(docs, ordered=True)
-    except DuplicateKeyError as exc:
+    except (DuplicateKeyError, BulkWriteError) as exc:
         await get_collection(LOCK_COLLECTION).delete_many({"request_id": request_id})
         conflicts = await unavailable_dates(unit_slug, dates)
         raise RentalAvailabilityConflict(
