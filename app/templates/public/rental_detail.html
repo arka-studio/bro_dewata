@@ -29,6 +29,84 @@
     @media(max-width:920px){.hero-grid,.content{grid-template-columns:1fr}.summary-shell{position:static}.summary-shell::after{display:none}.summary{transform:none}.nav-links{display:none}.thumbs{grid-template-columns:repeat(4,minmax(72px,1fr));overflow-x:auto}.hero{padding-top:36px}.content{padding-bottom:54px}}
     @media(max-width:560px){.container{width:min(100% - 32px,1180px)}.nav{height:68px}.brand img{height:42px}.headline{font-size:38px}.subtitle{font-size:16px}.summary,.card{padding:22px}.summary-top{display:block}.price{text-align:left;margin-top:16px}.actions .btn{width:100%}.thumbs{grid-template-columns:repeat(4,88px)}}
   </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Car",
+        "@id": "{{ BASE_URL }}{{ unit.detail_url }}#vehicle",
+        "name": "{{ unit.name }}",
+        "brand": {
+          "@type": "Brand",
+          "name": "{{ unit.brand }}"
+        },
+        "url": "{{ BASE_URL }}{{ unit.detail_url }}",
+        "image": "{{ images[0] if images else '' }}",
+        "description": "Rent a {{ unit.name }} for daily or monthly use. Enjoy a comfortable and stylish driving experience with our premium car rental service.",
+        "bodyType": "{{ unit.unit_type }}",
+        "seatingCapacity": "{{ unit.passenger_capacity }}",
+        "offers": {
+          "@type": "RentAction",
+          "url": "{{ BASE_URL }}{{ unit.detail_url }}",
+          "priceCurrency": "IDR",
+          "price": "{{ unit.daily_price }}",
+          "availability": "https://schema.org/InStock",
+          "eligibleRegion": {
+            "@type": "Country",
+            "name": "ID"
+          }
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "{{ BASE_URL }}{{ unit.detail_url }}#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What are the requirements to rent a {{ unit.name }}?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "To rent the vehicle, you must provide a valid original ID, an active driver's license, and be willing to leave a security deposit during the rental period."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does it cost to rent a {{ unit.name }} per day?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The rental price for a {{ unit.name }} starts from IDR {{ unit.daily_price }} per day (24 hours). This price does not include fuel, toll fees, and parking."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the rental price include insurance?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, our rental price includes standard insurance. However, severe damage caused by the renter's negligence will be subject to an insurance claim fee."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can the {{ unit.name }} be rented without a driver (self-drive)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, you can rent this car for self-drive if you meet the document requirements. We also offer an additional driver service if needed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the cancellation policy?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Cancellations made up to 1 day before the rental schedule will be subject to a 50% deduction of the down payment. For same-day cancellations, the down payment will be forfeited."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <header class="header">
