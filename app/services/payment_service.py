@@ -151,6 +151,7 @@ MIDTRANS_CORE_METHODS: dict[str, dict[str, Any]] = {
     "qris": {"payment_type": "gopay"},
     "ovo_qris": {"payment_type": "gopay"},
     "dana_qris": {"payment_type": "gopay"},
+    "shopeepay": {"payment_type": "gopay"},
 }
 
 
@@ -234,7 +235,7 @@ def _checkout_action_from_core(method_id: str, method_label: str, response: dict
     if payment_type == "gopay":
         qr_url = _core_action_url(response, "generate-qr-code")
         deeplink_url = _core_action_url(response, "deeplink-redirect")
-        descriptor = "QRIS" if method_id in {"qris", "ovo_qris", "dana_qris"} else method_label
+        descriptor = "ShopeePay QRIS" if method_id == "shopeepay" else ("QRIS" if method_id in {"qris", "ovo_qris", "dana_qris"} else method_label)
         return {
             "type": "present_to_customer",
             "descriptor": descriptor,

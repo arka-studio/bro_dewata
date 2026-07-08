@@ -72,9 +72,9 @@ PAYMENT_METHOD_GROUPS: list[dict[str, Any]] = [
             {
                 "id": "shopeepay",
                 "label": "ShopeePay",
-                "category": "E-Wallet",
-                "description": "Continue through the ShopeePay payment flow.",
-                "enabled_payments": ["shopeepay"],
+                "category": "E-Wallet via QRIS",
+                "description": "Use ShopeePay by scanning the secure QRIS payment code.",
+                "enabled_payments": ["other_qris"],
                 "badge": "ShopeePay",
                 "logo_label": "ShopeePay",
                 "logo_class": "shopeepay",

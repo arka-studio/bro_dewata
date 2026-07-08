@@ -19,7 +19,7 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
             ("gopay", "GoPay", "E-Wallet", "Continue securely with GoPay.", ["gopay"], "GoPay", "gopay", "GOPAY"),
             ("ovo_qris", "OVO", "E-Wallet via QRIS", "Use OVO by scanning QRIS.", ["other_qris"], "OVO", "ovo", "QRIS"),
             ("dana_qris", "DANA", "E-Wallet via QRIS", "Use DANA by scanning QRIS.", ["other_qris"], "DANA", "dana", "QRIS"),
-            ("shopeepay", "ShopeePay", "E-Wallet", "Continue through ShopeePay.", ["shopeepay"], "ShopeePay", "shopeepay", "SHOPEEPAY"),
+            ("shopeepay", "ShopeePay", "E-Wallet via QRIS", "Use ShopeePay by scanning QRIS.", ["other_qris"], "ShopeePay", "shopeepay", "QRIS"),
             ("qris", "QRIS", "QR Payment", "Scan QRIS from supported apps.", ["other_qris"], "QRIS", "qris", "QRIS"),
         ],
     },
