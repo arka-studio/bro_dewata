@@ -4,6 +4,7 @@ Main application entry point.
 """
 
 import html
+import json
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -11,12 +12,18 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.core.database import connect_to_mongo, close_mongo_connection, get_collection
 from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages
+from app.services.customer_profile_service import (
+    customer_prefill,
+    load_customer_profile,
+    normalize_whatsapp,
+    update_customer_profile,
+)
 
 logger = logging.getLogger(__name__)
 from app.core.auth import require_admin, RedirectException
@@ -83,7 +90,7 @@ async def redirect_exception_handler(request: Request, exc: RedirectException):
 
 
 # ---------------------------------------------------------------------------
-# Customer account profile override
+# Customer account profile + global booking prefill
 # ---------------------------------------------------------------------------
 
 
@@ -124,82 +131,6 @@ def _account_provider(profile: dict, customer_user: dict) -> str:
     return "Email / Firebase"
 
 
-def _normalize_whatsapp(value: str | None) -> str:
-    raw = str(value or "").strip()
-    if not raw:
-        return ""
-    cleaned = raw.replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
-    if cleaned.startswith("+"):
-        return cleaned
-    if cleaned.startswith("0"):
-        return "+62" + cleaned[1:]
-    if cleaned.startswith("62"):
-        return "+" + cleaned
-    if cleaned.isdigit():
-        return "+" + cleaned
-    return cleaned
-
-
-async def _load_account_profile(customer_user: dict) -> dict:
-    users = get_collection("users")
-    sub = str(customer_user.get("sub") or "").strip()
-    email = str(customer_user.get("email") or "").strip().lower()
-    ors: list[dict] = []
-    if sub:
-        ors.extend([
-            {"firebase_uid": sub},
-            {"google_sub": sub},
-            {"auth_providers.google.sub": sub},
-        ])
-    if email:
-        ors.append({"email": email})
-    if not ors:
-        return {}
-    return await users.find_one({"$or": ors}) or {}
-
-
-async def _update_account_profile(customer_user: dict, payload: dict) -> dict:
-    users = get_collection("users")
-    sub = str(customer_user.get("sub") or "").strip()
-    email = str(customer_user.get("email") or "").strip().lower()
-    ors: list[dict] = []
-    if sub:
-        ors.extend([
-            {"firebase_uid": sub},
-            {"google_sub": sub},
-            {"auth_providers.google.sub": sub},
-        ])
-    if email:
-        ors.append({"email": email})
-    if not ors:
-        return {}
-
-    full_name = str(payload.get("full_name") or payload.get("name") or "").strip()
-    whatsapp = _normalize_whatsapp(payload.get("whatsapp") or payload.get("phone"))
-    set_values = {"updated_at": datetime.now(timezone.utc)}
-    if full_name:
-        set_values["full_name"] = full_name[:120]
-    if whatsapp:
-        set_values["whatsapp"] = whatsapp[:32]
-        set_values["phone"] = whatsapp[:32]
-
-    await users.update_one(
-        {"$or": ors},
-        {
-            "$set": set_values,
-            "$setOnInsert": {
-                "created_at": datetime.now(timezone.utc),
-                "role": "user",
-                "is_active": True,
-                **({"email": email} if email else {}),
-                **({"firebase_uid": sub} if sub else {}),
-            },
-        },
-        upsert=True,
-    )
-    return await _load_account_profile(customer_user)
-
-
 def _profile_html(request: Request, customer_user: dict, profile: dict) -> str:
     try:
         import app as app_package
@@ -213,6 +144,7 @@ def _profile_html(request: Request, customer_user: dict, profile: dict) -> str:
     email_verified = bool(profile.get("email_verified"))
     email_status = "Verified" if email_verified else "Not verified yet"
     whatsapp = str(profile.get("whatsapp") or profile.get("phone") or "").strip()
+    country = str(profile.get("country") or "").strip()
     member_since = _account_date(profile.get("created_at"))
     last_login = _account_date(profile.get("last_login_at"), with_time=True)
     initials = _account_initials(display_name)
@@ -246,8 +178,8 @@ def _profile_html(request: Request, customer_user: dict, profile: dict) -> str:
     <section class="account-hero"><div><p class="account-eyebrow">Customer Account</p><h1 class="account-title">Your profile</h1><p class="account-copy">Hi {_account_e(display_name)}, manage your Bro Dewata customer journey from here.</p></div><div class="account-top-actions"><a class="account-btn" href="/transportation">Continue Booking</a><a class="account-btn primary" href="/account/bookings">My Bookings</a></div></section>
     <section class="account-grid">
       <div><article class="account-card"><div class="profile-head"><span class="profile-avatar">{avatar}</span><div><h2 class="profile-name">{_account_e(display_name)}</h2><p class="profile-email">{_account_e(email)}</p><div class="badge-row"><span class="badge {verified_class}"><span class="material-symbols-outlined" style="font-size:16px">verified</span>{_account_e(email_status)}</span><span class="badge neutral"><span class="material-symbols-outlined" style="font-size:16px">passkey</span>{_account_e(provider)}</span></div></div></div>
-        <div class="detail-grid"><div class="detail-item"><p class="detail-label">Name</p><p class="detail-value" id="detail-name">{_account_e(display_name)}</p></div><div class="detail-item"><p class="detail-label">Email</p><p class="detail-value">{_account_e(email)}</p></div><div class="detail-item"><p class="detail-label">Provider</p><p class="detail-value">{_account_e(provider)}</p></div><div class="detail-item"><p class="detail-label">Email Status</p><p class="detail-value">{_account_e(email_status)}</p></div><div class="detail-item"><p class="detail-label">WhatsApp</p><p class="detail-value" id="detail-whatsapp">{_account_e(wa_display)}</p></div><div class="detail-item"><p class="detail-label">Member Since</p><p class="detail-value">{_account_e(member_since)}</p></div><div class="detail-item"><p class="detail-label">Last Login</p><p class="detail-value">{_account_e(last_login)}</p></div></div>
-        <form id="profile-form" class="form-grid"><div class="form-field"><label>Name</label><input name="full_name" value="{_account_e(display_name)}" autocomplete="name"></div><div class="form-field"><label>WhatsApp / Phone</label><input name="whatsapp" value="{_account_e(whatsapp)}" placeholder="+628123456789" inputmode="tel" autocomplete="tel"></div><div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="account-btn primary" type="submit">Save Profile</button><p id="profile-status" class="form-status"></p></div></form>
+        <div class="detail-grid"><div class="detail-item"><p class="detail-label">Name</p><p class="detail-value" id="detail-name">{_account_e(display_name)}</p></div><div class="detail-item"><p class="detail-label">Email</p><p class="detail-value">{_account_e(email)}</p></div><div class="detail-item"><p class="detail-label">Provider</p><p class="detail-value">{_account_e(provider)}</p></div><div class="detail-item"><p class="detail-label">Email Status</p><p class="detail-value">{_account_e(email_status)}</p></div><div class="detail-item"><p class="detail-label">WhatsApp</p><p class="detail-value" id="detail-whatsapp">{_account_e(wa_display)}</p></div><div class="detail-item"><p class="detail-label">Country</p><p class="detail-value" id="detail-country">{_account_e(country or '-')}</p></div><div class="detail-item"><p class="detail-label">Member Since</p><p class="detail-value">{_account_e(member_since)}</p></div><div class="detail-item"><p class="detail-label">Last Login</p><p class="detail-value">{_account_e(last_login)}</p></div></div>
+        <form id="profile-form" class="form-grid"><div class="form-field"><label>Name</label><input name="full_name" value="{_account_e(display_name)}" autocomplete="name"></div><div class="form-field"><label>WhatsApp / Phone</label><input name="whatsapp" value="{_account_e(whatsapp)}" placeholder="+628123456789" inputmode="tel" autocomplete="tel"></div><div class="form-field"><label>Country / Nationality</label><input name="country" value="{_account_e(country)}" placeholder="Indonesia" autocomplete="country-name"></div><div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="account-btn primary" type="submit">Save Profile</button><p id="profile-status" class="form-status"></p></div></form>
         <div class="empty-state"><h3 class="section-title">Booking draft</h3><p>We will restore unfinished booking details in this browser after login when available.</p><span class="draft-chip"><span class="material-symbols-outlined" style="font-size:17px">inventory_2</span>Context restore enabled</span></div></article></div>
       <aside class="account-card"><h3 class="section-title">Quick actions</h3><div class="quick-stack"><a class="quick-link" href="/account/bookings"><div><strong>My Bookings</strong><span>View upcoming and previous Bro Dewata bookings.</span></div><span class="icon-pill"><span class="material-symbols-outlined">luggage</span></span></a><a class="quick-link" href="/transportation"><div><strong>Continue Booking</strong><span>Start or resume a transport booking flow.</span></div><span class="icon-pill"><span class="material-symbols-outlined">route</span></span></a><a class="quick-link" href="/forgot-password"><div><strong>Reset Password</strong><span>Send a Firebase password reset link to your email.</span></div><span class="icon-pill"><span class="material-symbols-outlined">lock_reset</span></span></a><a class="quick-link" href="/logout"><div><strong>Logout</strong><span>End this customer session on the current device.</span></div><span class="icon-pill"><span class="material-symbols-outlined">logout</span></span></a></div><div class="empty-state"><h3 class="section-title">Booking history</h3><p>Your booking timeline is ready to connect once booking ownership is finalized. New booking flows will preserve your profile context after login.</p><a class="account-btn primary" href="/transportation">Browse Services</a></div></aside>
     </section>
@@ -264,6 +196,7 @@ def _profile_html(request: Request, customer_user: dict, profile: dict) -> str:
         if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to save profile.');
         document.getElementById('detail-name').textContent = result.profile.full_name || payload.full_name || '-';
         document.getElementById('detail-whatsapp').textContent = result.profile.whatsapp || payload.whatsapp || 'Add WhatsApp number';
+        document.getElementById('detail-country').textContent = result.profile.country || payload.country || '-';
         status.textContent = 'Profile saved.';
       }} catch (error) {{
         status.textContent = error.message || 'Unable to save profile.';
@@ -274,40 +207,105 @@ def _profile_html(request: Request, customer_user: dict, profile: dict) -> str:
 </html>"""
 
 
+def _build_customer_prefill_script(prefill: dict) -> str:
+    safe_payload = json.dumps(prefill or {}, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return f"""
+<script id="bd-customer-profile-prefill">
+window.BRO_DEWATA_CUSTOMER_PREFILL = {safe_payload};
+document.addEventListener('DOMContentLoaded', function () {{
+  var prefill = window.BRO_DEWATA_CUSTOMER_PREFILL || {{}};
+  var fieldNames = {{
+    full_name: ['full_name', 'customer_name', 'name'],
+    email: ['email', 'customer_email'],
+    whatsapp: ['whatsapp', 'phone', 'customer_whatsapp'],
+    country: ['country', 'nationality']
+  }};
+  Object.keys(fieldNames).forEach(function (key) {{
+    var value = prefill[key];
+    if (!value) return;
+    fieldNames[key].forEach(function (name) {{
+      document.querySelectorAll('input[name="' + name + '"], textarea[name="' + name + '"]').forEach(function (field) {{
+        if (!field.value) field.value = value;
+      }});
+    }});
+  }});
+  var form = document.getElementById('booking-form');
+  if (form && (prefill.full_name || prefill.email || prefill.whatsapp)) {{
+    form.dataset.customerPrefillApplied = 'true';
+  }}
+}});
+</script>
+"""
+
+
+async def _inject_customer_prefill(response, request: Request, customer_user: dict | None):
+    if not customer_user:
+        return response
+
+    content_type = response.headers.get("content-type", "")
+    if "text/html" not in content_type.lower():
+        return response
+
+    profile = await load_customer_profile(customer_user)
+    prefill = customer_prefill(customer_user, profile)
+    if not any(prefill.get(key) for key in ("full_name", "email", "whatsapp", "country")):
+        return response
+
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk
+
+    try:
+        html_text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        return Response(content=body, status_code=response.status_code, headers=dict(response.headers), media_type=getattr(response, "media_type", None), background=getattr(response, "background", None))
+
+    script = _build_customer_prefill_script(prefill)
+    if "bd-customer-profile-prefill" not in html_text and "</body>" in html_text:
+        html_text = html_text.replace("</body>", script + "</body>", 1)
+
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return Response(content=html_text, status_code=response.status_code, headers=headers, media_type=getattr(response, "media_type", None), background=getattr(response, "background", None))
+
+
 @app.middleware("http")
 async def customer_profile_override_middleware(request: Request, call_next):
-    if request.url.path != "/account/profile":
-        return await call_next(request)
-
     from app.core.user_session import get_optional_customer_user
 
+    if request.url.path == "/account/profile":
+        customer_user = get_optional_customer_user(request)
+        if not customer_user:
+            return RedirectResponse(url=f"/login?next={quote('/account/profile', safe='')}", status_code=307)
+
+        if request.method in {"PATCH", "POST"}:
+            try:
+                payload = await request.json()
+            except Exception:
+                payload = {}
+            profile = await update_customer_profile(customer_user, payload)
+            return JSONResponse({
+                "ok": True,
+                "profile": {
+                    "full_name": profile.get("full_name") or customer_user.get("name"),
+                    "email": profile.get("email") or customer_user.get("email"),
+                    "whatsapp": normalize_whatsapp(profile.get("whatsapp") or profile.get("phone") or ""),
+                    "country": profile.get("country") or "",
+                    "email_verified": bool(profile.get("email_verified")),
+                    "member_since": _account_date(profile.get("created_at")),
+                    "last_login": _account_date(profile.get("last_login_at"), with_time=True),
+                },
+            })
+
+        if request.method != "GET":
+            return JSONResponse({"ok": False, "message": "Method not allowed"}, status_code=405)
+
+        profile = await load_customer_profile(customer_user)
+        return HTMLResponse(_profile_html(request, customer_user, profile))
+
+    response = await call_next(request)
     customer_user = get_optional_customer_user(request)
-    if not customer_user:
-        return RedirectResponse(url=f"/login?next={quote('/account/profile', safe='')}", status_code=307)
-
-    if request.method in {"PATCH", "POST"}:
-        try:
-            payload = await request.json()
-        except Exception:
-            payload = {}
-        profile = await _update_account_profile(customer_user, payload)
-        return JSONResponse({
-            "ok": True,
-            "profile": {
-                "full_name": profile.get("full_name") or customer_user.get("name"),
-                "email": profile.get("email") or customer_user.get("email"),
-                "whatsapp": profile.get("whatsapp") or profile.get("phone") or "",
-                "email_verified": bool(profile.get("email_verified")),
-                "member_since": _account_date(profile.get("created_at")),
-                "last_login": _account_date(profile.get("last_login_at"), with_time=True),
-            },
-        })
-
-    if request.method != "GET":
-        return JSONResponse({"ok": False, "message": "Method not allowed"}, status_code=405)
-
-    profile = await _load_account_profile(customer_user)
-    return HTMLResponse(_profile_html(request, customer_user, profile))
+    return await _inject_customer_prefill(response, request, customer_user)
 
 
 # ---------------------------------------------------------------------------
