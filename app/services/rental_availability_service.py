@@ -361,6 +361,7 @@ async def release_request_locks(request_id: str, *, reason: str = "booking_creat
 
 
 def lock_payload_for_booking(lock_result: dict[str, Any], period: RentalPeriod, *, include_return_day: bool = True) -> dict[str, Any]:
+    hold_expires_at = lock_result.get("hold_expires_at")
     return {
         "unit_slug": lock_result.get("unit_slug"),
         "unit_name": lock_result.get("unit_name"),
@@ -373,5 +374,5 @@ def lock_payload_for_booking(lock_result: dict[str, Any], period: RentalPeriod, 
         "include_return_day": include_return_day,
         "lock_status": lock_result.get("status") or "held",
         "lock_request_id": lock_result.get("request_id"),
-        "hold_expires_at": lock_result.get("hold_expires_at"),
+        "hold_expires_at": hold_expires_at.isoformat() if isinstance(hold_expires_at, datetime) else hold_expires_at,
     }
