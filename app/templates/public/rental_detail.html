@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="icon" type="image/webp" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+  <link rel="apple-touch-icon" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="product">
+  <meta property="og:url" content="{{ BASE_URL }}{{ unit.detail_url }}">
+  <meta property="og:image" content="{{ images[0] }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <style>
+    :root{--surface:#f8f9fa;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--outline:#bccbb9;--card:#fff}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}img{display:block;max-width:100%}.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle}
+    .container{width:min(1180px,calc(100% - 40px));margin:0 auto}.header{position:sticky;top:0;z-index:30;background:rgba(248,249,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:22px}.brand img{height:50px;width:auto;max-width:178px;object-fit:contain}.nav-links{display:flex;align-items:center;gap:28px}.nav-links a{font-size:14px;font-weight:700;color:#3d4a3d}.nav-links a:hover{color:var(--green-dark)}
+    .btn{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:0 22px;border:1px solid transparent;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.btn-primary{background:var(--green);border-color:var(--green);color:#fff}.btn-primary:hover{background:var(--green-dark);border-color:var(--green-dark)}.btn-light{background:#fff;border-color:var(--border);color:var(--text)}.btn-light:hover{border-color:var(--green);color:var(--green-dark)}
+    .hero{padding:48px 0 34px}.crumb{display:inline-flex;align-items:center;gap:8px;color:var(--green-dark);font-size:13px;font-weight:800;margin-bottom:24px}.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:34px;align-items:start}.hero-copy{margin-bottom:28px}.headline{margin:0 0 10px;font-size:clamp(40px,5vw,68px);line-height:1;letter-spacing:-.055em;font-weight:800}.subtitle{margin:0;color:#4b5563;font-size:18px;line-height:1.65;max-width:760px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;background:var(--green-soft);color:var(--green-dark);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .gallery-card,.summary,.card{background:var(--card);border:1px solid rgba(188,203,185,.58);border-radius:28px;box-shadow:0 18px 38px -30px rgba(15,23,42,.38)}.gallery-card{overflow:hidden}.main-image{aspect-ratio:16/10;background:#e7e8e9}.main-image img{width:100%;height:100%;object-fit:cover}.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px;background:#f3f4f5}.thumb{aspect-ratio:1/1;border:0;border-radius:14px;overflow:hidden;padding:0;background:#e7e8e9;cursor:pointer}.thumb img{width:100%;height:100%;object-fit:cover}.thumb:hover{filter:brightness(.95)}.thumb.is-active{outline:3px solid rgba(0,177,79,.45);outline-offset:-3px}
+    .summary-shell{position:sticky;top:104px;z-index:2}.summary{position:relative;padding:26px;background:rgba(255,255,255,.98);border-color:rgba(188,203,185,.76);box-shadow:0 24px 58px -30px rgba(15,23,42,.46),0 10px 22px -18px rgba(0,110,46,.5);transform:translateY(-4px)}.summary::before{content:"";position:absolute;inset:0;border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);pointer-events:none}.summary-shell::after{content:"";position:absolute;left:18px;right:18px;bottom:-18px;height:30px;border-radius:999px;background:rgba(15,23,42,.12);filter:blur(18px);z-index:-1}.summary-top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start}.price{color:var(--green-dark);font-size:30px;font-weight:800;letter-spacing:-.04em;text-align:right}.price small{display:block;color:var(--muted);font-size:12px;font-weight:500;letter-spacing:0}.summary h1{margin:14px 0 4px;font-size:30px;line-height:1.1;letter-spacing:-.04em}.summary-type{margin:0;color:#4b5563}.specs{display:grid;gap:0;margin:24px 0;border-top:1px solid var(--border)}.spec{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--border)}.spec span:first-child{color:#4b5563;font-weight:700}.spec span:last-child{font-weight:800;text-align:right}.actions{display:grid;gap:12px;margin-top:22px}
+    .content{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:34px;align-items:start;padding:0 0 72px}.stack{display:grid;gap:22px}.card{padding:28px}.eyebrow{margin:0 0 10px;color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.card h2{margin:0 0 14px;font-size:28px;letter-spacing:-.035em}.prose{color:#4b5563;font-size:16px;line-height:1.8}.chips{display:flex;flex-wrap:wrap;gap:10px}.chip{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:10px 13px;background:#f3f4f5;color:#3d4a3d;font-size:13px;font-weight:800}.list{display:grid;gap:12px;margin:0;padding:0;list-style:none}.list li{display:flex;gap:12px;align-items:flex-start;color:#4b5563;line-height:1.65}.list .material-symbols-outlined{color:var(--green);font-size:21px;flex:0 0 auto;margin-top:2px}.notice{background:#f3f4f5;border-radius:18px;padding:18px;color:#3d4a3d;font-size:14px;line-height:1.65}
+    .footer{background:#fff;border-top:1px solid var(--border);padding:44px 0;color:var(--muted)}.footer strong{display:block;color:var(--green-dark);font-size:22px;margin-bottom:8px}
+    @media(max-width:920px){.hero-grid,.content{grid-template-columns:1fr}.summary-shell{position:static}.summary-shell::after{display:none}.summary{transform:none}.nav-links{display:none}.thumbs{grid-template-columns:repeat(4,minmax(72px,1fr));overflow-x:auto}.hero{padding-top:36px}.content{padding-bottom:54px}}
+    @media(max-width:560px){.container{width:min(100% - 32px,1180px)}.nav{height:68px}.brand img{height:42px}.headline{font-size:38px}.subtitle{font-size:16px}.summary,.card{padding:22px}.summary-top{display:block}.price{text-align:left;margin-top:16px}.actions .btn{width:100%}.thumbs{grid-template-columns:repeat(4,88px)}}
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav">
+      <a class="brand" href="/" aria-label="Bro Dewata home"><img src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a>
+      <nav class="nav-links" aria-label="Main navigation"><a href="/">Home</a><a href="/transportation">Transportation</a><a href="/packages">Packages</a></nav>
+      <a class="btn btn-light" href="/transportation/rental">Back to Rental</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <a class="crumb" href="/transportation/rental"><span class="material-symbols-outlined">arrow_back</span>Rental Units</a>
+        <div class="hero-grid">
+          <div class="stack">
+            <div class="hero-copy">
+              <span class="badge">{{ unit.rental_type }}</span>
+              <h1 class="headline">{{ unit.name }}</h1>
+              <p class="subtitle">{{ unit.description }}</p>
+            </div>
+            <div class="gallery-card" aria-label="Rental unit image gallery">
+              <div class="main-image"><img id="rental-main-image" src="{{ images[0] }}" alt="{{ unit.name }}"></div>
+              <div class="thumbs">
+                {% for image in images[:4] %}
+                <button type="button" class="thumb {{ 'is-active' if loop.first else '' }}" data-gallery-src="{{ image }}" aria-label="View {{ unit.name }} photo {{ loop.index }}"><img src="{{ image }}" alt="{{ unit.name }} photo {{ loop.index }}"></button>
+                {% endfor %}
+              </div>
+            </div>
+
+        <article class="card">
+          <p class="eyebrow">Unit Overview</p>
+          <h2>{{ unit.name }}</h2>
+          <div class="prose">{{ unit.description }}</div>
+          <div class="chips" style="margin-top:20px">
+            <span class="chip"><span class="material-symbols-outlined">settings</span>{{ unit.transmission }}</span>
+            <span class="chip"><span class="material-symbols-outlined">groups</span>{{ unit.passenger_capacity }} seats</span>
+            <span class="chip"><span class="material-symbols-outlined">local_gas_station</span>{{ unit.fuel }}</span>
+            <span class="chip"><span class="material-symbols-outlined">calendar_month</span>Min {{ unit.min_days }} day</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <p class="eyebrow">Rental Terms</p>
+          <h2>Before You Reserve</h2>
+          <ul class="list">
+            {% for term in unit.terms %}
+            <li><span class="material-symbols-outlined">check_circle</span><span>{{ term }}</span></li>
+            {% endfor %}
+          </ul>
+        </article>
+
+        <article class="card">
+          <p class="eyebrow">Required Documents</p>
+          <h2>Prepare These</h2>
+          <ul class="list">
+            {% for item in unit.documents_required %}
+            <li><span class="material-symbols-outlined">badge</span><span>{{ item }}</span></li>
+            {% endfor %}
+          </ul>
+        </article>
+
+        {% if unit.amenities %}
+        <article class="card">
+          <p class="eyebrow">Amenities</p>
+          <h2>Included Features</h2>
+          <div class="chips">
+            {% for amenity in unit.amenities %}
+            <span class="chip">{{ amenity }}</span>
+            {% endfor %}
+          </div>
+        </article>
+        {% endif %}
+          </div>
+
+          <aside class="summary-shell">
+            <div class="summary">
+              <div class="summary-top">
+                <div>
+                  <span class="badge">Selected Unit</span>
+                  <h1>{{ unit.name }}</h1>
+                  <p class="summary-type">{{ unit.unit_type }}</p>
+                </div>
+                <div class="price">{{ unit.daily_price_text }}<small>per 24 hours</small></div>
+              </div>
+              <div class="specs">
+                <div class="spec"><span>Transmission</span><span>{{ unit.transmission }}</span></div>
+                <div class="spec"><span>Passengers</span><span>{{ unit.passenger_capacity }} Adults</span></div>
+                <div class="spec"><span>Fuel Type</span><span>{{ unit.fuel }}</span></div>
+                <div class="spec"><span>Minimum Rental</span><span>{{ unit.min_days }} day</span></div>
+                {% if unit.luggage_capacity %}<div class="spec"><span>Luggage</span><span>{{ unit.luggage_capacity }} bags</span></div>{% endif %}
+              </div>
+              <div class="notice"><strong>Availability</strong><br>Available on request. Our team will confirm the unit, date, pickup, and return details via WhatsApp.</div>
+              <div class="actions">
+                <a class="btn btn-primary" href="{{ unit.whatsapp_url }}">Reserve This Unit</a>
+                <a class="btn btn-light" href="https://wa.me/{{ whatsapp_number }}?text=Hi%20Bro%20Dewata!%20I%20want%20to%20ask%20about%20{{ unit.name|urlencode }}.">Contact via WhatsApp</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container"><strong>Bro Dewata</strong><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-gallery-src]').forEach(function(button){
+      button.addEventListener('click', function(){
+        const main=document.getElementById('rental-main-image');
+        if(!main || !button.dataset.gallerySrc) return;
+        main.src=button.dataset.gallerySrc;
+        document.querySelectorAll('[data-gallery-src]').forEach(function(item){item.classList.remove('is-active')});
+        button.classList.add('is-active');
+      });
+    });
+  </script>
+</body>
+</html>

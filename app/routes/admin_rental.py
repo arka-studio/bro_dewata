@@ -25,6 +25,8 @@ TRANSMISSIONS = ["automatic", "manual"]
 FUELS = ["petrol", "diesel", "hybrid", "electric"]
 UNIT_TYPES = ["city_car", "mpv", "suv", "luxury", "van", "scooter", "motorcycle", "other"]
 BOOKING_STATUSES = ["pending_payment", "confirmed", "awaiting_handover", "rental_active", "return_pending", "completed", "cancelled"]
+DEFAULT_DOCUMENTS_REQUIRED = ["SIM A", "KTP / Passport"]
+DEFAULT_RENTAL_TERMS = ["Price excludes fuel", "Unit availability will be confirmed via WhatsApp"]
 
 
 def _now() -> datetime:
@@ -134,6 +136,11 @@ def _rental_unit_query() -> dict[str, Any]:
     }
 
 
+def _unit_status_query(status: str) -> dict[str, Any]:
+    normal_status = _normal_status(status)
+    return {"$or": [{"rental.unit_status": normal_status}, {"unit_status": normal_status}]}
+
+
 def _doc_id_query(value: str) -> dict[str, Any]:
     value = str(value or "").strip()
     if ObjectId.is_valid(value):
@@ -180,7 +187,14 @@ def _prepare_unit(doc: dict[str, Any], vendors_by_slug: dict[str, dict[str, Any]
     media = item.get("media") or {}
     cover_url = item.get("cover_url") or transport.get("exterior_photo_url") or transport.get("interior_photo_url")
     images = _dedupe_urls(item.get("images") or [])
-    rental_images = media.get("rental_images") or []
+    rental_images = []
+    for image in media.get("rental_images") or []:
+        if isinstance(image, dict):
+            normalized_image = dict(image)
+        else:
+            normalized_image = {"url": image}
+        if normalized_image.get("url"):
+            rental_images.append(normalized_image)
 
     item.update(
         {
@@ -203,8 +217,8 @@ def _prepare_unit(doc: dict[str, Any], vendors_by_slug: dict[str, dict[str, Any]
             "delivery_fee": rental_pricing.get("delivery_fee") or 0,
             "delivery_fee_text": _money(rental_pricing.get("delivery_fee")),
             "min_days": rental_pricing.get("min_days") or 1,
-            "documents_text": "\n".join(rental.get("documents_required") or []),
-            "terms_text": "\n".join(rental.get("terms") or []),
+            "documents_text": "\n".join(rental.get("documents_required") or DEFAULT_DOCUMENTS_REQUIRED),
+            "terms_text": "\n".join(rental.get("terms") or DEFAULT_RENTAL_TERMS),
             "unit_status": _normal_status(rental.get("unit_status") or item.get("unit_status")),
             "vendor_name": item.get("vendor_name") or vendor.get("name") or item.get("vendor_slug") or "Bro Dewata",
             "exterior_photo_url": transport.get("exterior_photo_url"),
@@ -388,6 +402,8 @@ async def _build_unit_doc(existing: dict[str, Any] | None, form: dict[str, Any],
     deposit_amount = _to_float(form.get("deposit_amount"), 0)
     delivery_fee = _to_float(form.get("delivery_fee"), 0)
     min_days = _to_int(form.get("min_days"), 1) or 1
+    documents_required = _split_lines(form.get("documents_required")) or DEFAULT_DOCUMENTS_REQUIRED
+    terms = _split_lines(form.get("terms")) or DEFAULT_RENTAL_TERMS
 
     service_types = list((existing or {}).get("service_types") or [])
     if "rental" not in service_types:
@@ -430,8 +446,8 @@ async def _build_unit_doc(existing: dict[str, Any] | None, form: dict[str, Any],
             "rental_type": _normal_choice(form.get("rental_type"), RENTAL_TYPES, "self_drive"),
             "transmission": _normal_choice(form.get("transmission"), TRANSMISSIONS, "automatic"),
             "fuel": _normal_choice(form.get("fuel"), FUELS, "petrol"),
-            "documents_required": _split_lines(form.get("documents_required")),
-            "terms": _split_lines(form.get("terms")),
+            "documents_required": documents_required,
+            "terms": terms,
             "is_available_on_request": unit_status != "available",
         },
         "pricing": {
@@ -473,19 +489,28 @@ async def rental_dashboard(request: Request, admin: dict = Depends(require_admin
     booking_query = await _rental_booking_base_query()
     stats = {
         "total_units": await products.count_documents(unit_query),
-        "available_units": await products.count_documents({"$and": [unit_query, {"rental.unit_status": "available"}]}),
-        "booked_units": await products.count_documents({"$and": [unit_query, {"rental.unit_status": "booked"}]}),
-        "maintenance_units": await products.count_documents({"$and": [unit_query, {"rental.unit_status": "maintenance"}]}),
-        "inactive_units": await products.count_documents({"$and": [unit_query, {"$or": [{"rental.unit_status": "inactive"}, {"is_published": False}]}]}),
+        "available_units": await products.count_documents({"$and": [unit_query, _unit_status_query("available")]}),
+        "booked_units": await products.count_documents({"$and": [unit_query, _unit_status_query("booked")]}),
+        "maintenance_units": await products.count_documents({"$and": [unit_query, _unit_status_query("maintenance")]}),
+        "inactive_units": await products.count_documents({"$and": [unit_query, {"$or": [_unit_status_query("inactive"), {"is_published": False}]}]}),
         "total_bookings": await bookings.count_documents(booking_query),
         "awaiting_handover": await bookings.count_documents({"$and": [booking_query, {"fulfillment.status": "awaiting_handover"}]}),
         "active_rentals": await bookings.count_documents({"$and": [booking_query, {"$or": [{"status": "rental_active"}, {"fulfillment.status": "handover_verified"}]}]}),
         "return_pending": await bookings.count_documents({"$and": [booking_query, {"status": "return_pending"}]}),
     }
+    vendors = await _load_vendors()
+    recent_unit_docs = await products.find(unit_query).sort("updated_at", -1).to_list(length=6)
     recent_docs = await bookings.find(booking_query).sort("updated_at", -1).to_list(length=8)
     return templates.TemplateResponse(
         "admin/rental/dashboard.html",
-        _context(request, admin, title="Rental Dashboard", stats=stats, recent_bookings=[_prepare_booking(doc) for doc in recent_docs]),
+        _context(
+            request,
+            admin,
+            title="Rental Dashboard",
+            stats=stats,
+            recent_units=[_prepare_unit(doc, _vendor_by_slug(vendors)) for doc in recent_unit_docs],
+            recent_bookings=[_prepare_booking(doc) for doc in recent_docs],
+        ),
     )
 
 
@@ -503,7 +528,7 @@ async def rental_units(
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
         ands.append({"$or": [{"name": rx}, {"slug": rx}, {"brand": rx}, {"model": rx}, {"plate_number": rx}, {"vendor_name": rx}, {"vendor_slug": rx}]})
     if status != "all":
-        ands.append({"rental.unit_status": _normal_status(status)})
+        ands.append(_unit_status_query(status))
     if vendor != "all":
         ands.append({"vendor_slug": vendor})
     query = {"$and": ands}
@@ -514,9 +539,9 @@ async def rental_units(
     col = get_collection("products")
     stats = {
         "total": await col.count_documents(base_query),
-        "available": await col.count_documents({"$and": [base_query, {"rental.unit_status": "available"}]}),
-        "booked": await col.count_documents({"$and": [base_query, {"rental.unit_status": "booked"}]}),
-        "maintenance": await col.count_documents({"$and": [base_query, {"rental.unit_status": "maintenance"}]}),
+        "available": await col.count_documents({"$and": [base_query, _unit_status_query("available")]}),
+        "booked": await col.count_documents({"$and": [base_query, _unit_status_query("booked")]}),
+        "maintenance": await col.count_documents({"$and": [base_query, _unit_status_query("maintenance")]}),
     }
     return templates.TemplateResponse(
         "admin/rental/units.html",

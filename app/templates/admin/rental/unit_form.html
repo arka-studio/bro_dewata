@@ -6,6 +6,10 @@
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 {% if request.query_params.get('created') %}<div class="alert alert-success">Rental unit created.</div>{% endif %}
 {% if request.query_params.get('updated') %}<div class="alert alert-success">Rental unit updated.</div>{% endif %}
+{% if request.query_params.get('cover_updated') %}<div class="alert alert-success">Cover image updated.</div>{% endif %}
+{% if request.query_params.get('image_removed') %}<div class="alert alert-success">Image removed.</div>{% endif %}
+{% if request.query_params.get('delete_error') %}<div class="alert alert-danger">Image delete failed: {{ request.query_params.get('delete_error') }}</div>{% endif %}
+{% if request.query_params.get('image_error') %}<div class="alert alert-danger">Image action failed. Please choose a saved image.</div>{% endif %}
 {% if not r2_configured %}<div class="alert alert-warning">R2 is not configured. Saving uploaded images will fail until R2 env values are set.</div>{% endif %}
 <form method="post" enctype="multipart/form-data" action="{{ '/admin/rental/units/' ~ unit.slug ~ '/edit' if is_edit else '/admin/rental/units/create' }}">
   <div class="row g-3">
@@ -51,10 +55,19 @@
             <div class="col-6">
               <div class="border rounded p-2 h-100 bg-body">
                 <a href="{{ image.url }}" target="_blank" rel="noopener"><img src="{{ image.url }}" class="img-fluid rounded mb-2" alt="{{ image.image_type or 'Rental image' }}" style="width:100%;height:96px;object-fit:cover;"></a>
-                <div class="fw-semibold small text-truncate">{{ (image.image_type or 'image')|replace('_',' ')|replace('-',' ')|title }}</div>
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <div class="fw-semibold small text-truncate">{{ (image.image_type or 'image')|replace('_',' ')|replace('-',' ')|title }}</div>
+                  {% if image.url == unit.cover_url %}<span class="badge text-bg-success">Cover</span>{% endif %}
+                </div>
                 <div class="small text-muted">{% if image.width and image.height %}{{ image.width }} × {{ image.height }}{% else %}Dimension n/a{% endif %}</div>
                 <div class="small text-muted">{% if image.size_bytes %}{{ (image.size_bytes / 1024)|round(1) }} KB{% else %}Size n/a{% endif %}</div>
-                <a class="btn btn-sm btn-outline-primary w-100 mt-2" href="{{ image.url }}" target="_blank" rel="noopener">Open</a>
+                <div class="d-grid gap-1 mt-2">
+                  <a class="btn btn-sm btn-outline-primary" href="{{ image.url }}" target="_blank" rel="noopener">Open</a>
+                  {% if image.url != unit.cover_url %}
+                  <button class="btn btn-sm btn-outline-success" type="submit" name="image_url" value="{{ image.url }}" formaction="/admin/rental/units/{{ unit.slug }}/images/set-cover" formmethod="post" formnovalidate>Set Cover</button>
+                  {% endif %}
+                  <button class="btn btn-sm btn-outline-danger" type="submit" name="image_url" value="{{ image.url }}" formaction="/admin/rental/units/{{ unit.slug }}/images/remove" formmethod="post" formnovalidate onclick="return confirm('Remove this image from the unit?');">Remove</button>
+                </div>
               </div>
             </div>
             {% endfor %}

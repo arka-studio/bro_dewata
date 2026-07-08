@@ -26,6 +26,31 @@
   </div>
 </div>
 
+<div class="card card-outline card-primary mb-4">
+  <div class="card-header">
+    <h3 class="card-title">Recent Rental Units</h3>
+    <div class="card-tools"><a href="/admin/rental/units" class="btn btn-sm btn-outline-primary">View All Units</a></div>
+  </div>
+  <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Photo</th><th>Unit</th><th>Type</th><th>Seats</th><th>Price / Day</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+    <tbody>
+    {% for unit in recent_units %}
+      <tr>
+        <td>{% if unit.cover_src %}<img src="{{ unit.cover_src }}" style="width:64px;height:44px;object-fit:cover;border-radius:.5rem;">{% else %}<i class="bi bi-image text-muted fs-3"></i>{% endif %}</td>
+        <td><div class="fw-semibold">{{ unit.name }}</div><div class="small text-muted"><code>{{ unit.slug }}</code></div></td>
+        <td>{{ unit.unit_type|replace('_',' ')|title }}</td>
+        <td>{{ unit.passenger_capacity or '-' }}</td>
+        <td>{{ unit.daily_price_text }}</td>
+        <td><span class="badge text-bg-secondary">{{ unit.unit_status|replace('_',' ')|title }}</span></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/admin/rental/units/{{ unit.slug }}/edit">Edit</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-center text-muted py-5">No rental units found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+
 <div class="card card-outline card-secondary">
   <div class="card-header"><h3 class="card-title">Recent Rental Bookings</h3></div>
   <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
