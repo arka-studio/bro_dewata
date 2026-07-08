@@ -10,6 +10,12 @@ from app.core.config import settings
 from app.core.database import get_collection
 from app.core.user_session import get_current_customer_user, get_current_customer_user_api
 from app.routes import admin_products
+from app.services.customer_profile_service import (
+    apply_customer_prefill,
+    customer_prefill,
+    customer_snapshot,
+    load_customer_profile,
+)
 
 router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
@@ -158,26 +164,6 @@ def _unit_images(unit: dict) -> list[str]:
     return images or [_image_url(None)]
 
 
-async def _load_customer_profile(customer_user: dict) -> dict:
-    sub = str(customer_user.get("sub") or "").strip()
-    email = str(customer_user.get("email") or "").strip().lower()
-    ors: list[dict] = []
-    if sub:
-        ors.extend([
-            {"firebase_uid": sub},
-            {"google_sub": sub},
-            {"auth_providers.google.sub": sub},
-        ])
-    if email:
-        ors.append({"email": email})
-    if not ors:
-        return {}
-    try:
-        return await get_collection("users").find_one({"$or": ors}) or {}
-    except Exception:
-        return {}
-
-
 @router.get("/transportation/rental/{slug}", response_class=HTMLResponse, tags=["Transportation"])
 async def rental_detail_page(request: Request, slug: str):
     doc = await get_collection("products").find_one(
@@ -212,7 +198,7 @@ async def rental_detail_page(request: Request, slug: str):
 @router.get("/transportation/rental/{slug}/book", response_class=HTMLResponse, tags=["Transportation"])
 async def rental_booking_page(request: Request, slug: str):
     customer_user = get_current_customer_user(request)
-    customer_profile = await _load_customer_profile(customer_user)
+    profile = await load_customer_profile(customer_user)
 
     doc = await get_collection("products").find_one(
         {
@@ -240,7 +226,8 @@ async def rental_booking_page(request: Request, slug: str):
             "images": images,
             "whatsapp_number": _whatsapp_number(),
             "customer_user": customer_user,
-            "customer_profile": customer_profile,
+            "customer_profile": profile,
+            "customer_prefill": customer_prefill(customer_user, profile),
         },
     )
 
@@ -248,7 +235,8 @@ async def rental_booking_page(request: Request, slug: str):
 @router.post("/transportation/rental/{slug}/book", tags=["Transportation"])
 async def create_rental_booking(request: Request, slug: str):
     customer_user = get_current_customer_user_api(request)
-    customer_profile = await _load_customer_profile(customer_user)
+    profile = await load_customer_profile(customer_user)
+    prefill = customer_prefill(customer_user, profile)
 
     doc = await get_collection("products").find_one(
         {
@@ -266,15 +254,20 @@ async def create_rental_booking(request: Request, slug: str):
     unit = _rental_unit(doc, tier_by_id)
 
     payload = await request.json()
+    customer = apply_customer_prefill(
+        {
+            "full_name": payload.get("full_name", "").strip(),
+            "whatsapp": payload.get("whatsapp", "").strip(),
+            "email": payload.get("email", "").strip(),
+            "country": payload.get("country", "").strip(),
+        },
+        prefill,
+    )
 
-    session_name = str(customer_profile.get("full_name") or customer_user.get("name") or "").strip()
-    session_email = str(customer_profile.get("email") or customer_user.get("email") or "").strip()
-    session_whatsapp = str(customer_profile.get("whatsapp") or customer_profile.get("phone") or "").strip()
-
-    name = payload.get("full_name", "").strip() or session_name
-    whatsapp = payload.get("whatsapp", "").strip() or session_whatsapp
-    email = payload.get("email", "").strip() or session_email
-    country = payload.get("country", "").strip()
+    name = customer.get("full_name", "")
+    whatsapp = customer.get("whatsapp", "")
+    email = customer.get("email", "")
+    country = customer.get("country", "")
     rental_type = payload.get("rental_type", "Self Drive").strip()
     start_date = payload.get("start_date", "").strip()
     start_time = payload.get("start_time", "").strip()
@@ -293,7 +286,7 @@ async def create_rental_booking(request: Request, slug: str):
         f"Rental Option: {rental_type}",
         f"Period: {start_date} ({start_time}) to {end_date} ({end_time})",
         f"Pickup: {pickup_location}",
-        f"Drop-off: {dropoff_location}"
+        f"Drop-off: {dropoff_location}",
     ]
     if flight_number:
         full_notes_lines.append(f"Flight Number: {flight_number}")
@@ -308,16 +301,7 @@ async def create_rental_booking(request: Request, slug: str):
     booking_doc = {
         "booking_type": "product",
         "status": "new",
-        "customer_uid": customer_user.get("sub"),
-        "customer_name": name,
-        "customer_email": email if email else None,
-        "customer_whatsapp": whatsapp,
-        "customer": {
-            "uid": customer_user.get("sub"),
-            "full_name": name,
-            "email": email if email else None,
-            "whatsapp": whatsapp,
-        },
+        **customer_snapshot(customer_user, customer, prefill),
         "product_slug": slug,
         "product_name": unit.get("name"),
         "vendor_slug": unit.get("vendor_slug") or doc.get("vendor_slug"),
@@ -335,7 +319,7 @@ async def create_rental_booking(request: Request, slug: str):
                 "status": "new",
                 "at": now_utc,
                 "by": "system",
-                "note": "Rental booking submitted online"
+                "note": "Rental booking submitted online",
             }
         ],
         "rental_details": {
@@ -344,14 +328,14 @@ async def create_rental_booking(request: Request, slug: str):
             "start_time": start_time,
             "end_date": end_date,
             "end_time": end_time,
-            "flight_number": flight_number
-        }
+            "flight_number": flight_number,
+        },
     }
 
     collection = get_collection("bookings")
     inserted_id = ObjectId()
     booking_code = f"BD-{now_utc.strftime('%Y%m%d')}-{str(inserted_id)[-6:].upper()}"
-    
+
     booking_doc["_id"] = inserted_id
     booking_doc["booking_code"] = booking_code
 
@@ -360,5 +344,5 @@ async def create_rental_booking(request: Request, slug: str):
     return JSONResponse({
         "ok": True,
         "booking_code": booking_code,
-        "message": "Your rental booking has been successfully submitted! Admin will contact you on WhatsApp."
+        "message": "Your rental booking has been successfully submitted! Admin will contact you on WhatsApp.",
     })
