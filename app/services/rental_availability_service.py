@@ -110,9 +110,44 @@ async def ensure_rental_availability_indexes() -> None:
         await initialize_rental_availability_indexes()
 
 
+async def _sync_booking_availability_status(
+    *,
+    booking_id: str | ObjectId,
+    status: str,
+    now: datetime | None = None,
+    reason: str | None = None,
+    clear_hold_expiry: bool = False,
+) -> None:
+    if not ObjectId.is_valid(str(booking_id)):
+        return
+    now = now or now_utc()
+    set_values: dict[str, Any] = {
+        "availability.lock_status": status,
+        "availability.updated_at": now,
+        "updated_at": now,
+    }
+    if reason:
+        set_values["availability.status_reason"] = reason
+    if clear_hold_expiry:
+        set_values["availability.hold_expires_at"] = None
+    if status == "released":
+        set_values["availability.released_at"] = now
+        set_values["availability.release_reason"] = reason or "released"
+    if status == "completed":
+        set_values["availability.completed_at"] = now
+    await get_collection("bookings").update_one({"_id": ObjectId(str(booking_id))}, {"$set": set_values})
+
+
 async def cleanup_expired_holds(*, reference_time: datetime | None = None) -> int:
     await ensure_rental_availability_indexes()
     now = reference_time or now_utc()
+    expired = await get_collection(LOCK_COLLECTION).find(
+        {
+            "status": "held",
+            "hold_expires_at": {"$lt": now},
+        },
+        {"booking_id": 1},
+    ).to_list(length=500)
     result = await get_collection(LOCK_COLLECTION).update_many(
         {
             "status": "held",
@@ -127,6 +162,15 @@ async def cleanup_expired_holds(*, reference_time: datetime | None = None) -> in
             }
         },
     )
+    booking_ids = {doc.get("booking_id") for doc in expired if doc.get("booking_id")}
+    for booking_id in booking_ids:
+        await _sync_booking_availability_status(
+            booking_id=booking_id,
+            status="released",
+            now=now,
+            reason="hold_expired",
+            clear_hold_expiry=True,
+        )
     return int(result.modified_count or 0)
 
 
@@ -269,6 +313,13 @@ async def set_booking_locks_status(
     result = await get_collection(LOCK_COLLECTION).update_many(
         {"booking_id": ObjectId(str(booking_id)), "status": {"$in": ACTIVE_LOCK_STATUSES + ["released"]}},
         {"$set": set_values},
+    )
+    await _sync_booking_availability_status(
+        booking_id=booking_id,
+        status=status,
+        now=now,
+        reason=reason,
+        clear_hold_expiry=clear_hold_expiry,
     )
     return int(result.modified_count or 0)
 
