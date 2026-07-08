@@ -115,6 +115,10 @@ class DriverLoginRequest(BaseModel):
     password: str
 
 
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
+
+
 class OnlineStatusUpdate(BaseModel):
     is_online: bool
 

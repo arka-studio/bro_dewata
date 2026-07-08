@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from app.core.auth_driver import require_driver
 from app.models.driver import (
     DriverLoginRequest, 
+    RefreshTokenRequest,
     OnlineStatusUpdate, 
     BookingStatusUpdate, 
     DriverLocationUpdate,
@@ -29,8 +30,35 @@ class DriverFcmTokenRequest(BaseModel):
 
 @router.post("/auth/login")
 async def driver_login(payload: DriverLoginRequest):
-    access_token = await DriverService.authenticate_driver(payload)
-    return {"access_token": access_token}
+    tokens = await DriverService.authenticate_driver(payload)
+    return tokens
+
+
+@router.post("/auth/refresh")
+async def refresh_driver_token(payload: RefreshTokenRequest):
+    from app.core.security import decode_refresh_token, create_access_token, create_refresh_token
+    try:
+        decoded_data = decode_refresh_token(payload.refresh_token)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+
+    # Re-issue both tokens using the decoded data (excluding exp/type claims)
+    token_data = {
+        "sub": decoded_data.get("sub"),
+        "role": decoded_data.get("role"),
+        "driver_id": decoded_data.get("driver_id")
+    }
+    
+    if not token_data["sub"] or not token_data["driver_id"]:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload.")
+        
+    access_token = create_access_token(token_data)
+    refresh_token = create_refresh_token(token_data)
+    
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token
+    }
 
 @router.get("/me")
 async def get_my_profile(driver: dict = Depends(require_driver)):

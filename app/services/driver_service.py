@@ -2,7 +2,7 @@ from typing import List, Optional, Dict, Any
 from bson import ObjectId
 from fastapi import HTTPException, status
 from app.core.database import get_collection
-from app.core.security import verify_password, hash_password, create_access_token
+from app.core.security import verify_password, hash_password, create_access_token, create_refresh_token
 from app.models.driver import DriverUser, DriverLoginRequest, DriverCreateRequest, DriverLocationUpdate, DriverLocation
 from datetime import datetime, timezone
 
@@ -73,7 +73,7 @@ class DriverService:
         return doc_dict
 
     @staticmethod
-    async def authenticate_driver(payload: DriverLoginRequest) -> str:
+    async def authenticate_driver(payload: DriverLoginRequest) -> dict:
         col = get_collection("driver_users")
         query = {"$or": [{"email": payload.email_or_phone}, {"phone": payload.email_or_phone}]}
         driver = await col.find_one(query)
@@ -92,15 +92,19 @@ class DriverService:
             
         driver_id_str = str(driver["_id"])
         
-        # Generate token
+        # Generate tokens
         token_data = {
             "sub": driver.get("email") or driver.get("phone"),
             "role": "driver",
             "driver_id": driver_id_str
         }
         access_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
         
-        return access_token
+        return {
+            "access_token": access_token,
+            "refresh_token": refresh_token
+        }
 
     @staticmethod
     async def update_online_status(driver_id: str, is_online: bool) -> dict:
