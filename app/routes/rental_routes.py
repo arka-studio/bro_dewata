@@ -16,10 +16,23 @@ from app.services.customer_profile_service import (
     customer_snapshot,
     load_customer_profile,
 )
+from app.services.rental_availability_service import (
+    RentalAvailabilityConflict,
+    RentalAvailabilityError,
+    attach_locks_to_booking,
+    calendar_unavailable_dates,
+    hold_unit_dates,
+    lock_payload_for_booking,
+    parse_rental_period,
+    release_request_locks,
+    rental_blocked_dates,
+)
 
 router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
+
+RENTAL_INCLUDE_RETURN_DAY = True
 
 
 def _whatsapp_number() -> str:
@@ -122,6 +135,25 @@ def _rental_unit(product: dict, tier_by_id: dict) -> dict:
     }
 
 
+async def _rental_product(slug: str) -> dict | None:
+    return await get_collection("products").find_one(
+        {
+            "slug": slug,
+            "category_id": "transport",
+            "service_types": "rental",
+            "is_published": {"$ne": False},
+        }
+    )
+
+
+def _unit_is_rentable(product: dict) -> tuple[bool, str]:
+    rental = product.get("rental") or {}
+    unit_status = str(rental.get("unit_status") or product.get("unit_status") or "available").strip().lower()
+    if unit_status not in {"available", ""}:
+        return False, f"This unit is currently {unit_status.replace('_', ' ')}."
+    return True, ""
+
+
 @router.get("/transportation/rental", response_class=HTMLResponse, tags=["Transportation"])
 async def rental_page(request: Request):
     docs = await get_collection("products").find(
@@ -164,16 +196,39 @@ def _unit_images(unit: dict) -> list[str]:
     return images or [_image_url(None)]
 
 
-@router.get("/transportation/rental/{slug}", response_class=HTMLResponse, tags=["Transportation"])
-async def rental_detail_page(request: Request, slug: str):
-    doc = await get_collection("products").find_one(
+@router.get("/api/rental/{slug}/availability", tags=["Transportation"])
+async def rental_availability_api(request: Request, slug: str):
+    doc = await _rental_product(slug)
+    if not doc:
+        return JSONResponse({"ok": False, "message": "Rental unit not found."}, status_code=404)
+
+    start = request.query_params.get("start") or request.query_params.get("start_date")
+    end = request.query_params.get("end") or request.query_params.get("end_date")
+    if not start or not end:
+        return JSONResponse({"ok": False, "message": "start and end query parameters are required."}, status_code=400)
+
+    try:
+        period = parse_rental_period(start_date=start, end_date=end)
+        requested_dates = rental_blocked_dates(period, include_return_day=RENTAL_INCLUDE_RETURN_DAY)
+        unavailable = await calendar_unavailable_dates(slug, period.start_date, period.end_date)
+    except RentalAvailabilityError as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+
+    return JSONResponse(
         {
-            "slug": slug,
-            "category_id": "transport",
-            "service_types": "rental",
-            "is_published": {"$ne": False},
+            "ok": True,
+            "unit_slug": slug,
+            "requested_dates": requested_dates,
+            "unavailable_dates": unavailable,
+            "available": not any(date_value in set(unavailable) for date_value in requested_dates),
+            "include_return_day": RENTAL_INCLUDE_RETURN_DAY,
         }
     )
+
+
+@router.get("/transportation/rental/{slug}", response_class=HTMLResponse, tags=["Transportation"])
+async def rental_detail_page(request: Request, slug: str):
+    doc = await _rental_product(slug)
     if not doc:
         raise HTTPException(status_code=404, detail="Rental unit not found.")
 
@@ -200,14 +255,7 @@ async def rental_booking_page(request: Request, slug: str):
     customer_user = get_current_customer_user(request)
     profile = await load_customer_profile(customer_user)
 
-    doc = await get_collection("products").find_one(
-        {
-            "slug": slug,
-            "category_id": "transport",
-            "service_types": "rental",
-            "is_published": {"$ne": False},
-        }
-    )
+    doc = await _rental_product(slug)
     if not doc:
         raise HTTPException(status_code=404, detail="Rental unit not found.")
 
@@ -238,16 +286,13 @@ async def create_rental_booking(request: Request, slug: str):
     profile = await load_customer_profile(customer_user)
     prefill = customer_prefill(customer_user, profile)
 
-    doc = await get_collection("products").find_one(
-        {
-            "slug": slug,
-            "category_id": "transport",
-            "service_types": "rental",
-            "is_published": {"$ne": False},
-        }
-    )
+    doc = await _rental_product(slug)
     if not doc:
         return JSONResponse({"ok": False, "message": "Rental unit not found."}, status_code=404)
+
+    rentable, unavailable_reason = _unit_is_rentable(doc)
+    if not rentable:
+        return JSONResponse({"ok": False, "message": unavailable_reason}, status_code=409)
 
     tiers = await get_collection("master_tiers").find({}).to_list(length=100)
     tier_by_id = {tier.get("id"): tier for tier in tiers if tier.get("id")}
@@ -281,7 +326,29 @@ async def create_rental_booking(request: Request, slug: str):
     if not name or not whatsapp or not start_date or not end_date:
         return JSONResponse({"ok": False, "message": "Required fields are missing."}, status_code=400)
 
-    # Format notes to include rental details so it's readable in the standard admin UI
+    try:
+        period = parse_rental_period(start_date=start_date, end_date=end_date, start_time=start_time, end_time=end_time)
+        blocked_dates = rental_blocked_dates(period, include_return_day=RENTAL_INCLUDE_RETURN_DAY)
+        lock_result = await hold_unit_dates(
+            unit_slug=slug,
+            unit_name=unit.get("name") or slug,
+            dates=blocked_dates,
+            customer_uid=customer_user.get("sub"),
+            source="public_rental",
+            metadata={"rental_type": rental_type},
+        )
+    except RentalAvailabilityConflict as exc:
+        return JSONResponse(
+            {
+                "ok": False,
+                "message": str(exc),
+                "conflicting_dates": exc.conflicting_dates,
+            },
+            status_code=409,
+        )
+    except RentalAvailabilityError as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+
     full_notes_lines = [
         f"Rental Option: {rental_type}",
         f"Period: {start_date} ({start_time}) to {end_date} ({end_time})",
@@ -298,7 +365,12 @@ async def create_rental_booking(request: Request, slug: str):
     formatted_notes = "\n".join(full_notes_lines)
 
     now_utc = datetime.now(timezone.utc)
+    inserted_id = ObjectId()
+    booking_code = f"BD-{now_utc.strftime('%Y%m%d')}-{str(inserted_id)[-6:].upper()}"
+
     booking_doc = {
+        "_id": inserted_id,
+        "booking_code": booking_code,
         "booking_type": "product",
         "status": "new",
         **customer_snapshot(customer_user, customer, prefill),
@@ -312,6 +384,7 @@ async def create_rental_booking(request: Request, slug: str):
         "guest_count": unit.get("passenger_capacity") or 1,
         "notes": formatted_notes,
         "source": "public_rental",
+        "availability": lock_payload_for_booking(lock_result, period, include_return_day=RENTAL_INCLUDE_RETURN_DAY),
         "created_at": now_utc,
         "updated_at": now_utc,
         "status_history": [
@@ -319,7 +392,7 @@ async def create_rental_booking(request: Request, slug: str):
                 "status": "new",
                 "at": now_utc,
                 "by": "system",
-                "note": "Rental booking submitted online",
+                "note": "Rental booking submitted online and unit dates held",
             }
         ],
         "rental_details": {
@@ -332,17 +405,20 @@ async def create_rental_booking(request: Request, slug: str):
         },
     }
 
-    collection = get_collection("bookings")
-    inserted_id = ObjectId()
-    booking_code = f"BD-{now_utc.strftime('%Y%m%d')}-{str(inserted_id)[-6:].upper()}"
-
-    booking_doc["_id"] = inserted_id
-    booking_doc["booking_code"] = booking_code
-
-    await collection.insert_one(booking_doc)
+    try:
+        await get_collection("bookings").insert_one(booking_doc)
+        await attach_locks_to_booking(
+            request_id=lock_result.get("request_id"),
+            booking_id=inserted_id,
+            booking_code=booking_code,
+        )
+    except Exception:
+        await release_request_locks(lock_result.get("request_id"), reason="booking_create_failed")
+        raise
 
     return JSONResponse({
         "ok": True,
         "booking_code": booking_code,
+        "availability": booking_doc.get("availability"),
         "message": "Your rental booking has been successfully submitted! Admin will contact you on WhatsApp.",
     })
