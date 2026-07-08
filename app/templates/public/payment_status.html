@@ -71,10 +71,12 @@
 </head>
 <body>
   {% set action = payment.checkout_action or {} %}
-  {% set value = action.value or '' %}
-  {% set values = action.values or [] %}
-  {% set descriptor = action.descriptor or '' %}
-  {% set redirect_url = action.url or action.redirect_url or (payment.midtrans.redirect_url if payment.midtrans else '') %}
+  {% set action_type = action.get('type') or '' %}
+  {% set value = action.get('value') or '' %}
+  {% set values = action.get('values') or [] %}
+  {% set value_type = action.get('value_type') or '' %}
+  {% set descriptor = action.get('descriptor') or '' %}
+  {% set redirect_url = action.get('url') or action.get('redirect_url') or (payment.midtrans.redirect_url if payment.midtrans else '') %}
   {% set is_paid = payment.status == 'paid' %}
 
   <header class="site-header">
@@ -118,9 +120,9 @@
         <div class="row"><span>Amount</span><strong class="amount">IDR {{ '{:,.0f}'.format(payment.gross_amount or 0) }}</strong></div>
       </div>
 
-      {% if not is_paid and action.type == 'present_to_customer' and (value or values) %}
+      {% if not is_paid and action_type == 'present_to_customer' and (value or values) %}
       <div class="instruction">
-        {% if action.value_type == 'image_url' and value %}
+        {% if value_type == 'image_url' and value %}
         <h2>Scan this QR code</h2>
         <p class="muted">Use a supported banking or e-wallet application.</p>
         <div id="payment-qr"><img src="{{ value }}" alt="{{ descriptor or 'Payment QR code' }}"></div>
@@ -174,7 +176,7 @@
       });
     })();
   </script>
-  {% if not is_paid and action.type == 'present_to_customer' and value and action.value_type != 'image_url' and 'QR' in descriptor|upper %}
+  {% if not is_paid and action_type == 'present_to_customer' and value and value_type != 'image_url' and 'QR' in descriptor|upper %}
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>new QRCode(document.getElementById('payment-qr'),{text:{{ value|tojson }},width:250,height:250});</script>
   {% endif %}
