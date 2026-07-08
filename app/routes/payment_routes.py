@@ -282,6 +282,13 @@ def _customer_booking_page_url(payment: dict[str, Any] | None = None) -> str:
     return "/account/bookings"
 
 
+def _payment_process_page_url(payment: dict[str, Any] | None = None) -> str:
+    payment_code = str((payment or {}).get("payment_code") or "").strip()
+    if payment_code:
+        return f"/payments/{quote(payment_code, safe='')}/process"
+    return _customer_booking_page_url(payment)
+
+
 async def _get_booking_or_404(booking_id: str) -> tuple[ObjectId, dict[str, Any]]:
     booking_oid = _object_id_or_404(booking_id)
     booking = await get_collection("bookings").find_one({"_id": booking_oid})
@@ -336,7 +343,7 @@ async def payment_finish(request: Request, order_id: str = ""):
     payment = await get_payment_by_order_id(order_id) if order_id else None
     payment = await _sync_pending_payment(payment)
     if payment and payment.get("status") == "paid":
-        return RedirectResponse(url=_customer_booking_page_url(payment), status_code=303)
+        return RedirectResponse(url=_payment_process_page_url(payment), status_code=303)
     return templates.TemplateResponse(
         "public/payment_return.html",
         {
@@ -379,6 +386,26 @@ async def payment_error(request: Request, order_id: str = ""):
     )
 
 
+@router.get("/payments/{payment_code}/process", response_class=HTMLResponse, tags=["Payments"])
+async def payment_process_page(request: Request, payment_code: str):
+    payment = await get_payment_by_code(payment_code)
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    payment = await _sync_pending_payment(payment)
+    if payment and payment.get("status") != "paid":
+        return RedirectResponse(url=f"/payments/{quote(payment_code, safe='')}", status_code=303)
+    return templates.TemplateResponse(
+        "public/payment_process.html",
+        {
+            "request": request,
+            "title": "Payment Confirmed - Bro Dewata",
+            "description": "Your payment has been confirmed. Preparing your booking details.",
+            "payment": payment,
+            "booking_page_url": _customer_booking_page_url(payment),
+        },
+    )
+
+
 @router.get("/payments/{payment_code}", response_class=HTMLResponse, tags=["Payments"])
 async def payment_status_page(request: Request, payment_code: str):
     payment = await get_payment_by_code(payment_code)
@@ -386,7 +413,7 @@ async def payment_status_page(request: Request, payment_code: str):
         raise HTTPException(status_code=404, detail="Payment not found")
     payment = await _sync_pending_payment(payment)
     if payment and payment.get("status") == "paid":
-        return RedirectResponse(url=_customer_booking_page_url(payment), status_code=303)
+        return RedirectResponse(url=_payment_process_page_url(payment), status_code=303)
     return templates.TemplateResponse(
         "public/payment_status.html",
         {

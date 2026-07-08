@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Pembayaran Sedang Diproses</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Be+Vietnam+Pro:wght@300;400;500;600&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@100..900&amp;family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.33); opacity: 0.8; }
+            80%, 100% { opacity: 0; }
+        }
+        @keyframes pulse-dot {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1); }
+            100% { transform: scale(0.8); }
+        }
+        .animate-ring {
+            animation: pulse-ring 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+        }
+        .animate-dot {
+            animation: pulse-dot 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-bright": "#f8f9ff",
+                      "tertiary": "#111715",
+                      "on-error": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "surface-container-highest": "#d3e4fe",
+                      "primary-fixed": "#d3e3ff",
+                      "tertiary-container": "#262b2a",
+                      "surface-variant": "#d3e4fe",
+                      "on-primary-fixed": "#001c39",
+                      "inverse-surface": "#213145",
+                      "error": "#ba1a1a",
+                      "on-tertiary-fixed-variant": "#424846",
+                      "on-background": "#0b1c30",
+                      "on-secondary-fixed-variant": "#005321",
+                      "on-tertiary": "#ffffff",
+                      "secondary-container": "#6efb8e",
+                      "surface-container": "#e5eeff",
+                      "inverse-on-surface": "#eaf1ff",
+                      "tertiary-fixed-dim": "#c2c8c5",
+                      "on-tertiary-container": "#8d9290",
+                      "surface-tint": "#436087",
+                      "surface": "#f8f9ff",
+                      "on-surface": "#0b1c30",
+                      "surface-container-low": "#eff4ff",
+                      "background": "#f8f9ff",
+                      "on-primary-container": "#7693bd",
+                      "secondary-fixed": "#71fe91",
+                      "on-secondary-fixed": "#002109",
+                      "secondary": "#006e2e",
+                      "on-surface-variant": "#43474e",
+                      "surface-container-high": "#dce9ff",
+                      "outline-variant": "#c3c6cf",
+                      "on-primary-fixed-variant": "#2a486d",
+                      "secondary-fixed-dim": "#52e078",
+                      "primary-fixed-dim": "#abc8f5",
+                      "primary": "#00162f",
+                      "on-secondary-container": "#007230",
+                      "on-error-container": "#93000a",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#171d1b",
+                      "surface-dim": "#cbdbf5",
+                      "primary-container": "#062b4f",
+                      "outline": "#73777f",
+                      "surface-container-lowest": "#ffffff",
+                      "inverse-primary": "#abc8f5",
+                      "tertiary-fixed": "#dee4e1",
+                      "on-secondary": "#ffffff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "section-gap": "48px",
+                      "input-padding": "16px",
+                      "base": "8px",
+                      "container-padding": "32px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "headline-lg": ["Plus Jakarta Sans"],
+                      "headline-md": ["Plus Jakarta Sans"],
+                      "label-sm": ["Be Vietnam Pro"],
+                      "body-lg": ["Be Vietnam Pro"],
+                      "label-md": ["Be Vietnam Pro"],
+                      "body-md": ["Be Vietnam Pro"]
+              },
+              "fontSize": {
+                      "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "headline-md": ["20px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                      "label-sm": ["12px", {"lineHeight": "1.2", "fontWeight": "500"}],
+                      "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                      "label-md": ["14px", {"lineHeight": "1.2", "letterSpacing": "0.01em", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
+<!-- Top Navigation Header -->
+<header class="w-full top-0 sticky bg-surface dark:bg-surface-dim shadow-[0px_12px_32px_rgba(6,43,79,0.06)] z-50">
+<div class="flex items-center justify-between px-container-padding h-16 w-full max-w-[1040px] mx-auto">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed cursor-pointer hover:opacity-80 transition-opacity active:scale-95 transition-transform">arrow_back</span>
+<h1 class="font-headline-md text-headline-md text-primary dark:text-primary-fixed font-bold">Checkout</h1>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">verified_user</span>
+<span class="font-label-md text-secondary">Secure Payment</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow w-full max-w-[1040px] mx-auto px-container-padding py-12 flex flex-col md:flex-row gap-gutter">
+<!-- Left: Status Illustration & Info -->
+<div class="flex-1 space-y-8 animate-in fade-in duration-700">
+<!-- Processing Status Card -->
+<div class="bg-surface-container-lowest rounded-[24px] p-10 flex flex-col items-center text-center shadow-[0px_12px_32px_rgba(6,43,79,0.06)] border border-surface-container">
+<!-- Advanced Loading Animation -->
+<div class="relative w-32 h-32 mb-8 flex items-center justify-center">
+<div class="absolute inset-0 border-4 border-secondary/20 rounded-full"></div>
+<div class="absolute inset-0 border-4 border-t-secondary border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+<div class="absolute w-20 h-20 bg-secondary/10 rounded-full animate-ring"></div>
+<div class="relative w-12 h-12 bg-secondary rounded-full flex items-center justify-center animate-dot shadow-lg">
+<span class="material-symbols-outlined text-white text-3xl" style="font-variation-settings: 'FILL' 1;">sync</span>
+</div>
+</div>
+<div class="space-y-4">
+<h2 class="font-headline-lg text-headline-lg text-primary">Pembayaran Sedang Diproses</h2>
+<p class="text-on-surface-variant font-body-lg max-w-md mx-auto">
+                        Kami sedang menunggu konfirmasi dari penyedia pembayaran. Proses ini biasanya memakan waktu kurang dari satu menit.
+                    </p>
+</div>
+<!-- Trust Badges -->
+<div class="mt-10 flex flex-wrap justify-center gap-6 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">security</span>
+<span class="font-label-sm uppercase tracking-wider">PCI DSS Compliant</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">verified</span>
+<span class="font-label-sm uppercase tracking-wider">Secure SSL</span>
+</div>
+</div>
+</div>
+<!-- Help Section -->
+<div class="bg-surface-container-low rounded-xl p-6 flex items-start gap-4">
+<span class="material-symbols-outlined text-secondary-fixed-dim bg-secondary p-2 rounded-lg">contact_support</span>
+<div>
+<h3 class="font-headline-md text-headline-md text-primary mb-1">Butuh bantuan?</h3>
+<p class="text-on-surface-variant text-body-md">Jika pembayaran tidak berubah setelah 5 menit, silakan hubungi <a class="text-secondary font-semibold hover:underline" href="#">Tim Support</a> kami.</p>
+</div>
+</div>
+</div>
+<!-- Right: Sticky Order Summary -->
+<aside class="w-full md:w-[380px]">
+<div class="sticky top-24 space-y-6">
+<!-- Summary Card -->
+<div class="bg-white rounded-[24px] shadow-[0px_12px_32px_rgba(6,43,79,0.06)] overflow-hidden border-t-[4px] border-primary">
+<div class="p-6 border-b border-surface-container">
+<h3 class="font-headline-md text-headline-md text-primary mb-4">Ringkasan Pesanan</h3>
+<div class="space-y-4">
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-md">Booking ID</span>
+<span class="font-label-md text-primary font-mono tracking-tight">TRX-992018821</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-md">Metode Pembayaran</span>
+<span class="font-label-md text-primary">Virtual Account BCA</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-md">Waktu Transaksi</span>
+<span class="font-label-md text-primary">Today, 14:22 WIB</span>
+</div>
+</div>
+</div>
+<!-- Visual Divider for price -->
+<div class="px-6 py-6 bg-surface-container-low">
+<div class="flex justify-between items-end">
+<div>
+<p class="text-on-surface-variant text-label-sm uppercase tracking-widest mb-1">Total Pembayaran</p>
+<p class="font-headline-lg text-headline-lg text-primary">Rp 4.250.000</p>
+</div>
+<div class="bg-secondary-container px-3 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-on-secondary-container text-sm">check_circle</span>
+<span class="text-on-secondary-container font-label-sm">Final Price</span>
+</div>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="p-6 space-y-3">
+<button class="w-full bg-secondary hover:opacity-90 active:scale-[0.98] transition-all text-white font-headline-md py-4 rounded-[16px] flex items-center justify-center gap-2 group">
+                            Periksa Lagi
+                            <span class="material-symbols-outlined text-xl group-hover:rotate-180 transition-transform duration-500">refresh</span>
+</button>
+<button class="w-full bg-surface-container-high hover:bg-surface-container-highest active:scale-[0.98] transition-all text-primary font-label-md py-4 rounded-[16px]">
+                            Lihat Detail Booking
+                        </button>
+</div>
+</div>
+<!-- Island Modernity Visual Element (Card Decoration) -->
+<div class="relative h-40 w-full rounded-[24px] overflow-hidden group shadow-lg">
+<div class="w-full h-full bg-cover bg-center transition-transform duration-[2000ms] group-hover:scale-110" data-alt="A luxurious tropical resort at dusk with soft ambient lighting, glowing turquoise swimming pool, and lush palm trees swaying in a gentle breeze. The atmosphere is serene, high-end, and evokes financial peace of mind. Cinematic photography with a focus on premium vacation tranquility." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAmMoZqnXQOGpmTnozkqJomJMyXZZA_QCxm8UgNF7zg3sRXPGSJqq9M3mFizIYRKvBZwPoAzkKnvIV2D9jmma3f6Qyv2DypS72IjMlTXO-C-FQjnfwkSKtMe2lTpuOdwo9a_2XiOEZx-ZR14cZhbJzUZNUiHqGMNj5uYgr5QG6XWwGb45GmkfX6ZRZYysa4MUFvIyyPiocVT2dIiOoDqwP7n4dB9rDNAqWeeBfq33KIdlHRVMu_EkQ9jA')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent flex items-end p-6">
+<p class="text-white font-headline-md opacity-90">Liburan impian Anda selangkah lagi.</p>
+</div>
+</div>
+</div>
+</aside>
+</main>
+<!-- Bottom Navigation (Mobile Support Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center py-2 px-6 bg-surface-container-lowest dark:bg-surface-container shadow-[0px_-4px_24px_rgba(6,43,79,0.04)] rounded-t-xl z-50">
+<a class="flex flex-col items-center justify-center text-on-surface-variant font-label-sm hover:bg-surface-container-high transition-colors active:scale-90 transition-all" href="#">
+<span class="material-symbols-outlined">explore</span>
+            Marketplace
+        </a>
+<a class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 font-label-sm active:scale-90 transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">luggage</span>
+            Trips
+        </a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant font-label-sm hover:bg-surface-container-high transition-colors active:scale-90 transition-all" href="#">
+<span class="material-symbols-outlined">contact_support</span>
+            Support
+        </a>
+</nav>
+<!-- Background Decorative Elements (Island Modernity Theme) -->
+<div class="fixed -top-40 -right-40 w-96 h-96 bg-secondary/5 rounded-full blur-[100px] pointer-events-none"></div>
+<div class="fixed -bottom-40 -left-40 w-96 h-96 bg-primary/5 rounded-full blur-[100px] pointer-events-none"></div>
+<script>
+        // Micro-interaction for the "Periksa Lagi" button
+        const refreshBtn = document.querySelector('.bg-secondary');
+        refreshBtn.addEventListener('click', function() {
+            const icon = this.querySelector('.material-symbols-outlined');
+            icon.classList.add('animate-spin');
+            
+            // Simulating a check
+            setTimeout(() => {
+                icon.classList.remove('animate-spin');
+                // Could trigger a status check fetch here
+            }, 1000);
+        });
+
+        // Atmospheric parallax effect on background elements
+        document.addEventListener('mousemove', (e) => {
+            const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+            const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+            
+            const blurs = document.querySelectorAll('.blur-\\[100px\\]');
+            blurs[0].style.transform = `translate(${moveX}px, ${moveY}px)`;
+            blurs[1].style.transform = `translate(${-moveX}px, ${-moveY}px)`;
+        });
+    </script>
+</body></html>
