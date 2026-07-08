@@ -303,13 +303,16 @@ async def _property_card(doc: dict) -> dict:
     cover = _first_valid_image(doc)
     name = doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "Destination"
     category = doc.get("tipe_produk") or doc.get("category_id") or "destination"
+    category_key = _category_key(category)
+    slug = doc.get("slug")
     region = ", ".join(part for part in [address.get("kecamatan"), address.get("kabupaten")] if part) or _label(category)
     ticket = await _ticket_pricing_for_property(doc)
     return {
-        "slug": doc.get("slug"),
+        "slug": slug,
         "name": name,
         "category": _label(category),
-        "category_key": _category_key(category),
+        "category_key": category_key,
+        "detail_url": f"/destinations/{category_key}/{slug}" if slug else "",
         "region": region,
         "image": _image_url(cover) if cover else "",
         "coordinates": _extract_coordinates(doc),
