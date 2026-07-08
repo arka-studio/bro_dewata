@@ -191,12 +191,7 @@ async def rental_page(request: Request):
 
 def _unit_images(unit: dict) -> list[str]:
     images: list[str] = []
-    for value in [
-        unit.get("cover_url"),
-        unit.get("exterior_photo_url"),
-        unit.get("interior_photo_url"),
-        *(unit.get("gallery_urls") or []),
-    ]:
+    for value in [unit.get("cover_url"), unit.get("exterior_photo_url"), unit.get("interior_photo_url"), *(unit.get("gallery_urls") or [])]:
         if value and value not in images:
             images.append(value)
     return images or [_image_url(None)]
@@ -220,16 +215,7 @@ async def rental_availability_api(request: Request, slug: str):
     except RentalAvailabilityError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 
-    return JSONResponse(
-        {
-            "ok": True,
-            "unit_slug": slug,
-            "requested_dates": requested_dates,
-            "unavailable_dates": unavailable,
-            "available": not any(date_value in set(unavailable) for date_value in requested_dates),
-            "include_return_day": RENTAL_INCLUDE_RETURN_DAY,
-        }
-    )
+    return JSONResponse({"ok": True, "unit_slug": slug, "requested_dates": requested_dates, "unavailable_dates": unavailable, "available": not any(date_value in set(unavailable) for date_value in requested_dates), "include_return_day": RENTAL_INCLUDE_RETURN_DAY})
 
 
 @router.get("/transportation/rental/{slug}", response_class=HTMLResponse, tags=["Transportation"])
@@ -243,17 +229,7 @@ async def rental_detail_page(request: Request, slug: str):
     unit = _rental_unit(doc, tier_by_id)
     images = _unit_images(unit)
 
-    return templates.TemplateResponse(
-        "public/rental_detail.html",
-        {
-            "request": request,
-            "title": f"{unit.get('name')} Rental | Bro Dewata",
-            "description": unit.get("description") or "Bro Dewata rental unit detail.",
-            "unit": unit,
-            "images": images,
-            "whatsapp_number": _whatsapp_number(),
-        },
-    )
+    return templates.TemplateResponse("public/rental_detail.html", {"request": request, "title": f"{unit.get('name')} Rental | Bro Dewata", "description": unit.get("description") or "Bro Dewata rental unit detail.", "unit": unit, "images": images, "whatsapp_number": _whatsapp_number()})
 
 
 @router.get("/transportation/rental/{slug}/book", response_class=HTMLResponse, tags=["Transportation"])
@@ -270,20 +246,7 @@ async def rental_booking_page(request: Request, slug: str):
     unit = _rental_unit(doc, tier_by_id)
     images = _unit_images(unit)
 
-    return templates.TemplateResponse(
-        "public/rental_booking.html",
-        {
-            "request": request,
-            "title": f"Book {unit.get('name')} | Bro Dewata",
-            "description": f"Book your {unit.get('name')} rental in Bali online.",
-            "unit": unit,
-            "images": images,
-            "whatsapp_number": _whatsapp_number(),
-            "customer_user": customer_user,
-            "customer_profile": profile,
-            "customer_prefill": customer_prefill(customer_user, profile),
-        },
-    )
+    return templates.TemplateResponse("public/rental_booking.html", {"request": request, "title": f"Book {unit.get('name')} | Bro Dewata", "description": f"Book your {unit.get('name')} rental in Bali online.", "unit": unit, "images": images, "whatsapp_number": _whatsapp_number(), "customer_user": customer_user, "customer_profile": profile, "customer_prefill": customer_prefill(customer_user, profile)})
 
 
 @router.post("/transportation/rental/{slug}/book", tags=["Transportation"])
@@ -305,19 +268,10 @@ async def create_rental_booking(request: Request, slug: str):
     unit = _rental_unit(doc, tier_by_id)
 
     payload = await request.json()
-    customer = apply_customer_prefill(
-        {
-            "full_name": str(payload.get("full_name") or "").strip(),
-            "whatsapp": str(payload.get("whatsapp") or "").strip(),
-            "email": str(payload.get("email") or "").strip(),
-            "country": str(payload.get("country") or "").strip(),
-        },
-        prefill,
-    )
+    customer = apply_customer_prefill({"full_name": str(payload.get("full_name") or "").strip(), "whatsapp": str(payload.get("whatsapp") or "").strip(), "email": str(payload.get("email") or "").strip(), "country": str(payload.get("country") or "").strip()}, prefill)
 
     name = customer.get("full_name", "")
     whatsapp = customer.get("whatsapp", "")
-    email = customer.get("email", "")
     country = customer.get("country", "")
     rental_type = str(payload.get("rental_type") or "Self Drive").strip()
     start_date = str(payload.get("start_date") or "").strip()
@@ -334,42 +288,18 @@ async def create_rental_booking(request: Request, slug: str):
 
     try:
         period = parse_rental_period(start_date=start_date, end_date=end_date, start_time=start_time, end_time=end_time)
-        pricing = calculate_rental_pricing(
-            unit,
-            period,
-            policy=RentalPricingPolicy(include_return_day=RENTAL_INCLUDE_RETURN_DAY, deposit_payable_online=False),
-        )
+        pricing = calculate_rental_pricing(unit, period, policy=RentalPricingPolicy(include_return_day=RENTAL_INCLUDE_RETURN_DAY, deposit_payable_online=False))
         item_details = rental_payment_item_details(unit, pricing)
         blocked_dates = rental_blocked_dates(period, include_return_day=RENTAL_INCLUDE_RETURN_DAY)
-        lock_result = await hold_unit_dates(
-            unit_slug=slug,
-            unit_name=unit.get("name") or slug,
-            dates=blocked_dates,
-            customer_uid=customer_user.get("sub"),
-            source="public_rental",
-            metadata={"rental_type": rental_type, "payment_required": True},
-        )
+        lock_result = await hold_unit_dates(unit_slug=slug, unit_name=unit.get("name") or slug, dates=blocked_dates, customer_uid=customer_user.get("sub"), source="public_rental", metadata={"rental_type": rental_type, "payment_required": True})
     except RentalPricingError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=422)
     except RentalAvailabilityConflict as exc:
-        return JSONResponse(
-            {
-                "ok": False,
-                "message": str(exc),
-                "conflicting_dates": exc.conflicting_dates,
-            },
-            status_code=409,
-        )
+        return JSONResponse({"ok": False, "message": str(exc), "conflicting_dates": exc.conflicting_dates}, status_code=409)
     except RentalAvailabilityError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 
-    full_notes_lines = [
-        f"Rental Option: {rental_type}",
-        f"Period: {start_date} ({start_time}) to {end_date} ({end_time})",
-        f"Pickup: {pickup_location}",
-        f"Drop-off: {dropoff_location}",
-        "Payment: pending customer payment",
-    ]
+    full_notes_lines = [f"Rental Option: {rental_type}", f"Period: {start_date} ({start_time}) to {end_date} ({end_time})", f"Pickup: {pickup_location}", f"Drop-off: {dropoff_location}", "Payment: pending customer payment"]
     if flight_number:
         full_notes_lines.append(f"Flight Number: {flight_number}")
     if country:
@@ -383,6 +313,7 @@ async def create_rental_booking(request: Request, slug: str):
     inserted_id = ObjectId()
     booking_code = f"BD-{now_utc.strftime('%Y%m%d')}-{str(inserted_id)[-6:].upper()}"
     payment_method_url = f"/bookings/{inserted_id}/payment-method"
+    unit_cover = unit.get("cover_url") or unit.get("exterior_photo_url") or unit.get("interior_photo_url")
 
     booking_doc = {
         "_id": inserted_id,
@@ -395,65 +326,35 @@ async def create_rental_booking(request: Request, slug: str):
         **customer_snapshot(customer_user, customer, prefill),
         "product_slug": slug,
         "product_name": unit.get("name"),
+        "cover_url": unit_cover,
         "vendor_slug": unit.get("vendor_slug") or doc.get("vendor_slug"),
         "vendor_name": unit.get("vendor_name"),
         "travel_date": start_date,
         "pickup_location": pickup_location,
         "dropoff_location": dropoff_location,
         "guest_count": unit.get("passenger_capacity") or 1,
+        "request_details": {"service_type": "rental", "date": start_date, "time": start_time, "return_date": end_date, "return_time": end_time, "pickup_name": pickup_location, "destination_name": dropoff_location, "adults": unit.get("passenger_capacity") or 1, "luggage": unit.get("luggage_capacity") or 0},
+        "route": {"pickup": {"name": pickup_location}, "destination": {"name": dropoff_location}},
+        "selected_vehicle": {"label": unit.get("name"), "name": unit.get("name"), "slug": slug, "cover_url": unit_cover, "image": unit_cover, "passenger_capacity": unit.get("passenger_capacity"), "luggage_capacity": unit.get("luggage_capacity")},
         "notes": formatted_notes,
         "source": "public_rental",
         "pricing": pricing,
         "payment_item_details": item_details,
         "payment_method_url": payment_method_url,
         "payment_status_url": payment_method_url,
-        "payment": {
-            "status": "unpaid",
-            "gross_amount": pricing.get("payable_amount"),
-            "currency": pricing.get("currency") or "IDR",
-            "payment_method_url": payment_method_url,
-        },
+        "payment": {"status": "unpaid", "gross_amount": pricing.get("payable_amount"), "currency": pricing.get("currency") or "IDR", "payment_method_url": payment_method_url},
         "availability": lock_payload_for_booking(lock_result, period, include_return_day=RENTAL_INCLUDE_RETURN_DAY),
         "created_at": now_utc,
         "updated_at": now_utc,
-        "status_history": [
-            {
-                "status": "pending_payment",
-                "at": now_utc,
-                "by": "system",
-                "note": "Rental booking submitted online, unit dates held, awaiting payment",
-            }
-        ],
-        "rental_details": {
-            "rental_type": rental_type,
-            "start_date": start_date,
-            "start_time": start_time,
-            "end_date": end_date,
-            "end_time": end_time,
-            "flight_number": flight_number,
-        },
+        "status_history": [{"status": "pending_payment", "at": now_utc, "by": "system", "note": "Rental booking submitted online, unit dates held, awaiting payment"}],
+        "rental_details": {"rental_type": rental_type, "start_date": start_date, "start_time": start_time, "end_date": end_date, "end_time": end_time, "flight_number": flight_number},
     }
 
     try:
         await get_collection("bookings").insert_one(booking_doc)
-        await attach_locks_to_booking(
-            request_id=lock_result.get("request_id"),
-            booking_id=inserted_id,
-            booking_code=booking_code,
-        )
+        await attach_locks_to_booking(request_id=lock_result.get("request_id"), booking_id=inserted_id, booking_code=booking_code)
     except Exception:
         await release_request_locks(lock_result.get("request_id"), reason="booking_create_failed")
         raise
 
-    return JSONResponse({
-        "ok": True,
-        "booking_id": str(inserted_id),
-        "booking_code": booking_code,
-        "status": "pending_payment",
-        "payment_status": "unpaid",
-        "payment_method_url": payment_method_url,
-        "payment_status_url": payment_method_url,
-        "availability": booking_doc.get("availability"),
-        "pricing": pricing,
-        "message": "Your rental dates are held. Please complete payment to confirm your booking.",
-    })
+    return JSONResponse({"ok": True, "booking_id": str(inserted_id), "booking_code": booking_code, "status": "pending_payment", "payment_status": "unpaid", "payment_method_url": payment_method_url, "payment_status_url": payment_method_url, "availability": booking_doc.get("availability"), "pricing": pricing, "message": "Your rental dates are held. Please complete payment to confirm your booking."})
