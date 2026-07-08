@@ -78,6 +78,8 @@
   {% set descriptor = action.get('descriptor') or '' %}
   {% set redirect_url = action.get('url') or action.get('redirect_url') or (payment.midtrans.redirect_url if payment.midtrans else '') %}
   {% set is_paid = payment.status == 'paid' %}
+  {% set payment_source = payment.get('source') or {} %}
+  {% set booking_page_url = '/account/bookings/' ~ (payment_source.get('booking_code') | urlencode) if payment_source.get('booking_code') else '/account/bookings' %}
 
   <header class="site-header">
     <div class="container nav-inner">
@@ -146,7 +148,7 @@
 
       <div class="actions">
         {% if is_paid %}
-        <a class="payment-btn primary" href="/account/bookings">View Booking</a>
+        <a class="payment-btn primary" href="{{ booking_page_url }}">View Booking</a>
         {% elif redirect_url %}
         <a class="payment-btn primary" href="{{ redirect_url }}">Pay Securely</a>
         {% endif %}
@@ -180,7 +182,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>new QRCode(document.getElementById('payment-qr'),{text:{{ value|tojson }},width:250,height:250});</script>
   {% endif %}
-  {% if is_paid %}<script>setTimeout(function(){window.location.href='/account/bookings'},600)</script>{% endif %}
+  {% if is_paid %}<script>setTimeout(function(){window.location.href={{ booking_page_url|tojson }}},600)</script>{% endif %}
   {% if payment.status in ['pending','payment_review'] %}<script>setTimeout(function(){location.reload()},15000)</script>{% endif %}
 </body>
 </html>

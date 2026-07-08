@@ -4,6 +4,7 @@ import logging
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from urllib.parse import quote
 
 from bson import ObjectId
 from fastapi import HTTPException, Request
@@ -274,6 +275,10 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
 
 
 def _customer_booking_page_url(payment: dict[str, Any] | None = None) -> str:
+    source = (payment or {}).get("source") or {}
+    booking_code = str(source.get("booking_code") or "").strip()
+    if booking_code:
+        return f"/account/bookings/{quote(booking_code, safe='')}"
     return "/account/bookings"
 
 
