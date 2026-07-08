@@ -83,7 +83,10 @@
     @media(max-width:640px){.hn-container,.payment-page,.hf-container{width:min(100% - 28px,1180px)}.hn-nav-inner{height:64px}.payment-page{padding-top:24px}.timer-banner{align-items:flex-start;flex-direction:column}.voucher-form{flex-direction:column}.method-grid{grid-template-columns:1fr}.hf-footer-grid{grid-template-columns:1fr 1fr}.hf-footer{padding:48px 0}}
   </style>
 </head>
-<body data-booking-id="{{ booking_id }}">
+<body
+  data-booking-id="{{ booking_id }}"
+  data-payment-expires-at="{{ latest_payment.expires_at.isoformat() if latest_payment and latest_payment.expires_at else '' }}"
+>
   {% set payment_logo_paths = {
     "bca": "/static/uploads/logos/bca.svg",
     "bni": "/static/uploads/logos/bni.svg",
@@ -110,7 +113,7 @@
         <span class="material-symbols-outlined">schedule</span>
         <span class="font-semibold">Selesaikan pembayaran dalam</span>
       </div>
-      <span class="heading text-lg font-extrabold">30:00</span>
+      <span id="payment-countdown" class="heading text-lg font-extrabold" data-duration-seconds="1800">30:00</span>
     </section>
 
     <div class="payment-layout">
@@ -222,6 +225,6 @@
   <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
 
   <script src="{{ 'https://app.midtrans.com/snap/snap.js' if is_production else 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ midtrans_client_key }}"></script>
-  <script src="/static/js/payment_method_selection.js?v=3"></script>
+  <script src="/static/js/payment_method_selection.js?v=4"></script>
 </body>
 </html>
