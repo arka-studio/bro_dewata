@@ -27,7 +27,7 @@
     const expires=(document.body.dataset.paymentExpiresAt||'').trim();
     if(expires){
       const parsed=Date.parse(expires);
-      if(!Number.isNaN(parsed)&&parsed>Date.now())return parsed;
+      if(!Number.isNaN(parsed))return parsed;
     }
     const duration=Number(countdownEl.dataset.durationSeconds||1800);
     return Date.now()+(Number.isFinite(duration)&&duration>0?duration:1800)*1000;
