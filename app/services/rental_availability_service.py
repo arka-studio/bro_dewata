@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
@@ -14,6 +14,7 @@ LOCK_COLLECTION = "rental_unit_locks"
 ACTIVE_LOCK_STATUSES = ["held", "confirmed", "active"]
 RELEASED_LOCK_STATUSES = ["released", "completed"]
 DEFAULT_HOLD_MINUTES = 30
+_INDEXES_INITIALIZED = False
 
 
 @dataclass
@@ -87,6 +88,7 @@ def rental_days(period: RentalPeriod, *, include_return_day: bool = True) -> int
 
 
 async def initialize_rental_availability_indexes() -> None:
+    global _INDEXES_INITIALIZED
     locks = get_collection(LOCK_COLLECTION)
     await locks.create_index(
         [("unit_slug", 1), ("date", 1)],
@@ -100,9 +102,16 @@ async def initialize_rental_availability_indexes() -> None:
     await locks.create_index("status")
     await locks.create_index("hold_expires_at")
     await locks.create_index([("unit_slug", 1), ("date", 1), ("status", 1)])
+    _INDEXES_INITIALIZED = True
+
+
+async def ensure_rental_availability_indexes() -> None:
+    if not _INDEXES_INITIALIZED:
+        await initialize_rental_availability_indexes()
 
 
 async def cleanup_expired_holds(*, reference_time: datetime | None = None) -> int:
+    await ensure_rental_availability_indexes()
     now = reference_time or now_utc()
     result = await get_collection(LOCK_COLLECTION).update_many(
         {
@@ -244,6 +253,7 @@ async def set_booking_locks_status(
 ) -> int:
     if not ObjectId.is_valid(str(booking_id)):
         return 0
+    await ensure_rental_availability_indexes()
     now = now_utc()
     set_values: dict[str, Any] = {"status": status, "updated_at": now}
     if reason:
@@ -282,6 +292,7 @@ async def release_booking_locks(booking_id: str | ObjectId, *, reason: str = "re
 async def release_request_locks(request_id: str, *, reason: str = "booking_create_failed") -> int:
     if not request_id:
         return 0
+    await ensure_rental_availability_indexes()
     now = now_utc()
     result = await get_collection(LOCK_COLLECTION).update_many(
         {"request_id": request_id, "status": "held"},
