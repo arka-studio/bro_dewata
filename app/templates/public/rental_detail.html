@@ -201,7 +201,7 @@
               </div>
               <div class="notice"><strong>Availability</strong><br>Available on request. Our team will confirm the unit, date, pickup, and return details via WhatsApp.</div>
               <div class="actions">
-                <button id="reserve-btn" class="btn btn-primary" onclick="handleReserveClick()">Reserve This Unit</button>
+                <a class="btn btn-primary" href="/transportation/rental/{{ unit.slug }}/book">Reserve This Unit</a>
                 <a class="btn btn-light" href="https://wa.me/{{ whatsapp_number }}?text=Hi%20Bro%20Dewata!%20I%20want%20to%20ask%20about%20{{ unit.name|urlencode }}.">Contact via WhatsApp</a>
               </div>
             </div>
@@ -225,22 +225,6 @@
         button.classList.add('is-active');
       });
     });
-
-    function isLoggedIn() {
-      // Check for the session cookie set by both Firebase and Google login flows
-      return document.cookie.split(';').some(function(c) {
-        return c.trim().startsWith('brod_user_access_token=');
-      });
-    }
-
-    function handleReserveClick() {
-      const bookingUrl = '/transportation/rental/{{ unit.slug }}/book';
-      if (isLoggedIn()) {
-        window.location.href = bookingUrl;
-      } else {
-        window.location.href = '/login?next=' + encodeURIComponent(bookingUrl);
-      }
-    }
   </script>
 </body>
 </html>
