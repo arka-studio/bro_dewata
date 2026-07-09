@@ -35,6 +35,7 @@ from app.routes import public_package_routes  # noqa: F401
 from app.routes import public_curated_package_detail_patch  # noqa: F401
 from app.routes import public_package_route_order_fix  # noqa: F401
 from app.routes import payment_routes  # noqa: F401
+from app.routes import rental_image_patch  # noqa: F401
 from app.routes import payment_method_config_routes  # noqa: F401
 from app.routes import checkout_routes  # noqa: F401
 from app.routes import xendit_payment_patch  # noqa: F401
