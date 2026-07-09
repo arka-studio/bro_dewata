@@ -34,10 +34,10 @@ def _explicit_product_rental_image(product: dict) -> str:
     transport = product.get("transport") or {}
     media_urls = _rental_media_urls(product)
     candidates = [
-        *(media_urls or []),
         product.get("cover_url"),
         transport.get("exterior_photo_url"),
         transport.get("interior_photo_url"),
+        *(media_urls or []),
     ]
     for value in candidates:
         url = _asset_url(value)
@@ -118,7 +118,7 @@ async def _repair_booking_rental_image(booking_id: ObjectId) -> None:
     if not product_image or product_image == current_image:
         return
 
-    # If the product has an explicit admin-uploaded image, prefer it over any stale image already saved on the booking.
+    # If the product has an explicit admin cover/unit image, prefer it over any stale image already saved on the booking.
     # If it does not, only overwrite obvious generic placeholders.
     if not explicit_product_image and not _is_generic_rental_image(current_image):
         return
