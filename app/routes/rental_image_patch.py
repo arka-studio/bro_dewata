@@ -30,7 +30,7 @@ def _rental_media_urls(product: dict) -> list[str]:
     return values
 
 
-def _best_product_rental_image(product: dict, tier: dict | None = None) -> str:
+def _explicit_product_rental_image(product: dict) -> str:
     transport = product.get("transport") or {}
     media_urls = _rental_media_urls(product)
     candidates = [
@@ -38,13 +38,16 @@ def _best_product_rental_image(product: dict, tier: dict | None = None) -> str:
         product.get("cover_url"),
         transport.get("exterior_photo_url"),
         transport.get("interior_photo_url"),
-        (tier or {}).get("cover_url"),
     ]
     for value in candidates:
         url = _asset_url(value)
         if url:
             return url
-    return "/static/uploads/units/tier-standart-b04bf6.webp"
+    return ""
+
+
+def _best_product_rental_image(product: dict, tier: dict | None = None) -> str:
+    return _explicit_product_rental_image(product) or _asset_url((tier or {}).get("cover_url")) or "/static/uploads/units/tier-standart-b04bf6.webp"
 
 
 def _is_generic_rental_image(value: str | None) -> bool:
@@ -79,7 +82,7 @@ def _patched_rental_unit(product: dict, tier_by_id: dict) -> dict:
     return unit
 
 
-async def _product_image_for_booking(booking: dict) -> str:
+async def _product_image_for_booking(booking: dict, *, explicit_only: bool = False) -> str:
     slug = str(booking.get("product_slug") or (booking.get("selected_vehicle") or {}).get("slug") or "").strip()
     if not slug:
         return ""
@@ -93,6 +96,8 @@ async def _product_image_for_booking(booking: dict) -> str:
     )
     if not product:
         return ""
+    if explicit_only:
+        return _explicit_product_rental_image(product)
     transport = product.get("transport") or {}
     tier_id = transport.get("tier") or ""
     tier = await get_collection("master_tiers").find_one({"id": tier_id}) if tier_id else None
@@ -108,10 +113,14 @@ async def _repair_booking_rental_image(booking_id: ObjectId) -> None:
 
     vehicle = booking.get("selected_vehicle") or {}
     current_image = vehicle.get("cover_url") or vehicle.get("image") or booking.get("cover_url")
-    product_image = await _product_image_for_booking(booking)
+    explicit_product_image = await _product_image_for_booking(booking, explicit_only=True)
+    product_image = explicit_product_image or await _product_image_for_booking(booking)
     if not product_image or product_image == current_image:
         return
-    if not _is_generic_rental_image(current_image):
+
+    # If the product has an explicit admin-uploaded image, prefer it over any stale image already saved on the booking.
+    # If it does not, only overwrite obvious generic placeholders.
+    if not explicit_product_image and not _is_generic_rental_image(current_image):
         return
 
     await get_collection("bookings").update_one(
