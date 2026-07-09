@@ -8,6 +8,7 @@ from bson import ObjectId
 
 from app.core.database import get_collection
 from app.routes import customer_bookings_dashboard_patch as dashboard
+from app.services import payment_service
 from app.services.handover_otp_service import generate_ride_otp, now_utc
 from app.services.rental_availability_service import activate_booking_locks
 
@@ -15,6 +16,7 @@ _ORIGINAL_FASTAPI_INIT = fastapi.FastAPI.__init__
 _ORIGINAL_RIDE_OTP_BLOCK = dashboard._ride_otp_block
 _ORIGINAL_LOAD_BOOKING_BY_CODE = dashboard._load_customer_booking_by_code
 _ORIGINAL_LOAD_BOOKINGS = dashboard._load_customer_bookings
+_ORIGINAL_UPDATE_BOOKING_AFTER_PAYMENT = payment_service.update_booking_after_payment
 
 
 def _e(value) -> str:
@@ -139,6 +141,20 @@ async def _patched_load_customer_bookings(customer_user: dict) -> list[dict]:
     return patched
 
 
+async def _patched_update_booking_after_payment(payment: dict, status: str, paid_at):
+    await _ORIGINAL_UPDATE_BOOKING_AFTER_PAYMENT(payment, status, paid_at)
+    if str(status or "").lower() != "paid":
+        return
+
+    source = payment.get("source") or {}
+    booking_id = source.get("id")
+    collection_name = str(source.get("collection") or "bookings")
+    if collection_name != "bookings" or not ObjectId.is_valid(str(booking_id)):
+        return
+    booking = await get_collection("bookings").find_one({"_id": ObjectId(str(booking_id))})
+    await _ensure_rental_customer_handover_code(booking)
+
+
 def _booking_identifier_from_admin_handover_path(path: str) -> str:
     # /admin/rental/bookings/{booking_id}/handover/verify
     parts = [part for part in path.strip("/").split("/") if part]
@@ -194,6 +210,9 @@ def _custom_fastapi_init(self, *args, **kwargs):
 dashboard._ride_otp_block = _patched_ride_otp_block
 dashboard._load_customer_booking_by_code = _patched_load_customer_booking_by_code
 dashboard._load_customer_bookings = _patched_load_customer_bookings
+
+# Patch future paid payment webhook processing for rental handover codes.
+payment_service.update_booking_after_payment = _patched_update_booking_after_payment
 
 # Patch future FastAPI app initialization to install admin handover lock sync middleware.
 fastapi.FastAPI.__init__ = _custom_fastapi_init
