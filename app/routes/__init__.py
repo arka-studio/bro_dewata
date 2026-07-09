@@ -3,6 +3,7 @@
 import importlib
 
 from app.routes import customer_bookings_dashboard_patch  # noqa: F401
+from app.routes import customer_rental_handover_patch  # noqa: F401
 from app.routes import customer_bookings_nav_patch  # noqa: F401
 from app.routes import airport_transfer_booking_routes  # noqa: F401
 from app.routes import airport_transfer_result_whatsapp_patch  # noqa: F401
@@ -74,7 +75,6 @@ def _prepend_adminlte_admin_routes() -> None:
         *_admin_destination_children.router.routes,
         *_admin_destinations.router.routes,
         *_admin_payment_methods.router.routes,
-        *_admin_payments.router.routes,
         *_admin_bookings.router.routes,
         *_admin_vendor_products.router.routes,
         *_admin_products.router.routes,
