@@ -31,18 +31,17 @@ logger = logging.getLogger(__name__)
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
-
 PAYMENT_METHOD_GROUPS: list[dict[str, Any]] = [
     {
         "id": "ewallet",
         "label": "E-Wallet & QRIS",
-        "description": "Pay with GoPay, OVO, DANA, ShopeePay, or QRIS-enabled wallet apps.",
+        "description": "Pay with e-wallets or QRIS-supported apps.",
         "icon": "account_balance_wallet",
         "methods": [
             {"id": "gopay", "label": "GoPay", "category": "E-Wallet", "description": "Continue securely with GoPay.", "enabled_payments": ["gopay"], "badge": "GoPay", "logo_label": "gopay", "logo_class": "gopay"},
             {"id": "ovo_qris", "label": "OVO", "category": "E-Wallet via QRIS", "description": "Use OVO by scanning the secure QRIS payment code.", "enabled_payments": ["other_qris"], "badge": "OVO", "logo_label": "OVO", "logo_class": "ovo"},
             {"id": "dana_qris", "label": "DANA", "category": "E-Wallet via QRIS", "description": "Use DANA by scanning the secure QRIS payment code.", "enabled_payments": ["other_qris"], "badge": "DANA", "logo_label": "DANA", "logo_class": "dana"},
-            {"id": "shopeepay", "label": "ShopeePay", "category": "E-Wallet via QRIS", "description": "Use ShopeePay by scanning the secure QRIS payment code.", "enabled_payments": ["other_qris"], "badge": "ShopeePay", "logo_label": "ShopeePay", "logo_class": "shopeepay"},
+            {"id": "shopeepay", "label": "ShopeePay", "category": "E-Wallet", "description": "Continue securely with ShopeePay.", "enabled_payments": ["shopeepay"], "badge": "ShopeePay", "logo_label": "ShopeePay", "logo_class": "shopeepay"},
             {"id": "qris", "label": "QRIS", "category": "QR Payment", "description": "Scan QRIS from supported banking or e-wallet apps.", "enabled_payments": ["other_qris"], "badge": "QRIS", "logo_label": "QRIS", "logo_class": "qris"},
         ],
     },
@@ -60,8 +59,8 @@ PAYMENT_METHOD_GROUPS: list[dict[str, Any]] = [
     },
     {
         "id": "card",
-        "label": "Kartu Kredit/Debit",
-        "description": "Pay securely by card with Visa, Mastercard, JCB, or supported networks.",
+        "label": "Credit/Debit Card",
+        "description": "Pay securely by card.",
         "icon": "credit_card",
         "methods": [
             {"id": "credit_card", "label": "Credit Card", "category": "Card", "description": "Pay securely by Visa, Mastercard, JCB, or supported card networks.", "enabled_payments": ["credit_card"], "badge": "Card", "logo_label": "VISA MC JCB", "logo_class": "card"},
@@ -76,6 +75,8 @@ SERVICE_LABEL = {
     "private_drop_off": "Private Drop Off",
     "rental": "Car Rental",
 }
+
+FALLBACK_SUMMARY_IMAGE = "/static/uploads/units/tier-standart-b04bf6.webp"
 
 
 def _json_safe(value: Any) -> Any:
@@ -116,17 +117,14 @@ def _customer_owns_booking(booking: dict[str, Any], customer_user: dict[str, Any
     booking_uid = str(booking.get("customer_uid") or "").strip()
     booking_email = str(booking.get("customer_email") or "").strip().lower()
     nested_email = str((booking.get("customer") or {}).get("email") or "").strip().lower()
-
     if uid:
         return bool(booking_uid and uid == booking_uid)
-    if email and email in {booking_email, nested_email}:
-        return True
-    return False
+    return bool(email and email in {booking_email, nested_email})
 
 
 def _payment_amount(booking: dict[str, Any]) -> int:
     pricing = booking.get("pricing") or {}
-    for key in ["total_estimate", "total", "final_amount", "amount"]:
+    for key in ["total_estimate", "payable_amount", "total", "final_amount", "amount"]:
         try:
             value = float(pricing.get(key) or 0)
             if value > 0:
@@ -160,7 +158,6 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
     selected_vehicle = booking.get("selected_vehicle") or {}
     selected_stops = booking.get("selected_stops") or []
     service_type = str(booking.get("service_type") or "")
-
     pickup = (route.get("pickup") or {}).get("name") or request_details.get("pickup_name") or booking.get("pickup_location") or "Pickup"
     destination = (route.get("destination") or {}).get("name") or request_details.get("destination_name") or booking.get("dropoff_location") or "Destination"
     vehicle_name = booking.get("product_name") or selected_vehicle.get("label") or selected_vehicle.get("name") or "Private Vehicle"
@@ -168,7 +165,7 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
     if service_type == "rental":
         rental_details = booking.get("rental_details") or {}
         pricing = booking.get("pricing") or {}
-        rental_days = pricing.get("rental_days") or pricing.get("selected_days")
+        rental_days = pricing.get("chargeable_days") or pricing.get("rental_days") or pricing.get("selected_days")
         passengers = selected_vehicle.get("passenger_capacity") or request_details.get("adults") or booking.get("guest_count") or 1
         luggage = selected_vehicle.get("luggage_capacity") or request_details.get("luggage") or 0
         return {
@@ -207,9 +204,23 @@ def _public_asset_url(path: str | None) -> str:
     return f"/{value}"
 
 
+def _first_rental_media_url(product: dict[str, Any]) -> str:
+    media = product.get("media") or {}
+    for item in media.get("rental_images") or []:
+        value = item.get("url") if isinstance(item, dict) else item
+        url = _public_asset_url(value)
+        if url:
+            return url
+    for value in product.get("images") or []:
+        url = _public_asset_url(value)
+        if url:
+            return url
+    return ""
+
+
 def _booking_summary_image_url(booking: dict[str, Any] | None) -> str:
     if not booking:
-        return "/static/uploads/units/tier-standart-b04bf6.webp"
+        return FALLBACK_SUMMARY_IMAGE
     vehicle = booking.get("selected_vehicle") or {}
     for key in ("cover_url", "image", "image_url", "exterior_photo_url", "photo_url"):
         value = vehicle.get(key)
@@ -219,7 +230,72 @@ def _booking_summary_image_url(booking: dict[str, Any] | None) -> str:
         value = booking.get(key)
         if value:
             return _public_asset_url(value)
-    return "/static/uploads/units/tier-standart-b04bf6.webp"
+    return FALLBACK_SUMMARY_IMAGE
+
+
+async def _rental_product_summary_image_url(booking: dict[str, Any] | None) -> str:
+    if not booking or str(booking.get("service_type") or booking.get("module") or "") != "rental":
+        return ""
+    vehicle = booking.get("selected_vehicle") or {}
+    slug = str(booking.get("product_slug") or vehicle.get("slug") or "").strip()
+    if not slug:
+        return ""
+    product = await get_collection("products").find_one(
+        {
+            "slug": slug,
+            "category_id": "transport",
+            "service_types": "rental",
+            "is_published": {"$ne": False},
+        }
+    )
+    if not product:
+        return ""
+    transport = product.get("transport") or {}
+    candidates = [
+        product.get("cover_url"),
+        transport.get("exterior_photo_url"),
+        transport.get("interior_photo_url"),
+        _first_rental_media_url(product),
+    ]
+    for value in candidates:
+        url = _public_asset_url(value)
+        if url:
+            return url
+    return ""
+
+
+async def _booking_summary_image_url_async(booking: dict[str, Any] | None) -> str:
+    product_image = await _rental_product_summary_image_url(booking)
+    if product_image:
+        await _persist_booking_summary_image(booking, product_image)
+        return product_image
+    return _booking_summary_image_url(booking)
+
+
+async def _persist_booking_summary_image(booking: dict[str, Any] | None, image_url: str) -> None:
+    if not booking or not image_url:
+        return
+    booking_id = booking.get("_id")
+    if not isinstance(booking_id, ObjectId):
+        if not ObjectId.is_valid(str(booking_id)):
+            return
+        booking_id = ObjectId(str(booking_id))
+    try:
+        await get_collection("bookings").update_one(
+            {"_id": booking_id},
+            {
+                "$set": {
+                    "cover_url": image_url,
+                    "image": image_url,
+                    "selected_vehicle.cover_url": image_url,
+                    "selected_vehicle.image": image_url,
+                    "selected_vehicle.image_url": image_url,
+                    "updated_at": now_utc(),
+                }
+            },
+        )
+    except Exception as exc:
+        logger.warning("Unable to persist booking summary image for %s: %s", booking_id, exc)
 
 
 def _booking_vehicle_label(booking: dict[str, Any] | None) -> str:
@@ -360,7 +436,8 @@ async def payment_process_page(request: Request, payment_code: str):
     if payment and payment.get("status") != "paid":
         return RedirectResponse(url=f"/payments/{quote(payment_code, safe='')}", status_code=303)
     booking = await _booking_for_payment(payment)
-    return templates.TemplateResponse("public/payment_process.html", {"request": request, "title": "Payment Confirmed - Bro Dewata", "description": "Your payment has been confirmed. Preparing your booking details.", "payment": payment, "booking_page_url": _customer_booking_page_url(payment), "summary_image_url": _booking_summary_image_url(booking), "summary_image_alt": _booking_vehicle_label(booking)})
+    summary_image_url = await _booking_summary_image_url_async(booking)
+    return templates.TemplateResponse("public/payment_process.html", {"request": request, "title": "Payment Confirmed - Bro Dewata", "description": "Your payment has been confirmed. Preparing your booking details.", "payment": payment, "booking_page_url": _customer_booking_page_url(payment), "summary_image_url": summary_image_url, "summary_image_alt": _booking_vehicle_label(booking)})
 
 
 @router.get("/payments/{payment_code}", response_class=HTMLResponse, tags=["Payments"])
@@ -372,7 +449,8 @@ async def payment_status_page(request: Request, payment_code: str):
     if payment and payment.get("status") == "paid":
         return RedirectResponse(url=_payment_process_page_url(payment), status_code=303)
     booking = await _booking_for_payment(payment)
-    return templates.TemplateResponse("public/payment_status.html", {"request": request, "title": f"Payment {payment_code} - Bro Dewata", "description": "Complete or check your Bro Dewata payment status.", "payment": payment, "summary_image_url": _booking_summary_image_url(booking), "summary_image_alt": _booking_vehicle_label(booking), "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY, "is_production": settings.MIDTRANS_IS_PRODUCTION})
+    summary_image_url = await _booking_summary_image_url_async(booking)
+    return templates.TemplateResponse("public/payment_status.html", {"request": request, "title": f"Payment {payment_code} - Bro Dewata", "description": "Complete or check your Bro Dewata payment status.", "payment": payment, "summary_image_url": summary_image_url, "summary_image_alt": _booking_vehicle_label(booking), "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY, "is_production": settings.MIDTRANS_IS_PRODUCTION})
 
 
 @router.get("/bookings/{booking_id}/payment-method", response_class=HTMLResponse, tags=["Payments"])
@@ -384,6 +462,7 @@ async def booking_payment_method_page(request: Request, booking_id: str):
 
     latest_payment = await get_collection("payments").find_one({"source.collection": "bookings", "source.id": booking_oid}, sort=[("created_at", -1)])
     payment_expires_at = _payment_deadline_iso(booking, latest_payment)
+    summary_image_url = await _booking_summary_image_url_async(booking)
 
     return templates.TemplateResponse(
         "public/payment_method_selection.html",
@@ -399,7 +478,7 @@ async def booking_payment_method_page(request: Request, booking_id: str):
             "payment_methods": _payment_method_list(),
             "latest_payment": latest_payment,
             "payment_expires_at": payment_expires_at,
-            "summary_image_url": _booking_summary_image_url(booking),
+            "summary_image_url": summary_image_url,
             "summary_image_alt": _booking_vehicle_label(booking),
             "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY,
             "is_production": settings.MIDTRANS_IS_PRODUCTION,
@@ -435,7 +514,6 @@ async def create_booking_snap_token(booking_id: str, request: Request):
 
     customer = booking.get("customer") or {}
     item_details = _payment_item_details(booking, total_amount)
-
     try:
         payment = await create_payment_for_booking(module=str(booking.get("service_type") or "booking"), booking_id=booking_oid, booking_code=str(booking.get("booking_code") or ""), customer=customer, gross_amount=total_amount, item_details=item_details, booking_collection="bookings", payment_mode="full_payment", metadata={"selected_payment_method": payment_method}, enabled_payments=method_config["enabled_payments"], selected_payment_method=payment_method)
     except Exception as exc:
@@ -446,7 +524,6 @@ async def create_booking_snap_token(booking_id: str, request: Request):
     order_id = midtrans.get("order_id")
     if not snap_token:
         raise HTTPException(status_code=503, detail=midtrans.get("error") or "Secure checkout token is not available")
-
     return JSONResponse({"ok": True, "reused": False, "payment": _serialize_payment(payment), "payment_code": payment.get("payment_code"), "payment_status_url": f"/payments/{payment.get('payment_code')}", "snap_token": snap_token, "redirect_url": midtrans.get("redirect_url"), "order_id": order_id, "enabled_payments": method_config["enabled_payments"], "selected_payment_method": payment_method, "finish_url": f"/payments/finish?order_id={order_id}", "unfinish_url": f"/payments/unfinish?order_id={order_id}", "error_url": f"/payments/error?order_id={order_id}"})
 
 
@@ -484,7 +561,6 @@ async def create_booking_ride_otp_for_test(booking_id: str, request: Request):
     ride_otp = await ensure_ride_otp_for_booking(booking_collection="bookings", booking_id=booking_oid)
     if not ride_otp:
         raise HTTPException(status_code=422, detail="Ride OTP is only available for airport transfer and private drop off")
-
     return JSONResponse({"ok": True, "booking_id": str(booking_oid), "booking_code": booking.get("booking_code"), "ride_otp": _json_safe(ride_otp)})
 
 
@@ -511,7 +587,6 @@ async def midtrans_notification(request: Request):
     if not payment:
         logger.warning("Midtrans webhook rejected: payment not found order_id=%s", order_id or "-")
         raise HTTPException(status_code=404, detail="Payment not found")
-
     logger.info("Midtrans webhook applied: order_id=%s payment_code=%s payment_status=%s", order_id or "-", payment.get("payment_code") or "-", payment.get("status") or "-")
     return JSONResponse({"ok": True, "payment_status": payment.get("status")})
 
