@@ -7,7 +7,20 @@ from typing import Any
 from app.core.database import get_collection
 
 PAYMENT_METHOD_COLLECTION = "payment_methods"
-SUPPORTED_GATEWAYS = {"midtrans", "xendit"}
+SUPPORTED_GATEWAYS = {"midtrans", "xendit", "doku"}
+
+DOKU_METHOD_DEFAULTS: dict[str, dict[str, str]] = {
+    "gopay": {"integration_mode": "snap_qris", "channel": "QRIS"},
+    "ovo_qris": {"integration_mode": "snap_qris", "channel": "QRIS"},
+    "dana_qris": {"integration_mode": "snap_qris", "channel": "QRIS"},
+    "shopeepay": {"integration_mode": "snap_qris", "channel": "QRIS"},
+    "qris": {"integration_mode": "snap_qris", "channel": "QRIS"},
+    "bca_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BCA"},
+    "bni_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BNI"},
+    "bri_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BRI"},
+    "mandiri_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BANK_MANDIRI"},
+    "credit_card": {"integration_mode": "checkout", "channel": "CREDIT_CARD"},
+}
 
 DEFAULT_GROUPS: list[dict[str, Any]] = [
     {
@@ -16,10 +29,10 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
         "description": "Pay with e-wallets or QRIS-supported apps.",
         "icon": "account_balance_wallet",
         "methods": [
-            ("gopay", "GoPay", "E-Wallet", "Continue securely with GoPay.", ["gopay"], "GoPay", "gopay", "GOPAY"),
-            ("ovo_qris", "OVO", "E-Wallet via QRIS", "Use OVO by scanning QRIS.", ["other_qris"], "OVO", "ovo", "QRIS"),
-            ("dana_qris", "DANA", "E-Wallet via QRIS", "Use DANA by scanning QRIS.", ["other_qris"], "DANA", "dana", "QRIS"),
-            ("shopeepay", "ShopeePay", "E-Wallet via QRIS", "Use ShopeePay by scanning QRIS.", ["other_qris"], "ShopeePay", "shopeepay", "QRIS"),
+            ("gopay", "GoPay via QRIS", "E-Wallet via QRIS", "Pay with GoPay by scanning QRIS.", ["gopay"], "GoPay", "gopay", "GOPAY"),
+            ("ovo_qris", "OVO via QRIS", "E-Wallet via QRIS", "Use OVO by scanning QRIS.", ["other_qris"], "OVO", "ovo", "QRIS"),
+            ("dana_qris", "DANA via QRIS", "E-Wallet via QRIS", "Use DANA by scanning QRIS.", ["other_qris"], "DANA", "dana", "QRIS"),
+            ("shopeepay", "ShopeePay via QRIS", "E-Wallet via QRIS", "Use ShopeePay by scanning QRIS.", ["other_qris"], "ShopeePay", "shopeepay", "QRIS"),
             ("qris", "QRIS", "QR Payment", "Scan QRIS from supported apps.", ["other_qris"], "QRIS", "qris", "QRIS"),
         ],
     },
@@ -41,7 +54,7 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
         "description": "Pay securely by card.",
         "icon": "credit_card",
         "methods": [
-            ("credit_card", "Credit Card", "Card", "Pay securely by card.", ["credit_card"], "VISA MC JCB", "card", "CARDS"),
+            ("credit_card", "Credit/Debit Card", "Card", "Pay securely on DOKU Checkout.", ["credit_card"], "VISA MC JCB", "card", "CARDS"),
         ],
     },
 ]
@@ -72,6 +85,10 @@ def clean_gateway(value: Any) -> str:
     return gateway if gateway in SUPPORTED_GATEWAYS else "midtrans"
 
 
+def doku_defaults(method_id: str) -> dict[str, str]:
+    return dict(DOKU_METHOD_DEFAULTS.get(str(method_id or "").strip()) or {})
+
+
 def default_payment_method_docs() -> list[dict[str, Any]]:
     docs: list[dict[str, Any]] = []
     priority = 10
@@ -93,11 +110,12 @@ def default_payment_method_docs() -> list[dict[str, Any]]:
                     "logo_label": logo_label,
                     "logo_class": logo_class,
                     "is_enabled": True,
-                    "gateway": "midtrans",
+                    "gateway": "doku",
                     "priority": priority,
                     "enabled_payments": enabled_payments,
                     "midtrans": {"enabled_payments": enabled_payments},
                     "xendit": {"channel_code": xendit_channel},
+                    "doku": {**doku_defaults(method_id), "partner_service_id": "", "customer_no_prefix": ""},
                     "created_at": _now(),
                     "updated_at": _now(),
                 }
@@ -132,12 +150,32 @@ async def seed_default_payment_methods() -> int:
     return created
 
 
+async def route_all_payment_methods_to_doku() -> int:
+    await seed_default_payment_methods()
+    changed = 0
+    for method_id, config in DOKU_METHOD_DEFAULTS.items():
+        result = await _collection().update_one(
+            {"method_id": method_id},
+            {
+                "$set": {
+                    "gateway": "doku",
+                    "doku.integration_mode": config["integration_mode"],
+                    "doku.channel": config["channel"],
+                    "updated_at": _now(),
+                }
+            },
+        )
+        changed += int(result.modified_count)
+    return changed
+
+
 def normalize_payment_method_doc(doc: dict[str, Any]) -> dict[str, Any]:
     item = deepcopy(doc)
     item.pop("_id", None)
     method_id = str(item.get("method_id") or item.get("id") or "").strip()
     midtrans = item.get("midtrans") or {}
     xendit = item.get("xendit") or {}
+    doku = {**doku_defaults(method_id), **(item.get("doku") or {})}
     enabled_payments = clean_list(midtrans.get("enabled_payments") or item.get("enabled_payments"))
     item.update(
         {
@@ -150,6 +188,11 @@ def normalize_payment_method_doc(doc: dict[str, Any]) -> dict[str, Any]:
             "midtrans": {**midtrans, "enabled_payments": enabled_payments},
             "xendit": xendit,
             "xendit_channel_code": str(xendit.get("channel_code") or "").strip(),
+            "doku": doku,
+            "doku_integration_mode": str(doku.get("integration_mode") or "").strip(),
+            "doku_channel": str(doku.get("channel") or "").strip(),
+            "doku_partner_service_id": str(doku.get("partner_service_id") or "").strip(),
+            "doku_customer_no_prefix": str(doku.get("customer_no_prefix") or "").strip(),
         }
     )
     return item
@@ -233,6 +276,14 @@ async def update_payment_method_config(method_id: str, updates: dict[str, Any]) 
         set_values["midtrans.enabled_payments"] = enabled_payments
     if "xendit_channel_code" in updates:
         set_values["xendit.channel_code"] = str(updates.get("xendit_channel_code") or "").strip()
+    if "doku_integration_mode" in updates:
+        set_values["doku.integration_mode"] = str(updates.get("doku_integration_mode") or "").strip().lower()
+    if "doku_channel" in updates:
+        set_values["doku.channel"] = str(updates.get("doku_channel") or "").strip().upper()
+    if "doku_partner_service_id" in updates:
+        set_values["doku.partner_service_id"] = str(updates.get("doku_partner_service_id") or "").strip()
+    if "doku_customer_no_prefix" in updates:
+        set_values["doku.customer_no_prefix"] = str(updates.get("doku_customer_no_prefix") or "").strip()
     await _collection().update_one({"method_id": str(method_id or "").strip()}, {"$set": set_values})
     return await get_payment_method(method_id)
 
