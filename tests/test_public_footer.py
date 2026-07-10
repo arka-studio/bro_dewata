@@ -4,6 +4,7 @@ from starlette.responses import HTMLResponse
 
 from app.core.public_footer_patch import (
     _footer_variant,
+    _is_full_html_document,
     _promote_public_footer_middleware,
     _public_footer_middleware,
     _replace_public_footer,
@@ -70,6 +71,32 @@ def test_component_footer_and_following_sections_are_preserved():
     assert rendered.count("product-card__footer") == 1
     assert rendered.count("data-site-footer") == 1
     assert "Legacy site footer" not in rendered
+
+
+def test_html_document_detection_rejects_progressive_fragments():
+    assert _is_full_html_document("<html><head></head><body>Page</body></html>")
+    assert not _is_full_html_document('<section data-home-section="destinations">Cards</section>')
+    assert not _is_full_html_document("<div>Partial response</div>")
+
+
+def test_home_section_fragment_is_returned_unchanged():
+    app = fastapi.FastAPI()
+    fragment = '<section data-home-section="destinations"><h2>Popular Destinations</h2></section>'
+
+    @app.get("/home/sections/destinations", response_class=HTMLResponse)
+    async def home_section():
+        return HTMLResponse(fragment)
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/home/sections/destinations",
+            headers={"X-Requested-With": "fetch", "Accept": "text/html"},
+        )
+
+    assert response.status_code == 200
+    assert response.text == fragment
+    assert "data-site-footer" not in response.text
+    assert "site-footer.css" not in response.text
 
 
 def test_payment_page_gets_minimal_footer():
