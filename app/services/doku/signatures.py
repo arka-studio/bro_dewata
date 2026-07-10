@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
@@ -80,14 +81,33 @@ def verify_non_snap_signature(
     return bool(received_signature) and hmac.compare_digest(received_signature.strip(), expected)
 
 
-def _read_private_key(*, inline_pem: str = "", path: str = "") -> bytes:
+def _read_pem(*, inline_pem: str = "", path: str = "", label: str) -> bytes:
     value = str(inline_pem or "").strip()
     if value:
         return value.replace("\\n", "\n").encode("utf-8")
     file_path = str(path or "").strip()
     if not file_path:
-        raise RuntimeError("DOKU SNAP private key is not configured")
-    return Path(file_path).read_bytes()
+        raise RuntimeError(f"{label} is not configured")
+    try:
+        return Path(file_path).read_bytes()
+    except OSError as exc:
+        raise RuntimeError(f"Unable to read {label}: {file_path}") from exc
+
+
+def _read_private_key(*, inline_pem: str = "", path: str = "") -> bytes:
+    return _read_pem(
+        inline_pem=inline_pem,
+        path=path,
+        label="DOKU SNAP merchant private key",
+    )
+
+
+def _read_doku_public_key(*, inline_pem: str = "", path: str = "") -> bytes:
+    return _read_pem(
+        inline_pem=inline_pem,
+        path=path,
+        label="DOKU SNAP public key",
+    )
 
 
 def build_snap_token_signature(
@@ -104,6 +124,34 @@ def build_snap_token_signature(
     string_to_sign = f"{client_id}|{request_timestamp}".encode("utf-8")
     signature = private_key.sign(string_to_sign, padding.PKCS1v15(), hashes.SHA256())
     return base64.b64encode(signature).decode("ascii")
+
+
+def verify_snap_token_signature(
+    *,
+    received_signature: str,
+    client_id: str,
+    request_timestamp: str,
+    doku_public_key_inline: str = "",
+    doku_public_key_path: str = "",
+) -> bool:
+    if not received_signature:
+        return False
+    public_key = serialization.load_pem_public_key(
+        _read_doku_public_key(
+            inline_pem=doku_public_key_inline,
+            path=doku_public_key_path,
+        )
+    )
+    try:
+        public_key.verify(
+            base64.b64decode(received_signature),
+            f"{client_id}|{request_timestamp}".encode("utf-8"),
+            padding.PKCS1v15(),
+            hashes.SHA256(),
+        )
+    except (InvalidSignature, ValueError, TypeError):
+        return False
+    return True
 
 
 def build_snap_signature(
