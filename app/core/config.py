@@ -58,6 +58,24 @@ class Settings(BaseSettings):
     XENDIT_CURRENCY: str = "IDR"
     XENDIT_TIMEOUT_SECONDS: float = 30.0
 
+    # ── Payment Gateway: DOKU ────────────────────────────────────────────────
+    DOKU_IS_PRODUCTION: bool = False
+    DOKU_CHECKOUT_CLIENT_ID: str = ""
+    DOKU_CHECKOUT_SECRET_KEY: str = ""
+    DOKU_CHECKOUT_BASE_URL: str = "https://api-sandbox.doku.com"
+    DOKU_SNAP_CLIENT_ID: str = ""
+    DOKU_SNAP_CLIENT_SECRET: str = ""
+    DOKU_SNAP_PRIVATE_KEY: str = ""
+    DOKU_SNAP_PRIVATE_KEY_PATH: str = "credentials/doku/merchant_private_key.pem"
+    DOKU_SNAP_BASE_URL: str = "https://api-sandbox.doku.com"
+    DOKU_SNAP_MERCHANT_ID: str = ""
+    DOKU_QRIS_TERMINAL_ID: str = "A01"
+    DOKU_QRIS_POSTAL_CODE: str = "80361"
+    DOKU_QRIS_FEE_TYPE: str = "1"
+    DOKU_PAYMENT_EXPIRY_MINUTES: int = 30
+    DOKU_TIMEOUT_SECONDS: float = 30.0
+    DOKU_NOTIFICATION_PATH: str = "/api/payments/doku/webhook"
+
     # ── External APIs ────────────────────────────────────────────────────────
     MAPBOX_API: str = ""
     MAPBOX_ACCESS_TOKEN: str = ""
