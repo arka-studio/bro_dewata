@@ -48,6 +48,13 @@ async def ensure_multi_gateway_payment_indexes() -> None:
         await payments.create_index("doku.virtual_account_no")
         await payments.create_index("doku.webhook_fingerprints")
         await payments.create_index("checkout_action.type")
-        await get_collection("doku_webhook_inbox").create_index("fingerprint", unique=True)
-        await get_collection("doku_webhook_inbox").create_index([("resolved", 1), ("received_at", -1)])
+
+        webhook_inbox = get_collection("doku_webhook_inbox")
+        await webhook_inbox.create_index("fingerprint", unique=True)
+        await webhook_inbox.create_index([("resolved", 1), ("received_at", -1)])
+
+        snap_tokens = get_collection("doku_snap_access_tokens")
+        await snap_tokens.create_index("token_hash", unique=True)
+        await snap_tokens.create_index("expires_at", expireAfterSeconds=0)
+        await snap_tokens.create_index([("doku_client_key", 1), ("expires_at", -1)])
         _ready = True
