@@ -1,8 +1,8 @@
 """Install one shared public footer across customer-facing HTML responses.
 
 The project currently renders many standalone templates. This middleware follows the
-existing shared-navbar strategy: it removes legacy footer markup after rendering and
-injects one namespaced footer component before the response is returned.
+existing shared-navbar strategy: it replaces only the final page-level footer after
+rendering and injects one namespaced footer component before the response is returned.
 """
 
 from __future__ import annotations
@@ -99,6 +99,23 @@ def _inject_before_body_close(html_text: str, footer_html: str) -> str:
     return html_text if count else html_text + footer_html
 
 
+def _replace_last_page_footer(html_text: str, footer_html: str) -> tuple[str, bool]:
+    """Replace only the final footer element and preserve component-level footers.
+
+    Some public pages use semantic ``footer`` elements inside cards, dialogs, or other
+    sections. Removing every footer can delete valid page content. The document footer
+    is consistently the last footer element in the rendered HTML, so only that element
+    is replaced.
+    """
+    matches = list(_FOOTER_PATTERN.finditer(html_text))
+    if not matches:
+        return html_text, False
+
+    match = matches[-1]
+    updated = html_text[: match.start()] + "\n" + footer_html + html_text[match.end() :]
+    return updated, True
+
+
 def _replace_public_footer(html_text: str, request) -> str:
     variant = _footer_variant(request.url.path or "/")
     footer_html = _render_footer(variant)
@@ -115,9 +132,9 @@ def _replace_public_footer(html_text: str, request) -> str:
         if count:
             return html_text
 
-    # Remove every legacy footer first. Old inline CSS may remain in templates,
-    # but namespaced bd-site-footer classes prevent collisions.
-    html_text = _FOOTER_PATTERN.sub("", html_text)
+    html_text, replaced = _replace_last_page_footer(html_text, footer_html)
+    if replaced:
+        return html_text
     return _inject_before_body_close(html_text, footer_html)
 
 
