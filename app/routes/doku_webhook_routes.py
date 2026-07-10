@@ -13,6 +13,7 @@ from app.services.doku.webhook_service import (
     safe_webhook_headers,
     va_success_response,
 )
+from app.services.payment_index_migration import ensure_multi_gateway_payment_indexes
 
 router = admin_products.router
 
@@ -67,6 +68,7 @@ def _verify_snap(request: Request, raw_body: bytes) -> str:
 
 @router.post("/api/payments/doku/webhook", tags=["Payments"])
 async def doku_payment_webhook(request: Request):
+    await ensure_multi_gateway_payment_indexes()
     raw_body = await request.body()
     try:
         payload = await request.json()
