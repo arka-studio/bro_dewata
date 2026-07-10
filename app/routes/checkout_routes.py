@@ -9,6 +9,7 @@ from app.routes import admin_products
 from app.routes.payment_routes import (
     _find_reusable_payment,
     _get_booking_or_404,
+    _json_safe,
     _payment_amount,
     _payment_item_details,
     _serialize_payment,
@@ -32,25 +33,27 @@ def _existing_response(payment: dict, method_config: dict) -> dict:
             "redirect_url": midtrans.get("redirect_url"),
             "enabled_payments": enabled,
         }
-    return {
-        "ok": True,
-        "reused": True,
-        "gateway": payment.get("gateway") or method_config.get("gateway") or "midtrans",
-        "gateway_reference": payment.get("gateway_reference") or order_id,
-        "gateway_status": payment.get("gateway_status") or payment.get("status"),
-        "payment": _serialize_payment(payment),
-        "payment_code": payment.get("payment_code"),
-        "payment_status_url": "/payments/" + str(payment.get("payment_code")),
-        "checkout_action": action,
-        "snap_token": action.get("snap_token") or midtrans.get("snap_token"),
-        "redirect_url": action.get("redirect_url") or action.get("url") or midtrans.get("redirect_url"),
-        "order_id": order_id,
-        "enabled_payments": enabled,
-        "selected_payment_method": payment.get("selected_payment_method"),
-        "finish_url": "/payments/finish?order_id=" + str(order_id),
-        "unfinish_url": "/payments/unfinish?order_id=" + str(order_id),
-        "error_url": "/payments/error?order_id=" + str(order_id),
-    }
+    return _json_safe(
+        {
+            "ok": True,
+            "reused": True,
+            "gateway": payment.get("gateway") or method_config.get("gateway") or "midtrans",
+            "gateway_reference": payment.get("gateway_reference") or order_id,
+            "gateway_status": payment.get("gateway_status") or payment.get("status"),
+            "payment": _serialize_payment(payment),
+            "payment_code": payment.get("payment_code"),
+            "payment_status_url": "/payments/" + str(payment.get("payment_code")),
+            "checkout_action": action,
+            "snap_token": action.get("snap_token") or midtrans.get("snap_token"),
+            "redirect_url": action.get("redirect_url") or action.get("url") or midtrans.get("redirect_url"),
+            "order_id": order_id,
+            "enabled_payments": enabled,
+            "selected_payment_method": payment.get("selected_payment_method"),
+            "finish_url": "/payments/finish?order_id=" + str(order_id),
+            "unfinish_url": "/payments/unfinish?order_id=" + str(order_id),
+            "error_url": "/payments/error?order_id=" + str(order_id),
+        }
+    )
 
 
 async def _create_payload(booking_id: str, request: Request) -> dict:
@@ -112,7 +115,7 @@ async def _create_payload(booking_id: str, request: Request) -> dict:
     data = build_checkout_response(result)
     data["reused"] = False
     data["payment"] = _serialize_payment(data.get("payment"))
-    return data
+    return _json_safe(data)
 
 
 @router.post("/api/bookings/{booking_id}/payment-" + "intent", tags=["Payments"])
