@@ -154,11 +154,46 @@ async def _public_footer_middleware(request, call_next):
     )
 
 
+def _is_public_footer_middleware(entry) -> bool:
+    return getattr(entry, "kwargs", {}).get("dispatch") is _public_footer_middleware
+
+
+def _promote_public_footer_middleware(app: fastapi.FastAPI) -> None:
+    """Keep the footer middleware outermost after later route patches add middleware.
+
+    Several account modules return HTML directly without calling the next middleware.
+    Starlette builds middleware in reverse order, so the footer entry must be first in
+    ``user_middleware`` to observe those direct responses.
+    """
+    footer_entries = [entry for entry in app.user_middleware if _is_public_footer_middleware(entry)]
+    if not footer_entries:
+        return
+    other_entries = [entry for entry in app.user_middleware if not _is_public_footer_middleware(entry)]
+    app.user_middleware[:] = footer_entries + other_entries
+
+
+def _wrap_middleware_stack_builder(app: fastapi.FastAPI) -> None:
+    if getattr(app.state, "brod_public_footer_stack_builder_wrapped", False):
+        return
+
+    original_builder = app.build_middleware_stack
+
+    def build_middleware_stack_with_public_footer():
+        # This runs on the first ASGI request, after app.main and every route patch
+        # have finished registering their middleware.
+        _promote_public_footer_middleware(app)
+        return original_builder()
+
+    app.build_middleware_stack = build_middleware_stack_with_public_footer
+    app.state.brod_public_footer_stack_builder_wrapped = True
+
+
 def _custom_fastapi_init(self, *args, **kwargs):
     _ORIGINAL_FASTAPI_INIT(self, *args, **kwargs)
     if not getattr(self.state, "brod_public_footer_middleware_registered", False):
         self.middleware("http")(_public_footer_middleware)
         self.state.brod_public_footer_middleware_registered = True
+    _wrap_middleware_stack_builder(self)
 
 
 fastapi.FastAPI.__init__ = _custom_fastapi_init
