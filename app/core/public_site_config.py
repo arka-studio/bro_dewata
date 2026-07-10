@@ -23,7 +23,7 @@ PUBLIC_SITE_CONFIG = PublicSiteConfig(
     address_line_1="Jl. Kubu Anyar No. 25B, Pemogan",
     address_line_2="Denpasar, Bali 80221, Indonesia",
     email="mybrodewata@gmail.com",
-    whatsapp_display="+62 819-3184-7396",
-    whatsapp_number="6281931847396",
-    whatsapp_url="https://wa.me/6281931847396",
+    whatsapp_display="+62 823-4062-3108",
+    whatsapp_number="6282340623108",
+    whatsapp_url="https://wa.me/6282340623108",
 )
