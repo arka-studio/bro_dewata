@@ -41,6 +41,8 @@ from app.routes import payment_method_config_routes  # noqa: F401
 from app.routes import checkout_routes  # noqa: F401
 from app.routes import xendit_payment_patch  # noqa: F401
 from app.routes import xendit_webhook_routes  # noqa: F401
+from app.routes import doku_webhook_routes  # noqa: F401
+from app.routes import payment_gateway_patch  # noqa: F401
 from app.routes import admin_master_data_context_patch  # noqa: F401
 importlib.import_module("app.routes.admin_" + "security")
 from app.routes import admin_driver_pages  # noqa: F401
