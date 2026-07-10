@@ -7,7 +7,7 @@
 >
   {% if variant == 'auth' %}
   <div class="bd-site-footer__auth-content">
-    <p><strong>{{ site.brand_name }}</strong> is operated by <strong>{{ site.legal_company_name }}</strong>.</p>
+    <p id="bd-site-footer-brand"><strong>{{ site.brand_name }}</strong> is operated by <strong>{{ site.legal_company_name }}</strong>.</p>
     <p>
       <a href="mailto:{{ site.email }}">{{ site.email }}</a>
       <span aria-hidden="true">•</span>
@@ -19,7 +19,7 @@
   <div class="bd-site-footer__container">
     <div class="bd-site-footer__grid">
       <section class="bd-site-footer__brand-block">
-        <a class="bd-site-footer__logo-link" href="/" aria-label="Bro Dewata home">
+        <a id="bd-site-footer-brand" class="bd-site-footer__logo-link" href="/" aria-label="Bro Dewata home">
           <img class="bd-site-footer__logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata">
         </a>
         <p class="bd-site-footer__tagline">{{ site.tagline }}</p>
