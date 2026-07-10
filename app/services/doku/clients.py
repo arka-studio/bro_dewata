@@ -134,10 +134,14 @@ class DokuSnapClient:
         self._token_lock = asyncio.Lock()
 
     @property
+    def client_secret(self) -> str:
+        return str(settings.DOKU_SNAP_CLIENT_SECRET or settings.DOKU_CHECKOUT_SECRET_KEY or "").strip()
+
+    @property
     def configured(self) -> bool:
         return bool(
             settings.DOKU_SNAP_CLIENT_ID
-            and settings.DOKU_SNAP_CLIENT_SECRET
+            and self.client_secret
             and (settings.DOKU_SNAP_PRIVATE_KEY or settings.DOKU_SNAP_PRIVATE_KEY_PATH)
         )
 
@@ -210,7 +214,7 @@ class DokuSnapClient:
             endpoint_path=path,
             access_token=access_token,
             request_timestamp=timestamp,
-            client_secret=settings.DOKU_SNAP_CLIENT_SECRET,
+            client_secret=self.client_secret,
             raw_body=raw_body,
         )
         headers = {
