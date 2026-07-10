@@ -34,7 +34,7 @@ def test_full_footer_replaces_legacy_footer():
     assert rendered.count("data-site-footer") == 1
     assert 'data-footer-variant="full"' in rendered
     assert "PT BERSAMA BISA ADA" in rendered
-    assert "Jl. Kubu Anyar No. 25B" in rendered
+    assert "Jl. Griya Anyar No. 25B" in rendered
     assert "mybrodewata@gmail.com" in rendered
     assert "https://wa.me/6282340623108" in rendered
     assert "+62 823-4062-3108" in rendered
