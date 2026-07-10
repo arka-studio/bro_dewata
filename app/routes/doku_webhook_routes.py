@@ -43,9 +43,12 @@ def _verify_non_snap(request: Request, raw_body: bytes) -> str:
 
 def _verify_snap(request: Request, raw_body: bytes) -> str:
     partner_id = str(request.headers.get("x-partner-id") or "").strip()
-    expected_partner = str(settings.DOKU_SNAP_CLIENT_ID or "").strip()
-    if not expected_partner or not secrets.compare_digest(partner_id, expected_partner):
-        raise HTTPException(status_code=401, detail="Invalid DOKU partner ID")
+    if not partner_id:
+        raise HTTPException(status_code=401, detail="Missing DOKU partner ID")
+    expected_partner = str(settings.DOKU_SNAP_NOTIFICATION_PARTNER_ID or "").strip()
+    if expected_partner and not secrets.compare_digest(partner_id, expected_partner):
+        raise HTTPException(status_code=401, detail="Invalid DOKU notification partner ID")
+
     external_id = str(request.headers.get("x-external-id") or "").strip()
     timestamp = str(request.headers.get("x-timestamp") or "").strip()
     signature = str(request.headers.get("x-signature") or "").strip()
