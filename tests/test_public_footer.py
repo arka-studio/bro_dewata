@@ -1,5 +1,11 @@
+import fastapi
+from fastapi.testclient import TestClient
+from starlette.responses import HTMLResponse
+
 from app.core.public_footer_patch import (
     _footer_variant,
+    _promote_public_footer_middleware,
+    _public_footer_middleware,
     _replace_public_footer,
     _should_rewrite_public_footer,
 )
@@ -76,3 +82,34 @@ def test_internal_and_non_html_responses_are_excluded():
     assert not _should_rewrite_public_footer(_Request("/driver/dashboard"), "text/html")
     assert not _should_rewrite_public_footer(_Request("/"), "application/json")
     assert _should_rewrite_public_footer(_Request("/driver/register"), "text/html")
+
+
+def test_footer_middleware_is_promoted_above_later_middleware():
+    app = fastapi.FastAPI()
+
+    @app.middleware("http")
+    async def later_middleware(request, call_next):
+        return await call_next(request)
+
+    _promote_public_footer_middleware(app)
+
+    first_dispatch = app.user_middleware[0].kwargs.get("dispatch")
+    assert first_dispatch is _public_footer_middleware
+
+
+def test_direct_profile_response_still_gets_shared_footer():
+    app = fastapi.FastAPI()
+
+    @app.middleware("http")
+    async def direct_profile_response(request, call_next):
+        if request.url.path == "/account/profile":
+            return HTMLResponse("<html><head></head><body><main>Profile</main></body></html>")
+        return await call_next(request)
+
+    with TestClient(app) as client:
+        response = client.get("/account/profile")
+
+    assert response.status_code == 200
+    assert response.text.count("data-site-footer") == 1
+    assert 'data-footer-variant="minimal"' in response.text
+    assert "PT BERSAMA BISA ADA" in response.text
