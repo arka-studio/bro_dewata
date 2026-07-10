@@ -6,6 +6,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True, slots=True)
 class PublicSiteConfig:
     brand_name: str
+    brand_url: str
     tagline: str
     legal_company_name: str
     address_line_1: str
@@ -18,6 +19,7 @@ class PublicSiteConfig:
 
 PUBLIC_SITE_CONFIG = PublicSiteConfig(
     brand_name="Bro Dewata",
+    brand_url="https://askgde.com",
     tagline="Your trusted local fixer for effortless discovery across the Island of Gods.",
     legal_company_name="PT BERSAMA BISA ADA",
     address_line_1="Jl. Griya Anyar No. 25B, Pemogan",
