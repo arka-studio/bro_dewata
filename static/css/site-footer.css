@@ -1,0 +1,225 @@
+.bd-site-footer,
+.bd-site-footer * {
+  box-sizing: border-box;
+}
+
+.bd-site-footer {
+  --bd-footer-green: #00b14f;
+  --bd-footer-green-dark: #006e2e;
+  --bd-footer-text: #111827;
+  --bd-footer-muted: #6b7280;
+  --bd-footer-border: #e5e7eb;
+  margin-top: 72px;
+  border-top: 1px solid var(--bd-footer-border);
+  background: #fff;
+  color: var(--bd-footer-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: left;
+}
+
+.bd-site-footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bd-site-footer a:hover {
+  color: var(--bd-footer-green-dark);
+}
+
+.bd-site-footer a:focus-visible {
+  border-radius: 6px;
+  outline: 3px solid rgba(0, 177, 79, 0.24);
+  outline-offset: 3px;
+}
+
+.bd-site-footer__container {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 56px 0 24px;
+}
+
+.bd-site-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.65fr) repeat(3, minmax(150px, 1fr));
+  gap: 36px;
+  align-items: start;
+}
+
+.bd-site-footer__logo-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bd-site-footer__logo {
+  display: block;
+  width: auto;
+  height: 58px;
+  max-width: 206px;
+  object-fit: contain;
+}
+
+.bd-site-footer__tagline,
+.bd-site-footer__operator,
+.bd-site-footer__address,
+.bd-site-footer__contact p {
+  margin: 14px 0 0;
+  color: var(--bd-footer-muted);
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1.75;
+}
+
+.bd-site-footer__operator strong {
+  color: var(--bd-footer-text);
+}
+
+.bd-site-footer__address {
+  margin-top: 8px;
+}
+
+.bd-site-footer__nav,
+.bd-site-footer__contact {
+  min-width: 0;
+}
+
+.bd-site-footer__nav h2,
+.bd-site-footer__contact h2 {
+  margin: 0 0 16px;
+  color: var(--bd-footer-text);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.bd-site-footer__nav a,
+.bd-site-footer__contact a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 10px;
+  color: var(--bd-footer-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bd-site-footer__bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--bd-footer-border);
+}
+
+.bd-site-footer__bottom p {
+  margin: 0;
+  color: var(--bd-footer-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.bd-site-footer--compact {
+  margin-top: 56px;
+}
+
+.bd-site-footer--compact .bd-site-footer__container {
+  padding-top: 44px;
+}
+
+.bd-site-footer--compact .bd-site-footer__grid {
+  grid-template-columns: minmax(260px, 1.5fr) repeat(3, minmax(150px, 1fr));
+  gap: 28px;
+}
+
+.bd-site-footer--minimal {
+  margin-top: 48px;
+}
+
+.bd-site-footer--minimal .bd-site-footer__container {
+  padding-top: 36px;
+}
+
+.bd-site-footer--minimal .bd-site-footer__grid {
+  grid-template-columns: minmax(0, 1.7fr) minmax(220px, 0.8fr);
+}
+
+.bd-site-footer--auth {
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--auth-border, #e5e7eb);
+  background: transparent;
+  text-align: center;
+}
+
+.bd-site-footer__auth-content p {
+  margin: 0 0 7px;
+  color: var(--auth-muted, #6b7280);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.bd-site-footer__auth-content strong,
+.bd-site-footer__auth-content a {
+  color: var(--auth-primary, #006e2e);
+  font-weight: 800;
+}
+
+.bd-site-footer__auth-content span {
+  margin: 0 6px;
+}
+
+.bd-site-footer__auth-copy {
+  opacity: 0.85;
+}
+
+@media (max-width: 980px) {
+  .bd-site-footer__grid,
+  .bd-site-footer--compact .bd-site-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .bd-site-footer {
+    margin-top: 52px;
+  }
+
+  .bd-site-footer__container {
+    width: min(100% - 32px, 1180px);
+    padding: 42px 0 20px;
+  }
+
+  .bd-site-footer__grid,
+  .bd-site-footer--compact .bd-site-footer__grid,
+  .bd-site-footer--minimal .bd-site-footer__grid {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .bd-site-footer__bottom {
+    display: grid;
+    gap: 8px;
+    margin-top: 32px;
+  }
+
+  .bd-site-footer__nav a,
+  .bd-site-footer__contact a {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .bd-site-footer--auth {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .bd-site-footer__auth-content p {
+    font-size: 10.5px;
+  }
+}
