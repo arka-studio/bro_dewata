@@ -38,6 +38,8 @@ def test_full_footer_replaces_legacy_footer():
     assert "mybrodewata@gmail.com" in rendered
     assert "https://wa.me/6282340623108" in rendered
     assert "+62 823-4062-3108" in rendered
+    assert 'href="https://askgde.com"' in rendered
+    assert '>Bro Dewata</a> is a brand operated by' in rendered
     assert "/admin/login" not in rendered
     assert "/static/css/site-footer.css?v=1" in rendered
 
@@ -64,6 +66,7 @@ def test_auth_footer_is_embedded_in_auth_card():
 
     assert rendered.count("data-site-footer") == 1
     assert 'data-footer-variant="auth"' in rendered
+    assert 'href="https://askgde.com"' in rendered
     assert rendered.index("auth-footer") < rendered.index("data-site-footer")
 
 
