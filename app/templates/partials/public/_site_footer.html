@@ -1,0 +1,72 @@
+{% macro site_footer(site, variant='full', year=2026) -%}
+<footer
+  class="bd-site-footer bd-site-footer--{{ variant }}"
+  data-site-footer
+  data-footer-variant="{{ variant }}"
+  aria-labelledby="bd-site-footer-brand"
+>
+  {% if variant == 'auth' %}
+  <div class="bd-site-footer__auth-content">
+    <p><strong>{{ site.brand_name }}</strong> is operated by <strong>{{ site.legal_company_name }}</strong>.</p>
+    <p>
+      <a href="mailto:{{ site.email }}">{{ site.email }}</a>
+      <span aria-hidden="true">•</span>
+      <a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{{ site.whatsapp_display }}</a>
+    </p>
+    <p class="bd-site-footer__auth-copy">&copy; {{ year }} {{ site.legal_company_name }}.</p>
+  </div>
+  {% else %}
+  <div class="bd-site-footer__container">
+    <div class="bd-site-footer__grid">
+      <section class="bd-site-footer__brand-block">
+        <a class="bd-site-footer__logo-link" href="/" aria-label="Bro Dewata home">
+          <img class="bd-site-footer__logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata">
+        </a>
+        <p class="bd-site-footer__tagline">{{ site.tagline }}</p>
+        <p class="bd-site-footer__operator">Operated by <strong>{{ site.legal_company_name }}</strong></p>
+        <address class="bd-site-footer__address">
+          {{ site.address_line_1 }}<br>
+          {{ site.address_line_2 }}
+        </address>
+      </section>
+
+      {% if variant in ['full', 'compact'] %}
+      <nav class="bd-site-footer__nav" aria-label="Explore">
+        <h2>Explore</h2>
+        <a href="/transportation">Transportation</a>
+        <a href="/transportation/rental">Car Rental</a>
+        <a href="/packages">Ready-Made Packages</a>
+        {% if variant == 'full' %}
+        <a href="/packages/custom">Custom Packages</a>
+        <a href="/explore-experience">Bali Experiences</a>
+        {% endif %}
+      </nav>
+
+      <nav class="bd-site-footer__nav" aria-label="Customer support">
+        <h2>Customer Support</h2>
+        <a href="/#contact">Contact Us</a>
+        <a href="/account/bookings">My Bookings</a>
+        <a href="/login">Customer Account</a>
+        <a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>
+      </nav>
+      {% endif %}
+
+      <section class="bd-site-footer__contact">
+        <h2>Contact</h2>
+        <a href="mailto:{{ site.email }}">{{ site.email }}</a>
+        <a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{{ site.whatsapp_display }}</a>
+        {% if variant == 'full' %}
+        <p>Private transport, rentals, curated packages, destinations, and local Bali support.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="bd-site-footer__bottom">
+      <p>&copy; {{ year }} {{ site.legal_company_name }}. {{ site.brand_name }} is a brand operated by {{ site.legal_company_name }}.</p>
+      <p>Bali, Indonesia</p>
+    </div>
+  </div>
+  {% endif %}
+</footer>
+{%- endmacro %}
+{{ site_footer(site, variant, year) }}
