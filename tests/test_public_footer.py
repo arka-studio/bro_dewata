@@ -36,7 +36,8 @@ def test_full_footer_replaces_legacy_footer():
     assert "PT BERSAMA BISA ADA" in rendered
     assert "Jl. Kubu Anyar No. 25B" in rendered
     assert "mybrodewata@gmail.com" in rendered
-    assert "https://wa.me/6281931847396" in rendered
+    assert "https://wa.me/6282340623108" in rendered
+    assert "+62 823-4062-3108" in rendered
     assert "/admin/login" not in rendered
     assert "/static/css/site-footer.css?v=1" in rendered
 
