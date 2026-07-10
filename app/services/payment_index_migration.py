@@ -26,10 +26,7 @@ async def ensure_multi_gateway_payment_indexes() -> None:
         compatible = bool(
             current
             and current.get("unique")
-            and (
-                current.get("sparse")
-                or current.get("partialFilterExpression")
-            )
+            and (current.get("sparse") or current.get("partialFilterExpression"))
         )
         if current and not compatible:
             await payments.drop_index(target_name)
@@ -45,4 +42,12 @@ async def ensure_multi_gateway_payment_indexes() -> None:
         await payments.create_index("gateway")
         await payments.create_index("gateway_reference")
         await payments.create_index("xendit.payment_request_id")
+        await payments.create_index("doku.invoice_number")
+        await payments.create_index("doku.reference_no")
+        await payments.create_index("doku.partner_reference_no")
+        await payments.create_index("doku.virtual_account_no")
+        await payments.create_index("doku.webhook_fingerprints")
+        await payments.create_index("checkout_action.type")
+        await get_collection("doku_webhook_inbox").create_index("fingerprint", unique=True)
+        await get_collection("doku_webhook_inbox").create_index([("resolved", 1), ("received_at", -1)])
         _ready = True
