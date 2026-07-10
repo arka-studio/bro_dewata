@@ -1,0 +1,164 @@
+"""Install one shared public footer across customer-facing HTML responses.
+
+The project currently renders many standalone templates. This middleware follows the
+existing shared-navbar strategy: it removes legacy footer markup after rendering and
+injects one namespaced footer component before the response is returned.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+import re
+
+import fastapi
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from starlette.responses import Response
+
+from app.core.public_site_config import PUBLIC_SITE_CONFIG
+
+
+_ORIGINAL_FASTAPI_INIT = fastapi.FastAPI.__init__
+_TEMPLATE_ROOT = Path(__file__).resolve().parents[1] / "templates"
+_TEMPLATE_ENV = Environment(
+    loader=FileSystemLoader(str(_TEMPLATE_ROOT)),
+    autoescape=select_autoescape(("html", "xml")),
+)
+_FOOTER_TEMPLATE = _TEMPLATE_ENV.get_template("partials/public/_site_footer.html")
+
+_FOOTER_PATTERN = re.compile(r"\s*<footer\b[^>]*>.*?</footer>", re.IGNORECASE | re.DOTALL)
+_HEAD_CLOSE_PATTERN = re.compile(r"</head>", re.IGNORECASE)
+_BODY_CLOSE_PATTERN = re.compile(r"</body>", re.IGNORECASE)
+_AUTH_FOOTER_ANCHOR = re.compile(
+    r"(<div\s+class=[\"'][^\"']*\bauth-footer\b[^\"']*[\"'][^>]*>.*?</div>)",
+    re.IGNORECASE | re.DOTALL,
+)
+_AUTH_PATHS = {"/login", "/register", "/forgot-password"}
+_EXCLUDED_PREFIXES = (
+    "/admin",
+    "/api",
+    "/static",
+    "/vendor",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+)
+
+
+def _should_rewrite_public_footer(request, content_type: str) -> bool:
+    path = request.url.path or "/"
+    if "text/html" not in (content_type or "").lower():
+        return False
+    if path == "/health" or path.startswith(_EXCLUDED_PREFIXES):
+        return False
+    if path.startswith("/driver") and not path.startswith("/driver/register"):
+        return False
+    return True
+
+
+def _footer_variant(path: str) -> str:
+    if path in _AUTH_PATHS:
+        return "auth"
+    if (
+        path.startswith(("/payments", "/payment", "/account", "/driver/register"))
+        or "/payment" in path
+    ):
+        return "minimal"
+    if (
+        "/booking" in path
+        or path.endswith("/result")
+        or path.startswith("/destinations/")
+        or (path.startswith("/packages/") and not path.startswith("/packages/custom"))
+        or (path.startswith("/transportation/rental/") and path != "/transportation/rental/")
+    ):
+        return "compact"
+    return "full"
+
+
+def _render_footer(variant: str) -> str:
+    return _FOOTER_TEMPLATE.render(
+        site=PUBLIC_SITE_CONFIG,
+        variant=variant,
+        year=datetime.now(timezone.utc).year,
+    )
+
+
+def _ensure_stylesheet(html_text: str) -> str:
+    if "/static/css/site-footer.css" in html_text:
+        return html_text
+    stylesheet = (
+        '<link rel="stylesheet" href="/static/css/site-footer.css?v=1" '
+        'data-bd-site-footer-styles>'
+    )
+    html_text, count = _HEAD_CLOSE_PATTERN.subn(stylesheet + "\n</head>", html_text, count=1)
+    return html_text if count else stylesheet + html_text
+
+
+def _inject_before_body_close(html_text: str, footer_html: str) -> str:
+    html_text, count = _BODY_CLOSE_PATTERN.subn(footer_html + "\n</body>", html_text, count=1)
+    return html_text if count else html_text + footer_html
+
+
+def _replace_public_footer(html_text: str, request) -> str:
+    variant = _footer_variant(request.url.path or "/")
+    footer_html = _render_footer(variant)
+    html_text = _ensure_stylesheet(html_text)
+
+    if variant == "auth":
+        # Auth pages intentionally keep their viewport-focused layout. Embed the
+        # minimal legal footer inside the existing card instead of extending it.
+        html_text, count = _AUTH_FOOTER_ANCHOR.subn(
+            lambda match: match.group(1) + "\n" + footer_html,
+            html_text,
+            count=1,
+        )
+        if count:
+            return html_text
+
+    # Remove every legacy footer first. Old inline CSS may remain in templates,
+    # but namespaced bd-site-footer classes prevent collisions.
+    html_text = _FOOTER_PATTERN.sub("", html_text)
+    return _inject_before_body_close(html_text, footer_html)
+
+
+async def _public_footer_middleware(request, call_next):
+    response = await call_next(request)
+    content_type = response.headers.get("content-type", "")
+    if not _should_rewrite_public_footer(request, content_type):
+        return response
+
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk
+
+    try:
+        html_text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        return Response(
+            content=body,
+            status_code=response.status_code,
+            headers=dict(response.headers),
+            media_type=getattr(response, "media_type", None),
+            background=getattr(response, "background", None),
+        )
+
+    updated_html = _replace_public_footer(html_text, request)
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return Response(
+        content=updated_html,
+        status_code=response.status_code,
+        headers=headers,
+        media_type=getattr(response, "media_type", None),
+        background=getattr(response, "background", None),
+    )
+
+
+def _custom_fastapi_init(self, *args, **kwargs):
+    _ORIGINAL_FASTAPI_INIT(self, *args, **kwargs)
+    if not getattr(self.state, "brod_public_footer_middleware_registered", False):
+        self.middleware("http")(_public_footer_middleware)
+        self.state.brod_public_footer_middleware_registered = True
+
+
+fastapi.FastAPI.__init__ = _custom_fastapi_init
