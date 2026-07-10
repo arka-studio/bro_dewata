@@ -44,6 +44,34 @@ def test_full_footer_replaces_legacy_footer():
     assert "/static/css/site-footer.css?v=1" in rendered
 
 
+def test_component_footer_and_following_sections_are_preserved():
+    source = """
+    <html><head></head><body>
+      <main>
+        <section id="hero">Hero section</section>
+        <article class="product-card">
+          <p>Product details</p>
+          <footer class="product-card__footer">Book this product</footer>
+        </article>
+        <section id="reviews">Customer reviews</section>
+        <section id="faq">Frequently asked questions</section>
+      </main>
+      <footer class="footer"><a href="/admin/login">Legacy site footer</a></footer>
+    </body></html>
+    """
+
+    rendered = _replace_public_footer(source, _Request("/"))
+
+    assert "Hero section" in rendered
+    assert "Product details" in rendered
+    assert "Book this product" in rendered
+    assert "Customer reviews" in rendered
+    assert "Frequently asked questions" in rendered
+    assert rendered.count("product-card__footer") == 1
+    assert rendered.count("data-site-footer") == 1
+    assert "Legacy site footer" not in rendered
+
+
 def test_payment_page_gets_minimal_footer():
     source = "<html><head></head><body><main>Payment</main></body></html>"
 
