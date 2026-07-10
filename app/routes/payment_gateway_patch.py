@@ -13,6 +13,7 @@ from app.services.payment_service import now_utc
 
 logger = logging.getLogger(__name__)
 _previous_sync_pending_payment = payment_routes._sync_pending_payment
+DOKU_STATUS_SYNC_INTERVAL_SECONDS = 60
 
 
 async def _find_gateway_reusable_payment(booking_oid: ObjectId, payment_method: str):
@@ -41,8 +42,12 @@ async def _sync_gateway_pending_payment(payment):
     if gateway != "doku":
         return await _previous_sync_pending_payment(payment)
 
+    now = now_utc()
+    created_at = payment.get("created_at")
+    if created_at and created_at > now - timedelta(seconds=DOKU_STATUS_SYNC_INTERVAL_SECONDS):
+        return payment
     last_sync = payment.get("last_provider_sync_at")
-    if last_sync and last_sync > now_utc() - timedelta(seconds=10):
+    if last_sync and last_sync > now - timedelta(seconds=DOKU_STATUS_SYNC_INTERVAL_SECONDS):
         return payment
     adapter = ADAPTERS.get("doku")
     if not adapter:
@@ -50,7 +55,7 @@ async def _sync_gateway_pending_payment(payment):
 
     await get_collection("payments").update_one(
         {"_id": payment["_id"]},
-        {"$set": {"last_provider_sync_at": now_utc()}},
+        {"$set": {"last_provider_sync_at": now}},
     )
     try:
         payload = await adapter.sync_payment(payment)
