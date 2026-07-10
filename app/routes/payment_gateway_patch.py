@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+
+from bson import ObjectId
+
+from app.core.database import get_collection
+from app.routes import checkout_routes, payment_routes
+from app.services.doku.webhook_service import apply_doku_status_payload
+from app.services.payment_flow_service import ADAPTERS
+from app.services.payment_service import now_utc
+
+logger = logging.getLogger(__name__)
+_previous_sync_pending_payment = payment_routes._sync_pending_payment
+
+
+async def _find_gateway_reusable_payment(booking_oid: ObjectId, payment_method: str):
+    return await get_collection("payments").find_one(
+        {
+            "source.collection": "bookings",
+            "source.id": booking_oid,
+            "selected_payment_method": payment_method,
+            "status": {"$in": ["pending", "payment_review"]},
+            "expires_at": {"$gt": now_utc()},
+            "$or": [
+                {"checkout_action.type": {"$in": ["midtrans_snap", "present_to_customer", "redirect"]}},
+                {"midtrans.snap_token": {"$exists": True, "$nin": [None, ""]}},
+                {"xendit.payment_request_id": {"$exists": True, "$nin": [None, ""]}},
+                {"doku.invoice_number": {"$exists": True, "$nin": [None, ""]}},
+            ],
+        },
+        sort=[("created_at", -1)],
+    )
+
+
+async def _sync_gateway_pending_payment(payment):
+    if not payment or payment.get("status") not in {"pending", "payment_review"}:
+        return payment
+    gateway = str(payment.get("gateway") or "midtrans").strip().lower()
+    if gateway != "doku":
+        return await _previous_sync_pending_payment(payment)
+
+    last_sync = payment.get("last_provider_sync_at")
+    if last_sync and last_sync > now_utc() - timedelta(seconds=10):
+        return payment
+    adapter = ADAPTERS.get("doku")
+    if not adapter:
+        return payment
+
+    await get_collection("payments").update_one(
+        {"_id": payment["_id"]},
+        {"$set": {"last_provider_sync_at": now_utc()}},
+    )
+    try:
+        payload = await adapter.sync_payment(payment)
+    except Exception as exc:
+        logger.warning("Unable to sync DOKU payment %s: %s", payment.get("payment_code"), exc)
+        await get_collection("payments").update_one(
+            {"_id": payment["_id"]},
+            {"$set": {"last_provider_sync_error": str(exc), "updated_at": now_utc()}},
+        )
+        return payment
+    if not payload:
+        return payment
+
+    result = await apply_doku_status_payload(payment, payload)
+    return result.get("payment") or await get_collection("payments").find_one({"_id": payment["_id"]})
+
+
+checkout_routes._find_reusable_payment = _find_gateway_reusable_payment
+payment_routes._find_reusable_payment = _find_gateway_reusable_payment
+payment_routes._sync_pending_payment = _sync_gateway_pending_payment
