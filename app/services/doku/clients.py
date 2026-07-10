@@ -26,6 +26,27 @@ class DokuAPIError(RuntimeError):
         self.payload = payload
 
 
+def _remove_empty_optional_values(value: Any) -> Any:
+    if isinstance(value, dict):
+        cleaned: dict[str, Any] = {}
+        for key, item in value.items():
+            normalized = _remove_empty_optional_values(item)
+            if normalized is None or normalized == "" or normalized == {} or normalized == []:
+                continue
+            cleaned[str(key)] = normalized
+        return cleaned
+    if isinstance(value, list):
+        return [
+            normalized
+            for item in value
+            if (normalized := _remove_empty_optional_values(item)) is not None
+            and normalized != ""
+            and normalized != {}
+            and normalized != []
+        ]
+    return value
+
+
 class DokuCheckoutClient:
     checkout_path = "/checkout/v1/payment"
 
@@ -46,7 +67,8 @@ class DokuCheckoutClient:
     ) -> dict[str, Any]:
         if not self.configured:
             raise DokuAPIError("DOKU Checkout credentials are not configured")
-        raw_body = compact_json_bytes(payload) if payload is not None else None
+        normalized_payload = _remove_empty_optional_values(payload) if payload is not None else None
+        raw_body = compact_json_bytes(normalized_payload) if normalized_payload is not None else None
         request_id = str(uuid.uuid4())
         timestamp = utc_timestamp()
         signature = build_non_snap_signature(
@@ -179,7 +201,8 @@ class DokuSnapClient:
         channel_id: str = "H2H",
     ) -> dict[str, Any]:
         access_token = await self.get_access_token()
-        raw_body = compact_json_bytes(payload)
+        normalized_payload = _remove_empty_optional_values(payload)
+        raw_body = compact_json_bytes(normalized_payload)
         timestamp = snap_timestamp()
         external_id = numeric_external_id()
         signature = build_snap_signature(
