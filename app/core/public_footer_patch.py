@@ -3,6 +3,7 @@
 The project currently renders many standalone templates. This middleware follows the
 existing shared-navbar strategy: it replaces only the final page-level footer after
 rendering and injects one namespaced footer component before the response is returned.
+HTML fragments used for progressive page sections are passed through unchanged.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ _FOOTER_TEMPLATE = _TEMPLATE_ENV.get_template("partials/public/_site_footer.html
 _FOOTER_PATTERN = re.compile(r"\s*<footer\b[^>]*>.*?</footer>", re.IGNORECASE | re.DOTALL)
 _HEAD_CLOSE_PATTERN = re.compile(r"</head>", re.IGNORECASE)
 _BODY_CLOSE_PATTERN = re.compile(r"</body>", re.IGNORECASE)
+_HTML_OPEN_PATTERN = re.compile(r"<html\b", re.IGNORECASE)
+_BODY_OPEN_PATTERN = re.compile(r"<body\b", re.IGNORECASE)
 _AUTH_FOOTER_ANCHOR = re.compile(
     r"(<div\s+class=[\"'][^\"']*\bauth-footer\b[^\"']*[\"'][^>]*>.*?</div>)",
     re.IGNORECASE | re.DOTALL,
@@ -54,6 +57,11 @@ def _should_rewrite_public_footer(request, content_type: str) -> bool:
     if path.startswith("/driver") and not path.startswith("/driver/register"):
         return False
     return True
+
+
+def _is_full_html_document(html_text: str) -> bool:
+    """Return True only for complete HTML documents, never section fragments."""
+    return bool(_HTML_OPEN_PATTERN.search(html_text) and _BODY_OPEN_PATTERN.search(html_text))
 
 
 def _footer_variant(path: str) -> str:
@@ -138,6 +146,18 @@ def _replace_public_footer(html_text: str, request) -> str:
     return _inject_before_body_close(html_text, footer_html)
 
 
+def _response_with_body(response, body: bytes | str) -> Response:
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return Response(
+        content=body,
+        status_code=response.status_code,
+        headers=headers,
+        media_type=getattr(response, "media_type", None),
+        background=getattr(response, "background", None),
+    )
+
+
 async def _public_footer_middleware(request, call_next):
     response = await call_next(request)
     content_type = response.headers.get("content-type", "")
@@ -151,24 +171,16 @@ async def _public_footer_middleware(request, call_next):
     try:
         html_text = body.decode("utf-8")
     except UnicodeDecodeError:
-        return Response(
-            content=body,
-            status_code=response.status_code,
-            headers=dict(response.headers),
-            media_type=getattr(response, "media_type", None),
-            background=getattr(response, "background", None),
-        )
+        return _response_with_body(response, body)
+
+    # Progressive endpoints such as /home/sections/{section_name} return an HTML
+    # fragment. Adding a stylesheet/footer makes the browser replace the intended
+    # section with the injected element, so fragments must remain byte-for-byte intact.
+    if not _is_full_html_document(html_text):
+        return _response_with_body(response, body)
 
     updated_html = _replace_public_footer(html_text, request)
-    headers = dict(response.headers)
-    headers.pop("content-length", None)
-    return Response(
-        content=updated_html,
-        status_code=response.status_code,
-        headers=headers,
-        media_type=getattr(response, "media_type", None),
-        background=getattr(response, "background", None),
-    )
+    return _response_with_body(response, updated_html)
 
 
 def _is_public_footer_middleware(entry) -> bool:
