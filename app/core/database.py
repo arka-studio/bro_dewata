@@ -16,6 +16,7 @@ import logging
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.core.config import settings
+from app.core import public_footer_patch as _public_footer_patch  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
