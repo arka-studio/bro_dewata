@@ -69,6 +69,7 @@ class Settings(BaseSettings):
     DOKU_SNAP_PRIVATE_KEY_PATH: str = "credentials/doku/merchant_private_key.pem"
     DOKU_SNAP_BASE_URL: str = "https://api-sandbox.doku.com"
     DOKU_SNAP_MERCHANT_ID: str = ""
+    DOKU_SNAP_NOTIFICATION_PARTNER_ID: str = ""
     DOKU_QRIS_TERMINAL_ID: str = "A01"
     DOKU_QRIS_POSTAL_CODE: str = "80361"
     DOKU_QRIS_FEE_TYPE: str = "1"
