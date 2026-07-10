@@ -28,7 +28,6 @@ async def _find_gateway_reusable_payment(booking_oid: ObjectId, payment_method: 
                 {"checkout_action.type": {"$in": ["midtrans_snap", "present_to_customer", "redirect"]}},
                 {"midtrans.snap_token": {"$exists": True, "$nin": [None, ""]}},
                 {"xendit.payment_request_id": {"$exists": True, "$nin": [None, ""]}},
-                {"doku.invoice_number": {"$exists": True, "$nin": [None, ""]}},
             ],
         },
         sort=[("created_at", -1)],
