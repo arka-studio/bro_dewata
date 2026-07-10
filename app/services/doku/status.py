@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+_TEXT_STATUS_MAP = {
+    "PENDING": "pending",
+    "PROCESSING": "pending",
+    "REDIRECT": "pending",
+    "AUTHORIZED": "payment_review",
+    "SUCCESS": "paid",
+    "PAID": "paid",
+    "SETTLED": "paid",
+    "COMPLETED": "paid",
+    "FAILED": "failed",
+    "DENIED": "failed",
+    "EXPIRED": "expired",
+    "CANCELLED": "cancelled",
+    "CANCELED": "cancelled",
+    "REFUNDED": "refunded",
+    "TIMEOUT": "payment_review",
+}
+
+_CODE_STATUS_MAP = {
+    "00": "paid",
+    "01": "pending",
+    "02": "pending",
+    "03": "pending",
+    "04": "refunded",
+    "05": "cancelled",
+    "06": "failed",
+    "07": "expired",
+}
+
+
+def _dig(payload: dict[str, Any], *path: str) -> Any:
+    value: Any = payload
+    for key in path:
+        if not isinstance(value, dict):
+            return None
+        value = value.get(key)
+    return value
+
+
+def provider_status(payload: dict[str, Any]) -> str:
+    candidates = [
+        payload.get("transactionStatus"),
+        payload.get("latestTransactionStatus"),
+        payload.get("paymentFlagStatus"),
+        payload.get("status"),
+        _dig(payload, "transaction", "status"),
+        _dig(payload, "order", "status"),
+        _dig(payload, "virtualAccountData", "paymentFlagStatus"),
+        _dig(payload, "virtualAccountData", "latestTransactionStatus"),
+        _dig(payload, "qrData", "latestTransactionStatus"),
+        _dig(payload, "response", "transaction", "status"),
+    ]
+    for candidate in candidates:
+        value = str(candidate or "").strip().upper()
+        if value:
+            return value
+    if _dig(payload, "virtualAccountData", "paidAmount") or payload.get("paidAmount"):
+        return "SUCCESS"
+    return ""
+
+
+def map_doku_status(payload: dict[str, Any], *, current_status: str = "pending", integration_mode: str = "") -> str:
+    raw = provider_status(payload)
+    mapped = _CODE_STATUS_MAP.get(raw, _TEXT_STATUS_MAP.get(raw, current_status or "pending"))
+    if integration_mode == "checkout" and raw == "FAILED" and current_status in {"pending", "payment_review"}:
+        return current_status or "pending"
+    if current_status == "paid" and mapped not in {"paid", "refunded"}:
+        return "paid"
+    if current_status == "refunded":
+        return "refunded"
+    return mapped
+
+
+def parse_amount(value: Any) -> Decimal | None:
+    if isinstance(value, dict):
+        value = value.get("value") or value.get("amount")
+    if value in (None, ""):
+        return None
+    try:
+        return Decimal(str(value).replace(",", "")).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+
+def webhook_amount(payload: dict[str, Any]) -> Decimal | None:
+    candidates = [
+        payload.get("paidAmount"),
+        payload.get("amount"),
+        payload.get("transAmount"),
+        _dig(payload, "order", "amount"),
+        _dig(payload, "virtualAccountData", "paidAmount"),
+        _dig(payload, "virtualAccountData", "totalAmount"),
+        _dig(payload, "response", "order", "amount"),
+    ]
+    for candidate in candidates:
+        parsed = parse_amount(candidate)
+        if parsed is not None:
+            return parsed
+    return None
+
+
+def payment_identifiers(payload: dict[str, Any]) -> dict[str, str]:
+    candidates = {
+        "invoice_number": (
+            _dig(payload, "order", "invoice_number")
+            or _dig(payload, "order", "invoiceNumber")
+            or payload.get("invoice_number")
+            or payload.get("invoiceNumber")
+        ),
+        "trx_id": payload.get("trxId") or _dig(payload, "virtualAccountData", "trxId"),
+        "reference_no": (
+            payload.get("referenceNo")
+            or payload.get("originalReferenceNo")
+            or _dig(payload, "virtualAccountData", "referenceNo")
+        ),
+        "partner_reference_no": (
+            payload.get("partnerReferenceNo")
+            or payload.get("originalPartnerReferenceNo")
+            or _dig(payload, "virtualAccountData", "partnerReferenceNo")
+        ),
+        "virtual_account_no": (
+            payload.get("virtualAccountNo") or _dig(payload, "virtualAccountData", "virtualAccountNo")
+        ),
+    }
+    return {key: str(value).strip() for key, value in candidates.items() if str(value or "").strip()}
+
+
+def paid_at_from_payload(payload: dict[str, Any]) -> datetime | None:
+    candidates = [
+        payload.get("transactionDate"),
+        payload.get("paidTime"),
+        payload.get("paymentDate"),
+        _dig(payload, "virtualAccountData", "paidTime"),
+        _dig(payload, "transaction", "date"),
+    ]
+    for value in candidates:
+        text = str(value or "").strip()
+        if not text:
+            continue
+        try:
+            return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(timezone.utc)
+        except ValueError:
+            continue
+    return None
