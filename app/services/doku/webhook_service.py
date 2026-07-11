@@ -92,7 +92,7 @@ def _status_values(payment: dict[str, Any], payload: dict[str, Any]) -> tuple[di
         values["doku.partner_reference_no"] = identifiers["partner_reference_no"]
     if identifiers.get("virtual_account_no"):
         values["doku.virtual_account_no"] = identifiers["virtual_account_no"]
-    va_data = payload.get("virtualAccountData") or {}
+    va_data = payload.get("virtualAccountData") if isinstance(payload.get("virtualAccountData"), dict) else payload
     if va_data.get("paymentRequestId"):
         values["doku.payment_request_id"] = va_data.get("paymentRequestId")
     return values, status, paid_at
