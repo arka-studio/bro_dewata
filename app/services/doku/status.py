@@ -43,6 +43,32 @@ def _dig(payload: dict[str, Any], *path: str) -> Any:
     return value
 
 
+def parse_amount(value: Any) -> Decimal | None:
+    if isinstance(value, dict):
+        value = value.get("value") or value.get("amount")
+    if value in (None, ""):
+        return None
+    try:
+        return Decimal(str(value).replace(",", "")).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+
+def _confirmed_va_payment(payload: dict[str, Any]) -> bool:
+    va_data = payload.get("virtualAccountData") if isinstance(payload.get("virtualAccountData"), dict) else payload
+    payment_request_id = str(va_data.get("paymentRequestId") or payload.get("paymentRequestId") or "").strip()
+    paid_amount = parse_amount(va_data.get("paidAmount") or payload.get("paidAmount"))
+    paid_time = str(
+        va_data.get("paidTime")
+        or va_data.get("trxDateTime")
+        or payload.get("paidTime")
+        or payload.get("trxDateTime")
+        or payload.get("transactionDate")
+        or ""
+    ).strip()
+    return bool(payment_request_id and paid_amount is not None and paid_amount > 0 and paid_time)
+
+
 def provider_status(payload: dict[str, Any]) -> str:
     candidates = [
         payload.get("transactionStatus"),
@@ -60,7 +86,7 @@ def provider_status(payload: dict[str, Any]) -> str:
         value = str(candidate or "").strip().upper()
         if value:
             return value
-    if _dig(payload, "virtualAccountData", "paidAmount") or payload.get("paidAmount"):
+    if _confirmed_va_payment(payload):
         return "SUCCESS"
     return ""
 
@@ -75,17 +101,6 @@ def map_doku_status(payload: dict[str, Any], *, current_status: str = "pending",
     if current_status == "refunded":
         return "refunded"
     return mapped
-
-
-def parse_amount(value: Any) -> Decimal | None:
-    if isinstance(value, dict):
-        value = value.get("value") or value.get("amount")
-    if value in (None, ""):
-        return None
-    try:
-        return Decimal(str(value).replace(",", "")).quantize(Decimal("0.01"))
-    except (InvalidOperation, ValueError, TypeError):
-        return None
 
 
 def webhook_amount(payload: dict[str, Any]) -> Decimal | None:
@@ -136,7 +151,9 @@ def paid_at_from_payload(payload: dict[str, Any]) -> datetime | None:
         payload.get("transactionDate"),
         payload.get("paidTime"),
         payload.get("paymentDate"),
+        payload.get("trxDateTime"),
         _dig(payload, "virtualAccountData", "paidTime"),
+        _dig(payload, "virtualAccountData", "trxDateTime"),
         _dig(payload, "transaction", "date"),
     ]
     for value in candidates:
