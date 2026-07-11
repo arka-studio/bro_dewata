@@ -61,6 +61,16 @@
     .code{display:block;margin:16px 0 0;padding:15px;background:#fff;border:1px dashed #a7b0aa;border-radius:14px;font-size:20px;font-weight:800;overflow-wrap:anywhere}
     #payment-qr{display:flex;justify-content:center;margin-top:18px}
     #payment-qr img{max-width:250px;width:100%;height:auto}
+    .copy-value{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+    .copy-value strong{font-variant-numeric:tabular-nums}
+    .copy-btn{position:relative;display:inline-grid;place-items:center;flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid var(--border);border-radius:11px;background:#fff;color:var(--green-dark);cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+    .copy-btn:hover{background:var(--green-soft);border-color:#b8dfc8}
+    .copy-btn:active{transform:scale(.94)}
+    .copy-btn:focus-visible{outline:3px solid rgba(0,177,79,.22);outline-offset:2px}
+    .copy-btn .material-symbols-outlined{color:inherit;font-size:20px;line-height:1}
+    .copy-btn.copied{background:var(--green-soft);border-color:#b8dfc8}
+    .copy-feedback{position:absolute;right:0;bottom:calc(100% + 7px);padding:5px 8px;border-radius:8px;background:#111827;color:#fff!important;font-size:11px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transform:translateY(3px);transition:opacity .15s ease,transform .15s ease}
+    .copy-btn.copied .copy-feedback{opacity:1;transform:translateY(0)}
     .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
     .payment-btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;border:1px solid var(--border);border-radius:999px;background:#fff;font-size:13px;font-weight:800}
     .payment-btn.primary{background:var(--green);border-color:var(--green);color:#fff}
@@ -80,6 +90,7 @@
       .card{padding:24px;border-radius:22px}
       .row{display:grid;gap:6px}
       .row strong{text-align:left}
+      .copy-value{justify-content:flex-start}
       .actions{display:grid}
       .payment-btn{width:100%}
     }
@@ -88,6 +99,7 @@
 <body>
   {% set action = payment.checkout_action or {} %}
   {% set action_type = action.get('type') or '' %}
+  {% set presentation = action.get('presentation') or '' %}
   {% set value = action.get('value') or '' %}
   {% set values = action.get('values') or [] %}
   {% set value_type = action.get('value_type') or '' %}
@@ -148,10 +160,33 @@
         <p class="muted">Use these details in your banking application.</p>
         {% if values %}
           {% for item in values %}
-          <div class="row"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>
+          <div class="row">
+            <span>{{ item.label }}</span>
+            {% if presentation == 'virtual_account' %}
+            <div class="copy-value">
+              <strong>{{ item.value }}</strong>
+              <button class="copy-btn" type="button" data-copy-value="{{ item.value }}" aria-label="Copy {{ item.label }}" title="Copy {{ item.label }}">
+                <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+                <span class="copy-feedback" aria-live="polite">Copied</span>
+              </button>
+            </div>
+            {% else %}
+            <strong>{{ item.value }}</strong>
+            {% endif %}
+          </div>
           {% endfor %}
         {% else %}
+          {% if presentation == 'virtual_account' %}
+          <div class="copy-value" style="justify-content:center;margin-top:16px">
+            <code class="code" style="margin:0">{{ value }}</code>
+            <button class="copy-btn" type="button" data-copy-value="{{ value }}" aria-label="Copy virtual account number" title="Copy virtual account number">
+              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+              <span class="copy-feedback" aria-live="polite">Copied</span>
+            </button>
+          </div>
+          {% else %}
           <code class="code">{{ value }}</code>
+          {% endif %}
         {% endif %}
         {% endif %}
       </div>
@@ -206,6 +241,47 @@
         const open=menu.classList.toggle('open');
         toggle.setAttribute('aria-expanded',open?'true':'false');
         toggle.setAttribute('aria-label',open?'Close menu':'Open menu');
+      });
+    })();
+
+    (function(){
+      const buttons=document.querySelectorAll('.copy-btn[data-copy-value]');
+      if(!buttons.length)return;
+
+      async function copyText(value){
+        if(navigator.clipboard&&window.isSecureContext){
+          await navigator.clipboard.writeText(value);
+          return;
+        }
+        const input=document.createElement('textarea');
+        input.value=value;
+        input.setAttribute('readonly','');
+        input.style.position='fixed';
+        input.style.opacity='0';
+        document.body.appendChild(input);
+        input.select();
+        const copied=document.execCommand('copy');
+        input.remove();
+        if(!copied)throw new Error('Copy failed');
+      }
+
+      buttons.forEach(function(button){
+        button.addEventListener('click',async function(){
+          const icon=button.querySelector('.material-symbols-outlined');
+          try{
+            await copyText(button.dataset.copyValue||'');
+            button.classList.add('copied');
+            button.setAttribute('aria-label','Virtual account number copied');
+            if(icon)icon.textContent='check';
+            window.setTimeout(function(){
+              button.classList.remove('copied');
+              button.setAttribute('aria-label',button.getAttribute('title')||'Copy virtual account number');
+              if(icon)icon.textContent='content_copy';
+            },1600);
+          }catch(error){
+            button.setAttribute('title','Unable to copy. Press and hold the number.');
+          }
+        });
       });
     })();
   </script>
