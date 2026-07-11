@@ -55,18 +55,18 @@ def parse_amount(value: Any) -> Decimal | None:
 
 
 def _confirmed_va_payment(payload: dict[str, Any]) -> bool:
+    """DOKU documents paymentRequestId as mandatory when VA payment happened."""
     va_data = payload.get("virtualAccountData") if isinstance(payload.get("virtualAccountData"), dict) else payload
     payment_request_id = str(va_data.get("paymentRequestId") or payload.get("paymentRequestId") or "").strip()
     paid_amount = parse_amount(va_data.get("paidAmount") or payload.get("paidAmount"))
-    paid_time = str(
-        va_data.get("paidTime")
-        or va_data.get("trxDateTime")
-        or payload.get("paidTime")
-        or payload.get("trxDateTime")
-        or payload.get("transactionDate")
-        or ""
-    ).strip()
-    return bool(payment_request_id and paid_amount is not None and paid_amount > 0 and paid_time)
+    return bool(payment_request_id and paid_amount is not None and paid_amount > 0)
+
+
+def _payment_flag_reason(payload: dict[str, Any]) -> str:
+    reason = _dig(payload, "virtualAccountData", "paymentFlagReason") or payload.get("paymentFlagReason")
+    if isinstance(reason, dict):
+        reason = reason.get("english") or reason.get("indonesia")
+    return str(reason or "").strip().upper()
 
 
 def provider_status(payload: dict[str, Any]) -> str:
@@ -86,6 +86,18 @@ def provider_status(payload: dict[str, Any]) -> str:
         value = str(candidate or "").strip().upper()
         if value:
             return value
+
+    reason = _payment_flag_reason(payload)
+    if reason:
+        if any(word in reason for word in ("PENDING", "BELUM TERBAYAR", "UNPAID")):
+            return "PENDING"
+        if any(word in reason for word in ("SUCCESS", "PAID", "TERBAYAR")):
+            return "SUCCESS"
+        if "EXPIRED" in reason or "KADALUARSA" in reason:
+            return "EXPIRED"
+        if "FAILED" in reason or "GAGAL" in reason:
+            return "FAILED"
+
     if _confirmed_va_payment(payload):
         return "SUCCESS"
     return ""
