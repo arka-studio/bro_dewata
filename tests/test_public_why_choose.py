@@ -1,0 +1,118 @@
+import asyncio
+import json
+import re
+from pathlib import Path
+
+from starlette.requests import Request
+
+from app import _replace_public_nav
+from app.core.public_footer_patch import _replace_public_footer
+from app.routes import public_why_choose
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _request(path: str = public_why_choose.PAGE_PATH) -> Request:
+    return Request(
+        {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": "GET",
+            "scheme": "https",
+            "path": path,
+            "raw_path": path.encode("utf-8"),
+            "query_string": b"",
+            "headers": [],
+            "client": ("testclient", 50000),
+            "server": ("brodewata.com", 443),
+        }
+    )
+
+
+def _json_ld_from_html(html: str) -> dict:
+    match = re.search(
+        r'<script type="application/ld\+json">\s*(.*?)\s*</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert match, "JSON-LD script was not rendered"
+    return json.loads(match.group(1))
+
+
+def test_why_choose_json_ld_graph_is_complete_and_faq_is_synced():
+    payload = public_why_choose._build_json_ld("https://brodewata.com")
+    graph = payload["@graph"]
+    graph_types = {
+        node_type
+        for node in graph
+        for node_type in (
+            node["@type"] if isinstance(node["@type"], list) else [node["@type"]]
+        )
+    }
+
+    assert {"TravelAgency", "LocalBusiness", "WebSite", "WebPage", "Article", "BreadcrumbList", "FAQPage"} <= graph_types
+
+    faq_page = next(node for node in graph if node["@type"] == "FAQPage")
+    assert len(faq_page["mainEntity"]) == len(public_why_choose.FAQ_ITEMS)
+    assert [item["name"] for item in faq_page["mainEntity"]] == [
+        item["question"] for item in public_why_choose.FAQ_ITEMS
+    ]
+    assert faq_page["url"] == "https://brodewata.com/why-choose-bro-dewata#frequently-asked-questions"
+
+
+def test_why_choose_template_renders_metadata_content_and_shared_chrome(monkeypatch):
+    monkeypatch.setattr(
+        public_why_choose,
+        "_normalized_base_url",
+        lambda: "https://brodewata.com",
+    )
+    request = _request()
+    response = asyncio.run(public_why_choose.why_choose_bro_dewata(request))
+    html = response.body.decode("utf-8")
+
+    assert response.status_code == 200
+    assert '<h1 id="why-page-title"' in html
+    assert '<link rel="canonical" href="https://brodewata.com/why-choose-bro-dewata">' in html
+    assert html.count('<details class="why-faq-item">') == len(public_why_choose.FAQ_ITEMS)
+    assert '<header class="site-header"></header>' in html
+    assert '<footer class="footer"></footer>' in html
+    assert "/static/css/why-choose.css?v=1" in html
+
+    json_ld = _json_ld_from_html(html)
+    assert json_ld["@context"] == "https://schema.org"
+
+    with_nav = _replace_public_nav(html, request, None)
+    rendered = _replace_public_footer(with_nav, request)
+
+    assert "bd-public-header" in rendered
+    assert "BRO_DEWATA_CUSTOMER_AUTH" in rendered
+    assert 'href="/transportation"' in rendered
+    assert 'href="/packages"' in rendered
+    assert rendered.count("data-site-footer") == 1
+    assert 'data-footer-variant="full"' in rendered
+    assert "PT BERSAMA BISA ADA" in rendered
+    assert '<header class="site-header"></header>' not in rendered
+    assert '<footer class="footer"></footer>' not in rendered
+
+
+def test_homepage_why_choose_section_is_a_safe_new_tab_link():
+    home_template = (ROOT / "app/templates/public/home.html").read_text(encoding="utf-8")
+
+    assert 'class="why-section-link"' in home_template
+    assert 'href="/why-choose-bro-dewata"' in home_template
+    assert 'target="_blank"' in home_template
+    assert 'rel="noopener noreferrer"' in home_template
+    assert "Read why travelers choose Bro Dewata. Opens in a new tab." in home_template
+    assert "open_in_new" in home_template
+
+
+def test_why_choose_route_is_registered_once():
+    matches = [
+        route
+        for route in public_why_choose.router.routes
+        if getattr(route, "path", None) == public_why_choose.PAGE_PATH
+        and "GET" in (getattr(route, "methods", set()) or set())
+    ]
+    assert len(matches) == 1
