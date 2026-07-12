@@ -28,11 +28,21 @@
   {{ json_ld | tojson }}
   </script>
 
+  <style id="why-critical-css">
+    :root{--surface:#f8f9fa;--card:#fff;--text:#111827;--muted:#6b7280;--green:#00b14f;--green-dark:#006e2e;--green-soft:#e6f7ed;--border:#e5e7eb;--shadow:0 24px 70px rgba(17,24,39,.08)}
+    *{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}.why-page{overflow:hidden}.why-container{width:min(1180px,calc(100% - 40px));margin:0 auto}.why-eyebrow{margin:0 0 14px;color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.why-title{margin:0;max-width:900px;font-size:clamp(42px,6vw,72px);line-height:1.02;letter-spacing:-.05em;font-weight:800}.why-lead{margin:24px 0 0;max-width:760px;color:var(--muted);font-size:18px;line-height:1.75}.why-breadcrumb-wrap{border-bottom:1px solid var(--border);background:rgba(255,255,255,.72)}.why-breadcrumb{min-height:52px;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;font-weight:700}.why-breadcrumb a{text-decoration:none}.why-breadcrumb .material-symbols-outlined{font-size:17px}.why-hero{position:relative;padding:88px 0 80px;background:radial-gradient(circle at 92% 8%,rgba(0,177,79,.16),transparent 30%),radial-gradient(circle at 12% 88%,rgba(0,110,46,.08),transparent 32%),var(--surface)}.why-hero-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(320px,.82fr);gap:54px;align-items:center}.why-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.why-btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);border-radius:999px;padding:0 22px;background:#fff;color:var(--text);text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.why-btn-primary{border-color:var(--green);background:var(--green);color:#fff}.why-hero-card{border:1px solid rgba(0,110,46,.13);border-radius:30px;padding:28px;background:rgba(255,255,255,.9);box-shadow:var(--shadow)}.why-hero-card h2{margin:0 0 18px;font-size:20px;letter-spacing:-.025em}.why-hero-pillar{display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:start;padding:16px 0;border-top:1px solid var(--border)}.why-hero-pillar:first-of-type{border-top:0;padding-top:0}.why-hero-pillar:last-child{padding-bottom:0}.why-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:var(--green-soft);color:var(--green-dark)}.why-icon .material-symbols-outlined{font-size:25px}.why-hero-pillar strong{display:block;margin:2px 0 5px;font-size:15px}.why-hero-pillar p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}.why-anchor-nav-wrap{background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.why-anchor-nav{min-height:70px;display:flex;align-items:center;gap:10px;overflow-x:auto;scrollbar-width:none}.why-anchor-nav a{flex:0 0 auto;min-height:38px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:0 15px;background:#fff;color:#374151;text-decoration:none;font-size:12px;font-weight:800}
+    @media(max-width:980px){.why-hero-grid{grid-template-columns:1fr;gap:34px}}
+    @media(max-width:700px){.why-container{width:min(100% - 32px,1180px)}.why-hero{padding:60px 0}.why-title{font-size:42px}.why-lead{font-size:16px}.why-actions{display:grid}.why-btn{width:100%}}
+  </style>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/why-choose.css?v=1">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,arrow_forward,check_circle,chevron_right,groups,help,menu,multiple_stop,open_in_new,remove,route,search,support_agent,verified&amp;display=block" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/css/why-choose.css?v=2" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/static/css/why-choose.css?v=2"></noscript>
+  <link rel="stylesheet" href="/static/css/site-footer.css?v=1" media="print" onload="this.media='all'" data-bd-site-footer-styles>
+  <noscript><link rel="stylesheet" href="/static/css/site-footer.css?v=1"></noscript>
 </head>
 <body>
   <header class="site-header"></header>
