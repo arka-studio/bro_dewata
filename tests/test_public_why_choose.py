@@ -78,7 +78,7 @@ def test_why_choose_template_renders_metadata_content_and_shared_chrome(monkeypa
     assert html.count('<details class="why-faq-item">') == len(public_why_choose.FAQ_ITEMS)
     assert '<header class="site-header"></header>' in html
     assert '<footer class="footer"></footer>' in html
-    assert "/static/css/why-choose.css?v=1" in html
+    assert "/static/css/why-choose.css?v=2" in html
 
     json_ld = _json_ld_from_html(html)
     assert json_ld["@context"] == "https://schema.org"
@@ -95,6 +95,23 @@ def test_why_choose_template_renders_metadata_content_and_shared_chrome(monkeypa
     assert "PT BERSAMA BISA ADA" in rendered
     assert '<header class="site-header"></header>' not in rendered
     assert '<footer class="footer"></footer>' not in rendered
+
+
+def test_why_choose_avoids_heavy_render_blocking_font_and_css_requests(monkeypatch):
+    monkeypatch.setattr(
+        public_why_choose,
+        "_normalized_base_url",
+        lambda: "https://brodewata.com",
+    )
+    response = asyncio.run(public_why_choose.why_choose_bro_dewata(_request()))
+    html = response.body.decode("utf-8")
+
+    assert 'id="why-critical-css"' in html
+    assert "family=Inter" not in html
+    assert "icon_names=add,arrow_forward,check_circle" in html
+    assert "Material+Symbols+Outlined:wght,FILL@100..700,0..1" not in html
+    assert 'href="/static/css/why-choose.css?v=2" media="print"' in html
+    assert 'href="/static/css/site-footer.css?v=1" media="print"' in html
 
 
 def test_homepage_why_choose_section_is_a_safe_new_tab_link():
