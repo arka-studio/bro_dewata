@@ -463,6 +463,33 @@
       gap: 24px;
       align-items: start;
     }
+    .why-section-link {
+      display: block;
+      color: inherit;
+    }
+    .why-section-link .why-grid {
+      border-radius: 24px;
+      transition: box-shadow .2s ease, transform .2s ease;
+    }
+    .why-section-link:hover .why-grid {
+      transform: translateY(-2px);
+    }
+    .why-section-link:hover .section-title { color: var(--green-dark); }
+    .why-section-link:focus-visible { outline: none; }
+    .why-section-link:focus-visible .why-grid {
+      outline: 3px solid rgba(0, 177, 79, .28);
+      outline-offset: 8px;
+    }
+    .why-learn-more {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 22px;
+      color: var(--green-dark);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .why-learn-more .material-symbols-outlined { font-size: 18px; }
     .cta {
       border-radius: 28px;
       background: var(--green-dark);
@@ -575,7 +602,8 @@
       .category-card,
       .info-card,
       .travel-card,
-      .image-box img { transition: none; }
+      .image-box img,
+      .why-section-link .why-grid { transition: none; }
     }
 
     @media (max-width: 980px) {
@@ -785,21 +813,33 @@
     </section>
 
     <section class="section white">
-      <div class="container why-grid">
-        <div>
-          <p class="eyebrow">Why Choose Bro Dewata</p>
-          <h2 class="section-title">Why Choose Bro Dewata for Bali Trip Planning</h2>
-        </div>
-        <div class="grid grid-3">
-          {% for item in [("verified", "Curated quality", "Listings are selected for reliability, comfort, and local relevance."), ("route", "Smarter trip flow", "Packages consider route logic, timing, and practical travel rhythm."), ("support_agent", "Local support", "Get help from people who understand Bali on the ground.")] %}
-          <div class="info-card">
-            <span class="material-symbols-outlined">{{ item[0] }}</span>
-            <h3 class="card-title">{{ item[1] }}</h3>
-            <p class="card-copy">{{ item[2] }}</p>
+      <a
+        class="why-section-link"
+        href="/why-choose-bro-dewata"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Read why travelers choose Bro Dewata. Opens in a new tab."
+      >
+        <div class="container why-grid">
+          <div>
+            <p class="eyebrow">Why Choose Bro Dewata</p>
+            <h2 class="section-title">Why Choose Bro Dewata for Bali Trip Planning</h2>
+            <span class="why-learn-more">
+              Learn more
+              <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+            </span>
           </div>
-          {% endfor %}
+          <div class="grid grid-3">
+            {% for item in [("verified", "Curated quality", "Listings are selected for reliability, comfort, and local relevance."), ("route", "Smarter trip flow", "Packages consider route logic, timing, and practical travel rhythm."), ("support_agent", "Local support", "Get help from people who understand Bali on the ground.")] %}
+            <div class="info-card">
+              <span class="material-symbols-outlined">{{ item[0] }}</span>
+              <h3 class="card-title">{{ item[1] }}</h3>
+              <p class="card-copy">{{ item[2] }}</p>
+            </div>
+            {% endfor %}
+          </div>
         </div>
-      </div>
+      </a>
     </section>
 
     <section id="contact" class="section">
