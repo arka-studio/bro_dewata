@@ -23,6 +23,7 @@ from app.routes import public_why_choose  # noqa: F401
 from app.routes import public_destinations_progressive_patch  # noqa: F401
 from app.routes import public_destination_detail_gallery_patch  # noqa: F401
 from app.routes import public_destination_performance_patch  # noqa: F401
+from app.routes import public_destination_visual_compat_patch  # noqa: F401
 from app.routes import public_custom_package_routes  # noqa: F401
 from app.routes import public_custom_package_destination_shimmer_patch  # noqa: F401
 from app.routes import public_custom_package_auto_add_patch  # noqa: F401
