@@ -113,6 +113,62 @@ def test_small_or_extreme_image_is_rejected(monkeypatch):
         service._prepare_rgb_image(_webp_bytes(1200, 300))
 
 
+def test_mocked_r2_worker_generates_versioned_hero_variants(monkeypatch):
+    source = _webp_bytes(1600, 1200)
+
+    class Body:
+        def read(self):
+            return source
+
+    class FakeR2:
+        def __init__(self):
+            self.uploads = []
+
+        def head_object(self, **_kwargs):
+            return {"ContentLength": len(source), "ETag": '"source-etag"'}
+
+        def get_object(self, **_kwargs):
+            return {"Body": Body()}
+
+        def put_object(self, **kwargs):
+            self.uploads.append(kwargs)
+
+    fake = FakeR2()
+    monkeypatch.setattr(service, "create_r2_client", lambda: fake)
+    monkeypatch.setattr(
+        service,
+        "public_url_for_key",
+        lambda key: f"https://cdn.brodewata.com/{key}",
+    )
+    monkeypatch.setattr(settings, "R2_BUCKET", "test-bucket")
+    monkeypatch.setattr(settings, "IMAGE_VARIANT_MIN_WIDTH", 320)
+    monkeypatch.setattr(settings, "IMAGE_VARIANT_MIN_HEIGHT", 240)
+    monkeypatch.setattr(settings, "IMAGE_VARIANT_MAX_SOURCE_BYTES", 15 * 1024 * 1024)
+    monkeypatch.setattr(settings, "IMAGE_VARIANT_MAX_PIXELS", 20_000_000)
+
+    result = service._process_image_item_sync(
+        {
+            "url": "https://cdn.brodewata.com/bro_dewata/place/1.webp",
+            "r2_key": "bro_dewata/place/1.webp",
+            "position": 1,
+        },
+        1,
+    )
+
+    assert result["variant_status"] == "completed"
+    assert result["source_etag"] == "source-etag"
+    assert set(result["variants"]) == {"480", "768", "1280"}
+    assert len(fake.uploads) == 3
+    uploaded_keys = {upload["Key"] for upload in fake.uploads}
+    assert "bro_dewata/place/variants/v1/1-480.webp" in uploaded_keys
+    assert "bro_dewata/place/variants/v1/1-768.webp" in uploaded_keys
+    assert "bro_dewata/place/variants/v1/1-1280.webp" in uploaded_keys
+    assert all(
+        upload["CacheControl"] == "public, max-age=31536000, immutable"
+        for upload in fake.uploads
+    )
+
+
 def test_normalized_items_clear_stale_variants_without_duplicate(monkeypatch):
     monkeypatch.setattr(settings, "R2_PUBLIC_BASE_URL", "https://cdn.brodewata.com")
     doc = {
