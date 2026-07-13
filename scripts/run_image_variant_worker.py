@@ -14,10 +14,15 @@ import argparse
 import asyncio
 import logging
 import os
+from pathlib import Path
 import signal
 import socket
 import sys
 import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo
