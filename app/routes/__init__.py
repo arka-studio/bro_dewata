@@ -24,6 +24,7 @@ from app.routes import public_destinations_progressive_patch  # noqa: F401
 from app.routes import public_destination_detail_gallery_patch  # noqa: F401
 from app.routes import public_destination_render_blocking_patch  # noqa: F401
 from app.routes import public_destination_shared_nav_patch  # noqa: F401
+from app.routes import public_destination_image_variant_patch  # noqa: F401
 from app.routes import public_custom_package_routes  # noqa: F401
 from app.routes import public_custom_package_destination_shimmer_patch  # noqa: F401
 from app.routes import public_custom_package_auto_add_patch  # noqa: F401
