@@ -111,6 +111,11 @@ _COMPATIBILITY_STYLE = r"""
     background: #edeeef;
   }
   .bd-detail-gallery > .hidden { display: none; }
+  .bd-detail-gallery-mobile-strip { display: none; }
+
+  @media (max-width: 767px) {
+    .bd-detail-gallery-mobile-strip { display: flex; }
+  }
 
   @media (min-width: 768px) {
     .md\:h-\[500px\] { height: 500px; }
