@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 
-from app.core.config import settings
 from app.core.database import get_collection
 from app.routes import public_destination_detail_gallery_patch as detail_patch
 from app.routes import public_destinations
+from app.routes.product_factory import _image_url
 from app.services.image_variant_service import (
-    destination_image_variant_status,
+    destination_needs_image_variants,
     enqueue_image_variant_job,
     gallery_image_payloads,
     image_variant_enabled_for_slug,
@@ -33,7 +32,7 @@ _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
     });
   }
 
-  function imageAttributes(image, thumbnail){
+  function imageAttributes(image, thumbnail, altText){
     const src = thumbnail ? image.thumb_src : image.src;
     const srcset = thumbnail ? image.thumb_srcset : image.srcset;
     const sizes = thumbnail ? image.thumb_sizes : image.sizes;
@@ -41,7 +40,7 @@ _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
     const height = thumbnail ? image.thumb_height : image.height;
     const attrs = [
       'src="' + esc(src) + '"',
-      'alt="' + esc(placeName) + '"',
+      'alt="' + esc(altText) + '"',
       'width="' + Number(width || 1) + '"',
       'height="' + Number(height || 1) + '"',
       'decoding="async"'
@@ -80,7 +79,7 @@ _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
   }
 
   function thumbButton(image, index){
-    return '<button type="button" class="bd-detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" data-bd-gallery-index="' + index + '" aria-label="View image ' + (index + 1) + ' of ' + esc(placeName) + '"><img ' + imageAttributes(image, true) + ' alt="' + esc(placeName) + ' image ' + (index + 1) + '"></button>';
+    return '<button type="button" class="bd-detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" data-bd-gallery-index="' + index + '" aria-label="View image ' + (index + 1) + ' of ' + esc(placeName) + '"><img ' + imageAttributes(image, true, placeName + ' image ' + (index + 1)) + '></button>';
   }
 
   const hasThumbs = images.length > 1;
@@ -89,7 +88,7 @@ _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
   const mainCol = hasThumbs ? 'md:col-span-3' : 'md:col-span-4';
   const galleryHtml = '<div class="bd-detail-gallery grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-4 h-[400px] md:h-[500px] mb-10 rounded-xl overflow-hidden">' +
     '<div class="bd-detail-gallery-main ' + mainCol + ' row-span-2 relative overflow-hidden bg-surface-container">' +
-      '<img ' + imageAttributes(images[0], false) + '>' +
+      '<img ' + imageAttributes(images[0], false, placeName) + '>' +
     '</div>' +
     (hasThumbs ? '<div class="hidden md:grid gap-4 h-full row-span-2" style="grid-template-rows: repeat(' + Math.min(images.length - 1, 4) + ', minmax(0, 1fr));">' + desktopThumbs + '</div>' : '') +
   '</div>' +
@@ -128,8 +127,17 @@ _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
 """
 
 
+def _public_image_url(value: Any) -> str:
+    return str(_image_url(str(value or "")) or "")
+
+
 def _variant_gallery_images(place: dict[str, Any]) -> list[dict[str, Any]]:
-    return gallery_image_payloads(place, limit=5)
+    payloads = gallery_image_payloads(place, limit=5)
+    for payload in payloads:
+        payload["original_url"] = _public_image_url(payload.get("original_url"))
+        payload["src"] = _public_image_url(payload.get("src"))
+        payload["thumb_src"] = _public_image_url(payload.get("thumb_src"))
+    return payloads
 
 
 # The existing injection helper resolves these globals at request time. This
@@ -144,20 +152,22 @@ async def destination_detail_with_image_variants(
     category_slug: str,
     property_slug: str,
 ):
+    variant_state: str | None = None
     variants_pending = False
     if image_variant_enabled_for_slug(property_slug):
         doc = await get_collection("properties").find_one({"slug": property_slug})
         if doc:
-            variants_pending = await enqueue_image_variant_job(doc)
-            if not variants_pending:
-                variants_pending = destination_image_variant_status(doc) != "completed"
+            if destination_needs_image_variants(doc):
+                variants_pending = await enqueue_image_variant_job(doc)
+                variant_state = "pending" if variants_pending else "unavailable"
+            else:
+                variant_state = "completed"
 
     response = await _original_detail_endpoint(request, category_slug, property_slug)
     if variants_pending:
         response.headers["Cache-Control"] = "no-store, max-age=0"
-        response.headers["X-Bro-Dewata-Image-Variants"] = "pending"
-    elif image_variant_enabled_for_slug(property_slug):
-        response.headers["X-Bro-Dewata-Image-Variants"] = "completed"
+    if variant_state:
+        response.headers["X-Bro-Dewata-Image-Variants"] = variant_state
     return response
 
 
