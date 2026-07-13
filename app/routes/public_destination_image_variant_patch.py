@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import re
+from html import escape
 from typing import Any
 
 from fastapi import Request
@@ -18,6 +21,12 @@ from app.services.image_variant_service import (
 
 router = public_destinations.router
 _original_detail_endpoint = detail_patch.destination_detail_gallery_refactor
+_original_inject_detail_html = detail_patch._inject_detail_html
+
+_GALLERY_SECTION_RE = re.compile(
+    r'(<!-- Hero Gallery -->).*?(<div class="grid grid-cols-1 lg:grid-cols-3 gap-10">)',
+    flags=re.DOTALL,
+)
 
 _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
 <script id="destination-detail-gallery-refactor-js">
@@ -25,38 +34,6 @@ _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
   const images = __IMAGES_JSON__;
   const placeName = __PLACE_JSON__;
   if(!images.length) return;
-
-  function esc(value){
-    return String(value || '').replace(/[&<>"']/g, function(ch){
-      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
-    });
-  }
-
-  function imageAttributes(image, thumbnail, altText){
-    const src = thumbnail ? image.thumb_src : image.src;
-    const srcset = thumbnail ? image.thumb_srcset : image.srcset;
-    const sizes = thumbnail ? image.thumb_sizes : image.sizes;
-    const width = thumbnail ? image.thumb_width : image.width;
-    const height = thumbnail ? image.thumb_height : image.height;
-    const attrs = [
-      'src="' + esc(src) + '"',
-      'alt="' + esc(altText) + '"',
-      'width="' + Number(width || 1) + '"',
-      'height="' + Number(height || 1) + '"',
-      'decoding="async"'
-    ];
-    if(srcset) attrs.push('srcset="' + esc(srcset) + '"');
-    if(sizes) attrs.push('sizes="' + esc(sizes) + '"');
-    if(thumbnail){
-      attrs.push('loading="lazy"');
-      attrs.push('fetchpriority="low"');
-    } else {
-      attrs.push('loading="eager"');
-      attrs.push('fetchpriority="high"');
-      attrs.push('id="bd-gallery-main-image"');
-    }
-    return attrs.join(' ');
-  }
 
   function setMainImage(index){
     const image = images[index];
@@ -76,45 +53,6 @@ _VARIANT_GALLERY_SCRIPT_TEMPLATE = r"""
     document.querySelectorAll('[data-bd-gallery-index]').forEach(function(btn){
       btn.classList.toggle('is-active', Number(btn.dataset.bdGalleryIndex) === index);
     });
-  }
-
-  function thumbButton(image, index){
-    return '<button type="button" class="bd-detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" data-bd-gallery-index="' + index + '" aria-label="View image ' + (index + 1) + ' of ' + esc(placeName) + '"><img ' + imageAttributes(image, true, placeName + ' image ' + (index + 1)) + '></button>';
-  }
-
-  const hasThumbs = images.length > 1;
-  const desktopThumbs = images.slice(1).map(function(image, offset){ return thumbButton(image, offset + 1); }).join('');
-  const mobileThumbs = images.map(function(image, index){ return thumbButton(image, index); }).join('');
-  const mainCol = hasThumbs ? 'md:col-span-3' : 'md:col-span-4';
-  const galleryHtml = '<div class="bd-detail-gallery grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-4 h-[400px] md:h-[500px] mb-10 rounded-xl overflow-hidden">' +
-    '<div class="bd-detail-gallery-main ' + mainCol + ' row-span-2 relative overflow-hidden bg-surface-container">' +
-      '<img ' + imageAttributes(images[0], false, placeName) + '>' +
-    '</div>' +
-    (hasThumbs ? '<div class="hidden md:grid gap-4 h-full row-span-2" style="grid-template-rows: repeat(' + Math.min(images.length - 1, 4) + ', minmax(0, 1fr));">' + desktopThumbs + '</div>' : '') +
-  '</div>' +
-  (hasThumbs ? '<div class="bd-detail-gallery-mobile-strip md:hidden mb-10">' + mobileThumbs + '</div>' : '');
-
-  const main = document.querySelector('main');
-  const breadcrumb = main ? main.querySelector('.flex.items-center.gap-2.mb-6.text-sm.text-secondary') : null;
-  if(!breadcrumb) return;
-  const oldGallery = breadcrumb.nextElementSibling;
-  if(oldGallery && !oldGallery.classList.contains('bd-enrichment-banner')) {
-    const wrapper = document.createElement('div');
-    wrapper.innerHTML = galleryHtml;
-    const first = wrapper.firstElementChild;
-    const second = first ? first.nextElementSibling : null;
-    oldGallery.replaceWith(first);
-    if(second && first) first.insertAdjacentElement('afterend', second);
-  } else if(oldGallery) {
-    const oldGalleryAfterBanner = oldGallery.nextElementSibling;
-    if(oldGalleryAfterBanner) {
-      const wrapper = document.createElement('div');
-      wrapper.innerHTML = galleryHtml;
-      const first = wrapper.firstElementChild;
-      const second = first ? first.nextElementSibling : null;
-      oldGalleryAfterBanner.replaceWith(first);
-      if(second && first) first.insertAdjacentElement('afterend', second);
-    }
   }
 
   document.querySelectorAll('[data-bd-gallery-index]').forEach(function(btn){
@@ -137,13 +75,142 @@ def _variant_gallery_images(place: dict[str, Any]) -> list[dict[str, Any]]:
         payload["original_url"] = _public_image_url(payload.get("original_url"))
         payload["src"] = _public_image_url(payload.get("src"))
         payload["thumb_src"] = _public_image_url(payload.get("thumb_src"))
+        payload["thumb_sizes"] = "(max-width: 767px) 86px, 25vw"
     return payloads
 
 
-# The existing injection helper resolves these globals at request time. This
-# keeps all gallery structure and behavior intact while adding srcset metadata.
+def _image_attributes(
+    payload: dict[str, Any],
+    *,
+    alt: str,
+    thumbnail: bool,
+    main: bool = False,
+) -> str:
+    src = payload.get("thumb_src") if thumbnail else payload.get("src")
+    srcset = payload.get("thumb_srcset") if thumbnail else payload.get("srcset")
+    sizes = payload.get("thumb_sizes") if thumbnail else payload.get("sizes")
+    width = payload.get("thumb_width") if thumbnail else payload.get("width")
+    height = payload.get("thumb_height") if thumbnail else payload.get("height")
+    attrs = [
+        f'src="{escape(str(src or ""), quote=True)}"',
+        f'alt="{escape(alt, quote=True)}"',
+        f'width="{int(width or 1)}"',
+        f'height="{int(height or 1)}"',
+        'decoding="async"',
+    ]
+    if srcset:
+        attrs.append(f'srcset="{escape(str(srcset), quote=True)}"')
+    if sizes:
+        attrs.append(f'sizes="{escape(str(sizes), quote=True)}"')
+    if thumbnail:
+        attrs.extend(['loading="lazy"', 'fetchpriority="low"'])
+    else:
+        attrs.extend(['loading="eager"', 'fetchpriority="high"'])
+    if main:
+        attrs.append('id="bd-gallery-main-image"')
+    return " ".join(attrs)
+
+
+def _thumb_button(payload: dict[str, Any], place_name: str, index: int) -> str:
+    active = " is-active" if index == 0 else ""
+    image = _image_attributes(
+        payload,
+        alt=f"{place_name} image {index + 1}",
+        thumbnail=True,
+    )
+    return (
+        f'<button type="button" class="bd-detail-gallery-thumb{active}" '
+        f'data-bd-gallery-index="{index}" '
+        f'aria-label="View image {index + 1} of {escape(place_name, quote=True)}">'
+        f'<img {image}></button>'
+    )
+
+
+def _server_gallery_html(place: dict[str, Any], place_name: str) -> str:
+    payloads = _variant_gallery_images(place)
+    if not payloads:
+        return ""
+
+    has_thumbs = len(payloads) > 1
+    main_col = "md:col-span-3" if has_thumbs else "md:col-span-4"
+    main_image = _image_attributes(
+        payloads[0],
+        alt=place_name,
+        thumbnail=False,
+        main=True,
+    )
+    desktop_thumbs = "".join(
+        _thumb_button(payload, place_name, index)
+        for index, payload in enumerate(payloads[1:], start=1)
+    )
+    mobile_thumbs = "".join(
+        _thumb_button(payload, place_name, index)
+        for index, payload in enumerate(payloads)
+    )
+    desktop_column = ""
+    if has_thumbs:
+        desktop_column = (
+            '<div class="hidden md:grid gap-4 h-full row-span-2" '
+            f'style="grid-template-rows: repeat({min(len(payloads) - 1, 4)}, minmax(0, 1fr));">'
+            f'{desktop_thumbs}</div>'
+        )
+    mobile_strip = (
+        f'<div class="bd-detail-gallery-mobile-strip md:hidden mb-10">{mobile_thumbs}</div>'
+        if has_thumbs
+        else ""
+    )
+    return (
+        '<div class="bd-detail-gallery grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-4 '
+        'h-[400px] md:h-[500px] mb-10 rounded-xl overflow-hidden">'
+        f'<div class="bd-detail-gallery-main {main_col} row-span-2 relative overflow-hidden bg-surface-container">'
+        f'<img {main_image}></div>{desktop_column}</div>{mobile_strip}'
+    )
+
+
+def _hero_preload(place: dict[str, Any]) -> str:
+    payloads = _variant_gallery_images(place)
+    if not payloads:
+        return ""
+    hero = payloads[0]
+    attributes = [
+        '<link rel="preload" as="image"',
+        f'href="{escape(str(hero.get("src") or ""), quote=True)}"',
+        'fetchpriority="high"',
+    ]
+    if hero.get("srcset"):
+        attributes.append(
+            f'imagesrcset="{escape(str(hero["srcset"]), quote=True)}"'
+        )
+    if hero.get("sizes"):
+        attributes.append(
+            f'imagesizes="{escape(str(hero["sizes"]), quote=True)}"'
+        )
+    return " ".join(attributes) + ">"
+
+
+def _inject_detail_html_with_server_variants(*args, **kwargs):
+    rendered = _original_inject_detail_html(*args, **kwargs)
+    place = args[1] if len(args) > 1 else kwargs.get("place") or {}
+    place_name = args[2] if len(args) > 2 else kwargs.get("place_name") or "Destination"
+    gallery = _server_gallery_html(place, str(place_name))
+    if gallery:
+        rendered = _GALLERY_SECTION_RE.sub(
+            lambda match: f'{match.group(1)}\n{gallery}\n{match.group(2)}',
+            rendered,
+            count=1,
+        )
+        preload = _hero_preload(place)
+        if preload and preload not in rendered:
+            rendered = rendered.replace("</head>", f"{preload}\n</head>", 1)
+    return rendered
+
+
+# The existing injection helper resolves these globals at request time. The
+# gallery is now present in the initial HTML; JavaScript only changes the active
+# hero when a thumbnail is clicked.
 detail_patch._gallery_images = _variant_gallery_images
 detail_patch._GALLERY_SCRIPT_TEMPLATE = _VARIANT_GALLERY_SCRIPT_TEMPLATE
+detail_patch._inject_detail_html = _inject_detail_html_with_server_variants
 
 
 @router.get("/{category_slug}/{property_slug}", response_class=HTMLResponse)
