@@ -22,6 +22,52 @@ def _webp_bytes(width: int, height: int) -> bytes:
         image.close()
 
 
+def _variant_doc() -> dict:
+    return {
+        "images": [
+            "https://cdn.brodewata.com/place/1.webp",
+            "https://cdn.brodewata.com/place/2.webp",
+        ],
+        "enrichment": {
+            "image_items": [
+                {
+                    "url": "https://cdn.brodewata.com/place/1.webp",
+                    "r2_key": "place/1.webp",
+                    "position": 1,
+                    "width": 1920,
+                    "height": 1440,
+                    "variant_status": "completed",
+                    "variants_version": 1,
+                    "variants": {
+                        "480": {
+                            "url": "https://cdn.brodewata.com/place/variants/v1/1-480.webp",
+                            "width": 480,
+                            "height": 360,
+                        },
+                        "768": {
+                            "url": "https://cdn.brodewata.com/place/variants/v1/1-768.webp",
+                            "width": 768,
+                            "height": 576,
+                        },
+                        "1280": {
+                            "url": "https://cdn.brodewata.com/place/variants/v1/1-1280.webp",
+                            "width": 1280,
+                            "height": 960,
+                        },
+                    },
+                },
+                {
+                    "url": "https://cdn.brodewata.com/place/2.webp",
+                    "r2_key": "place/2.webp",
+                    "position": 2,
+                    "width": 1200,
+                    "height": 900,
+                },
+            ]
+        },
+    }
+
+
 def test_variant_key_keeps_original_and_uses_versioned_directory():
     key = service._variant_key(
         "bro_dewata/pemulan-bali-farm-cooking-school-ubud/1.webp",
@@ -67,7 +113,7 @@ def test_small_or_extreme_image_is_rejected(monkeypatch):
         service._prepare_rgb_image(_webp_bytes(1200, 300))
 
 
-def test_normalized_items_clear_stale_variants_when_image_changes(monkeypatch):
+def test_normalized_items_clear_stale_variants_without_duplicate(monkeypatch):
     monkeypatch.setattr(settings, "R2_PUBLIC_BASE_URL", "https://cdn.brodewata.com")
     doc = {
         "images": ["https://cdn.brodewata.com/bro_dewata/place/new.webp"],
@@ -92,8 +138,10 @@ def test_normalized_items_clear_stale_variants_when_image_changes(monkeypatch):
         },
     }
 
-    item = service.normalized_image_items(doc)[0]
+    items = service.normalized_image_items(doc)
+    item = items[0]
 
+    assert len(items) == 1
     assert item["url"].endswith("/new.webp")
     assert item["r2_key"] == "bro_dewata/place/new.webp"
     assert "variant_status" not in item
@@ -103,51 +151,8 @@ def test_normalized_items_clear_stale_variants_when_image_changes(monkeypatch):
 
 def test_gallery_payload_uses_variants_and_original_fallback(monkeypatch):
     monkeypatch.setattr(settings, "IMAGE_VARIANT_VERSION", 1)
-    doc = {
-        "images": [
-            "https://cdn.brodewata.com/place/1.webp",
-            "https://cdn.brodewata.com/place/2.webp",
-        ],
-        "enrichment": {
-            "image_items": [
-                {
-                    "url": "https://cdn.brodewata.com/place/1.webp",
-                    "r2_key": "place/1.webp",
-                    "position": 1,
-                    "width": 1920,
-                    "height": 1440,
-                    "variant_status": "completed",
-                    "variants_version": 1,
-                    "variants": {
-                        "480": {
-                            "url": "https://cdn.brodewata.com/place/variants/v1/1-480.webp",
-                            "width": 480,
-                            "height": 360,
-                        },
-                        "768": {
-                            "url": "https://cdn.brodewata.com/place/variants/v1/1-768.webp",
-                            "width": 768,
-                            "height": 576,
-                        },
-                        "1280": {
-                            "url": "https://cdn.brodewata.com/place/variants/v1/1-1280.webp",
-                            "width": 1280,
-                            "height": 960,
-                        },
-                    },
-                },
-                {
-                    "url": "https://cdn.brodewata.com/place/2.webp",
-                    "r2_key": "place/2.webp",
-                    "position": 2,
-                    "width": 1200,
-                    "height": 900,
-                },
-            ]
-        },
-    }
 
-    payloads = service.gallery_image_payloads(doc)
+    payloads = service.gallery_image_payloads(_variant_doc())
 
     assert payloads[0]["src"].endswith("1-768.webp")
     assert "1-480.webp 480w" in payloads[0]["srcset"]
@@ -171,16 +176,32 @@ def test_feature_flag_and_canary_allowlist(monkeypatch):
     assert service.image_variant_enabled_for_slug("not-allowed") is False
 
 
-def test_variant_gallery_script_has_priority_and_lazy_hints():
+def test_gallery_is_server_rendered_with_priority_and_lazy_hints(monkeypatch):
+    monkeypatch.setattr(settings, "IMAGE_VARIANT_VERSION", 1)
+
+    gallery = variant_patch._server_gallery_html(_variant_doc(), "Sample Destination")
+    preload = variant_patch._hero_preload(_variant_doc())
+
+    assert 'id="bd-gallery-main-image"' in gallery
+    assert 'srcset="https://cdn.brodewata.com/place/variants/v1/1-480.webp 480w' in gallery
+    assert 'loading="eager"' in gallery
+    assert 'fetchpriority="high"' in gallery
+    assert 'loading="lazy"' in gallery
+    assert 'fetchpriority="low"' in gallery
+    assert "data-bd-gallery-index" in gallery
+    assert 'rel="preload" as="image"' in preload
+    assert 'imagesrcset="' in preload
+    assert detail_patch._gallery_images.__name__ == "_variant_gallery_images"
+    assert detail_patch._inject_detail_html.__name__ == "_inject_detail_html_with_server_variants"
+
+
+def test_variant_gallery_script_only_handles_thumbnail_interaction():
     script = variant_patch._VARIANT_GALLERY_SCRIPT_TEMPLATE
 
-    assert "srcset" in script
-    assert 'loading="eager"' in script
-    assert 'fetchpriority="high"' in script
-    assert 'loading="lazy"' in script
-    assert 'fetchpriority="low"' in script
+    assert "setMainImage" in script
     assert "data-bd-gallery-index" in script
-    assert detail_patch._gallery_images.__name__ == "_variant_gallery_images"
+    assert "replaceWith" not in script
+    assert "wrapper.innerHTML" not in script
 
 
 def test_variant_aware_destination_route_has_priority():
