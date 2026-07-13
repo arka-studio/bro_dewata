@@ -117,10 +117,14 @@ def normalized_image_items(doc: dict[str, Any]) -> list[dict[str, Any]]:
     }
 
     normalized: list[dict[str, Any]] = []
+    consumed_ids: set[int] = set()
     for position, url in enumerate(_raw_image_urls(doc), start=1):
         direct = by_url.get(url)
         positional = by_position.get(position)
-        item = deepcopy(direct or positional or {})
+        source_item = direct or positional
+        if source_item is not None:
+            consumed_ids.add(id(source_item))
+        item = deepcopy(source_item or {})
 
         old_url = str(item.get("url") or "").strip()
         if old_url and old_url != url:
@@ -136,6 +140,8 @@ def normalized_image_items(doc: dict[str, Any]) -> list[dict[str, Any]]:
     known_keys = {str(item.get("r2_key") or "") for item in normalized}
     known_urls = {str(item.get("url") or "") for item in normalized}
     for item in existing:
+        if id(item) in consumed_ids:
+            continue
         key = str(item.get("r2_key") or "")
         url = str(item.get("url") or "")
         if (key and key in known_keys) or (url and url in known_urls):
