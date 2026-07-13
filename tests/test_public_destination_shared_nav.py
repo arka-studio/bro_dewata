@@ -4,6 +4,7 @@ from starlette.requests import Request
 
 from app import _replace_public_nav
 from app.routes import public_destination_detail_gallery_patch as detail_patch
+from app.routes import public_destination_image_variant_patch as variant_patch
 from app.routes import public_destination_shared_nav_patch as nav_patch
 
 
@@ -59,8 +60,9 @@ def test_global_middleware_builds_same_public_nav_for_destination():
     assert '<header class="site-header"></header>' not in rendered
 
 
-def test_nav_wrapper_preserves_existing_destination_pipeline():
-    assert detail_patch._inject_detail_html.__name__ == "_inject_detail_html_with_shared_nav"
+def test_nav_wrapper_remains_inside_variant_pipeline():
+    assert detail_patch._inject_detail_html.__name__ == "_inject_detail_html_with_server_variants"
+    assert variant_patch._original_inject_detail_html.__name__ == "_inject_detail_html_with_shared_nav"
 
     original = nav_patch._original_inject_detail_html
     assert original.__name__ == "_inject_detail_html_without_render_blockers"
