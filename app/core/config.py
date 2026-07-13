@@ -26,6 +26,23 @@ class Settings(BaseSettings):
     WEBP_QUALITY: int = 80
     MAX_IMAGE_DIMENSION: int = 1920  # px – longest edge
 
+    # ── On-demand responsive image variants ──────────────────────────────────
+    # Disabled by default. Enable only after the separate worker process is
+    # running. An optional comma-separated allowlist supports safe canary rollout.
+    IMAGE_VARIANT_ON_DEMAND_ENABLED: bool = False
+    IMAGE_VARIANT_ALLOWED_SLUGS: str = ""
+    IMAGE_VARIANT_VERSION: int = 1
+    IMAGE_VARIANT_WEBP_QUALITY: int = 80
+    IMAGE_VARIANT_MAX_IMAGES_PER_DESTINATION: int = 10
+    IMAGE_VARIANT_MAX_SOURCE_BYTES: int = 15 * 1024 * 1024
+    IMAGE_VARIANT_MAX_PIXELS: int = 20_000_000
+    IMAGE_VARIANT_MIN_WIDTH: int = 320
+    IMAGE_VARIANT_MIN_HEIGHT: int = 240
+    IMAGE_VARIANT_MIN_ASPECT_RATIO: float = 0.4
+    IMAGE_VARIANT_MAX_ASPECT_RATIO: float = 2.8
+    IMAGE_VARIANT_STALE_JOB_MINUTES: int = 15
+    IMAGE_VARIANT_WORKER_POLL_SECONDS: float = 2.0
+
     # ── Cloudflare R2 Storage ────────────────────────────────────────────────
     R2_ACCOUNT_ID: str = ""
     R2_ACCESS_KEY_ID: str = ""
