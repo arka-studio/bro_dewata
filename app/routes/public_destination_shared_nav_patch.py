@@ -8,9 +8,6 @@ _STANDALONE_NAV_RE = re.compile(
     r"\s*<!-- TopNavBar -->\s*<nav\b[^>]*>.*?</nav>",
     flags=re.DOTALL,
 )
-_BODY_PADDING_RE = re.compile(
-    r'(<body\s+class=")([^"]*?)\bpt-20\b([^" ]*(?:\s+[^"]*)?)(")'
-)
 
 
 def use_shared_public_nav(html: str) -> str:
