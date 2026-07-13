@@ -72,6 +72,20 @@ async def init_payment_indexes() -> None:
         logger.error("Failed to initialize MongoDB payment indexes: %s", e)
 
 
+async def init_image_variant_indexes() -> None:
+    """Create the idempotent on-demand image variant queue indexes."""
+    try:
+        from app.services.image_variant_service import ensure_image_variant_indexes
+
+        await ensure_image_variant_indexes()
+        logger.info("MongoDB image variant queue indexes initialized.")
+    except Exception as e:
+        # The feature is disabled by default, so startup should not fail if an
+        # older MongoDB role cannot create indexes. The worker will log the same
+        # configuration issue when the feature is enabled.
+        logger.error("Failed to initialize image variant queue indexes: %s", e)
+
+
 async def connect_to_mongo() -> None:
     """Open the MongoDB connection pool."""
     global _client, _database
@@ -86,9 +100,10 @@ async def connect_to_mongo() -> None:
     await _client.admin.command("ping")
     logger.info("MongoDB Atlas connected → database: '%s'", settings.MONGO_DB_NAME)
 
-    # Initialize cache and payment indexes
+    # Initialize application indexes.
     await init_cache_indexes()
     await init_payment_indexes()
+    await init_image_variant_indexes()
 
 
 async def close_mongo_connection() -> None:
