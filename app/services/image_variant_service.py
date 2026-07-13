@@ -18,7 +18,6 @@ from app.core.config import settings
 from app.core.database import get_collection
 from app.services.r2_storage_service import (
     DEFAULT_CACHE_CONTROL,
-    R2StorageError,
     create_r2_client,
     public_url_for_key,
     r2_is_configured,
@@ -35,6 +34,19 @@ RETRY_DELAYS = (
     timedelta(minutes=1),
     timedelta(minutes=10),
     timedelta(hours=1),
+)
+_VARIANT_METADATA_FIELDS = (
+    "variant_status",
+    "variant_rejected_reason",
+    "variant_last_error",
+    "variant_failed_at",
+    "variants_version",
+    "source_etag",
+    "source_width",
+    "source_height",
+    "source_size_bytes",
+    "variants",
+    "variants_generated_at",
 )
 
 
@@ -89,8 +101,13 @@ def _existing_image_items(doc: dict[str, Any]) -> list[dict[str, Any]]:
     return [deepcopy(item) for item in raw_items if isinstance(item, dict)]
 
 
+def _clear_variant_metadata(item: dict[str, Any]) -> None:
+    for field in _VARIANT_METADATA_FIELDS:
+        item.pop(field, None)
+
+
 def normalized_image_items(doc: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return image metadata aligned with the public image order without losing existing fields."""
+    """Align image metadata with public order while preserving safe existing fields."""
     existing = _existing_image_items(doc)
     by_url = {str(item.get("url") or "").strip(): item for item in existing if item.get("url")}
     by_position = {
@@ -100,21 +117,20 @@ def normalized_image_items(doc: dict[str, Any]) -> list[dict[str, Any]]:
     }
 
     normalized: list[dict[str, Any]] = []
-    used_ids: set[int] = set()
     for position, url in enumerate(_raw_image_urls(doc), start=1):
-        item = by_url.get(url) or by_position.get(position)
-        if item is None:
-            item = {
-                "url": url,
-                "r2_key": r2_key_from_public_url(url),
-                "position": position,
-            }
-        else:
-            item = deepcopy(item)
-            item.setdefault("url", url)
-            item.setdefault("position", position)
-            item.setdefault("r2_key", r2_key_from_public_url(url))
-            used_ids.add(id(item))
+        direct = by_url.get(url)
+        positional = by_position.get(position)
+        item = deepcopy(direct or positional or {})
+
+        old_url = str(item.get("url") or "").strip()
+        if old_url and old_url != url:
+            _clear_variant_metadata(item)
+            item["r2_key"] = r2_key_from_public_url(url)
+
+        item["url"] = url
+        item["position"] = position
+        if not str(item.get("r2_key") or "").strip():
+            item["r2_key"] = r2_key_from_public_url(url)
         normalized.append(item)
 
     known_keys = {str(item.get("r2_key") or "") for item in normalized}
@@ -170,7 +186,7 @@ async def ensure_image_variant_indexes() -> None:
 
 
 async def enqueue_image_variant_job(doc: dict[str, Any]) -> bool:
-    """Create one idempotent job for an incomplete destination. Returns whether HTML should avoid caching."""
+    """Create one idempotent job. Returns True when the HTML should avoid caching."""
     slug = str(doc.get("slug") or "").strip()
     if not slug or not image_variant_enabled_for_slug(slug):
         return False
@@ -205,20 +221,19 @@ async def enqueue_image_variant_job(doc: dict[str, Any]) -> bool:
     except DuplicateKeyError:
         pass
 
-    # A completed or terminal job can be reopened if the document later loses
-    # variants or receives new images. Active pending/processing jobs are left intact.
+    # Reopen a terminal job when images changed or variant metadata was removed.
     await jobs.update_one(
-        {
-            **key,
-            "status": {"$in": ["completed", "failed"]},
-        },
+        {**key, "status": {"$in": ["completed", "failed"]}},
         {
             "$set": {
                 "status": "pending",
+                "attempt_count": 0,
                 "next_retry_at": None,
                 "last_error": None,
+                "completed_at": None,
                 "updated_at": now,
-            }
+            },
+            "$unset": {"worker_id": "", "started_at": ""},
         },
     )
 
@@ -285,10 +300,12 @@ def _required_widths(position: int) -> tuple[int, ...]:
 
 def _variant_key(original_key: str, width: int, version: int) -> str:
     path = PurePosixPath(original_key)
-    stem = path.stem
-    parent = str(path.parent)
-    filename = f"{stem}-{width}.webp"
-    parts = [part for part in [parent, "variants", f"v{version}", filename] if part and part != "."]
+    filename = f"{path.stem}-{width}.webp"
+    parts = [
+        part
+        for part in [str(path.parent), "variants", f"v{version}", filename]
+        if part and part != "."
+    ]
     return "/".join(parts)
 
 
@@ -303,7 +320,7 @@ def _prepare_rgb_image(source_bytes: bytes) -> tuple[Image.Image, int, int]:
     try:
         with Image.open(io.BytesIO(source_bytes)) as opened:
             if opened.width * opened.height > settings.IMAGE_VARIANT_MAX_PIXELS:
-                raise ImageVariantError("Source image exceeds configured pixel limit")
+                raise ValueError("pixel_limit_exceeded")
             opened.load()
             image = ImageOps.exif_transpose(opened)
             width, height = image.size
@@ -328,22 +345,25 @@ def _prepare_rgb_image(source_bytes: bytes) -> tuple[Image.Image, int, int]:
             else:
                 image = image.convert("RGB")
             return image.copy(), width, height
-    except UnidentifiedImageError as exc:
+    except (UnidentifiedImageError, Image.DecompressionBombError) as exc:
         raise ValueError("invalid_image") from exc
 
 
 def _generate_variant_bytes(image: Image.Image, width: int) -> tuple[bytes, int, int]:
     target_height = max(1, round(image.height * width / image.width))
     resized = image.resize((width, target_height), Image.Resampling.LANCZOS)
-    output = io.BytesIO()
-    resized.save(
-        output,
-        "WEBP",
-        quality=settings.IMAGE_VARIANT_WEBP_QUALITY,
-        method=6,
-        optimize=True,
-    )
-    return output.getvalue(), resized.width, resized.height
+    try:
+        output = io.BytesIO()
+        resized.save(
+            output,
+            "WEBP",
+            quality=settings.IMAGE_VARIANT_WEBP_QUALITY,
+            method=6,
+            optimize=True,
+        )
+        return output.getvalue(), resized.width, resized.height
+    finally:
+        resized.close()
 
 
 def _process_image_item_sync(item: dict[str, Any], version: int) -> dict[str, Any]:
@@ -370,10 +390,7 @@ def _process_image_item_sync(item: dict[str, Any], version: int) -> dict[str, An
             }
         etag = _clean_etag(head.get("ETag"))
 
-        if (
-            _item_variant_terminal(item, version)
-            and str(item.get("source_etag") or "") == etag
-        ):
+        if _item_variant_terminal(item, version) and str(item.get("source_etag") or "") == etag:
             return {"variant_status": "unchanged"}
 
         response = client.get_object(Bucket=settings.R2_BUCKET, Key=key)
@@ -421,6 +438,7 @@ def _process_image_item_sync(item: dict[str, Any], version: int) -> dict[str, An
     return {
         "variant_status": "completed",
         "variant_rejected_reason": None,
+        "variant_last_error": None,
         "variants_version": version,
         "source_etag": etag,
         "source_width": source_width,
@@ -441,7 +459,23 @@ async def _persist_normalized_items(doc: dict[str, Any], items: list[dict[str, A
     )
 
 
-async def _update_image_item(property_id: Any, r2_key: str, updates: dict[str, Any]) -> None:
+def _array_filter_for_item(item: dict[str, Any]) -> dict[str, Any] | None:
+    r2_key = str(item.get("r2_key") or "").strip()
+    if r2_key:
+        return {"image.r2_key": r2_key}
+    url = str(item.get("url") or "").strip()
+    if url:
+        return {"image.url": url}
+    position = item.get("position")
+    if isinstance(position, int):
+        return {"image.position": position}
+    return None
+
+
+async def _update_image_item(property_id: Any, item: dict[str, Any], updates: dict[str, Any]) -> None:
+    array_filter = _array_filter_for_item(item)
+    if array_filter is None:
+        return
     set_values = {
         f"enrichment.image_items.$[image].{field}": value
         for field, value in updates.items()
@@ -452,7 +486,7 @@ async def _update_image_item(property_id: Any, r2_key: str, updates: dict[str, A
     await get_collection("properties").update_one(
         {"_id": property_id},
         {"$set": {**set_values, "updated_at": _utcnow()}},
-        array_filters=[{"image.r2_key": r2_key}],
+        array_filters=[array_filter],
     )
 
 
@@ -473,7 +507,15 @@ async def process_image_variant_job(job: dict[str, Any]) -> dict[str, Any]:
     if not doc:
         await jobs.update_one(
             {"_id": job["_id"]},
-            {"$set": {"status": "failed", "last_error": "Property not found", "completed_at": now}},
+            {
+                "$set": {
+                    "status": "failed",
+                    "last_error": "Property not found",
+                    "completed_at": now,
+                    "updated_at": now,
+                },
+                "$unset": {"worker_id": ""},
+            },
         )
         return {"status": "failed", "slug": slug, "error": "Property not found"}
 
@@ -501,10 +543,7 @@ async def process_image_variant_job(job: dict[str, Any]) -> dict[str, Any]:
     errors: list[str] = []
 
     for item in process_items:
-        r2_key = str(item.get("r2_key") or r2_key_from_public_url(item.get("url")) or "").strip()
-        if not r2_key:
-            rejected += 1
-            continue
+        label = str(item.get("r2_key") or item.get("url") or item.get("position") or "image")
         try:
             result = await asyncio.to_thread(_process_image_item_sync, item, version)
             status = result.get("variant_status")
@@ -512,17 +551,17 @@ async def process_image_variant_job(job: dict[str, Any]) -> dict[str, Any]:
                 completed += 1
             elif status == "rejected":
                 rejected += 1
-                await _update_image_item(doc["_id"], r2_key, result)
+                await _update_image_item(doc["_id"], item, result)
             else:
                 completed += 1
-                await _update_image_item(doc["_id"], r2_key, result)
+                await _update_image_item(doc["_id"], item, result)
         except Exception as exc:
             failed += 1
-            message = f"{r2_key}: {exc}"
+            message = f"{label}: {exc}"
             errors.append(message)
             await _update_image_item(
                 doc["_id"],
-                r2_key,
+                item,
                 {
                     "variant_status": "failed",
                     "variant_last_error": str(exc)[:1000],
@@ -595,7 +634,8 @@ async def process_image_variant_job(job: dict[str, Any]) -> dict[str, Any]:
 
 
 async def process_next_image_variant_job(worker_id: str | None = None) -> dict[str, Any] | None:
-    worker = worker_id or f"{os.uname().nodename if hasattr(os, 'uname') else 'worker'}-{uuid.uuid4().hex[:8]}"
+    hostname = os.uname().nodename if hasattr(os, "uname") else "worker"
+    worker = worker_id or f"{hostname}-{uuid.uuid4().hex[:8]}"
     job = await claim_next_image_variant_job(worker)
     if not job:
         return None
@@ -604,6 +644,8 @@ async def process_next_image_variant_job(worker_id: str | None = None) -> dict[s
 
 def _variant_values(item: dict[str, Any]) -> list[dict[str, Any]]:
     if int(item.get("variants_version") or 0) != settings.IMAGE_VARIANT_VERSION:
+        return []
+    if str(item.get("variant_status") or "") != "completed":
         return []
     variants = item.get("variants") if isinstance(item.get("variants"), dict) else {}
     values: list[dict[str, Any]] = []
@@ -618,7 +660,10 @@ def _variant_values(item: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(values, key=lambda value: value["width"])
 
 
-def _choose_variant(variants: Iterable[dict[str, Any]], preferred_widths: tuple[int, ...]) -> dict[str, Any] | None:
+def _choose_variant(
+    variants: Iterable[dict[str, Any]],
+    preferred_widths: tuple[int, ...],
+) -> dict[str, Any] | None:
     by_width = {int(value["width"]): value for value in variants}
     for width in preferred_widths:
         if width in by_width:
@@ -628,7 +673,7 @@ def _choose_variant(variants: Iterable[dict[str, Any]], preferred_widths: tuple[
 
 
 def gallery_image_payloads(doc: dict[str, Any], limit: int = 5) -> list[dict[str, Any]]:
-    """Build browser-ready original/variant metadata while retaining a safe original fallback."""
+    """Build responsive metadata while retaining the original URL as fallback."""
     items = normalized_image_items(doc)
     by_url = {str(item.get("url") or "").strip(): item for item in items}
     by_position = {int(item.get("position") or 0): item for item in items}
