@@ -24,9 +24,16 @@ class DriverService:
         await bookings_col.create_index("driver_id")
         await bookings_col.create_index("status")
         await bookings_col.create_index("booking_code", unique=True)
+        await bookings_col.create_index("itinerary_status")
         
         logs_col = get_collection("booking_status_logs")
         await logs_col.create_index("booking_id")
+
+        itinerary_logs_col = get_collection("booking_itinerary_logs")
+        await itinerary_logs_col.create_index("booking_id")
+        await itinerary_logs_col.create_index("driver_id")
+        await itinerary_logs_col.create_index("item_id")
+        await itinerary_logs_col.create_index("created_at")
 
     @staticmethod
     async def get_driver_by_id(driver_id: str) -> Optional[dict]:
