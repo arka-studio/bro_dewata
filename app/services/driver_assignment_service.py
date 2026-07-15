@@ -14,7 +14,6 @@ from app.services.driver_notification_service import send_driver_job_offer_notif
 
 OFFER_TTL_SECONDS = 120
 POLL_INTERVAL_SECONDS = 5
-REJECT_SKIP_ROUNDS = 2
 ACTIVE_JOB_STATUSES = {"assigned", "accepted", "on_the_way", "arrived", "trip_started"}
 ASSIGNABLE_SERVICE_TYPES = {"airport_transfer", "private_drop_off"}
 DRIVER_SEARCH_STOPPED_STATUSES = {"no_driver_available"}
@@ -131,18 +130,13 @@ def _driver_supports_service(driver: dict[str, Any], service_type: str) -> bool:
     return services.get(service_type) is True
 
 
-def _driver_query(service_type: str, round_number: int) -> dict[str, Any]:
+def _driver_query(service_type: str) -> dict[str, Any]:
     return {
         "is_active": True,
         "is_online": True,
         "status": "approved",
         "verification_status": "approved",
         f"vehicle.services.{service_type}": True,
-        "$or": [
-            {"assignment.reject_skip_until_round": {"$exists": False}},
-            {"assignment.reject_skip_until_round": None},
-            {"assignment.reject_skip_until_round": {"$lt": round_number}},
-        ],
     }
 
 
@@ -159,7 +153,6 @@ async def initialize_assignment_indexes() -> None:
     await states.create_index("service_type", unique=True)
 
     drivers = get_collection("driver_users")
-    await drivers.create_index("assignment.reject_skip_until_round")
     await drivers.create_index("is_online")
     await drivers.create_index("vehicle.services.airport_transfer")
     await drivers.create_index("vehicle.services.private_drop_off")
@@ -213,14 +206,11 @@ def _excluded_driver_ids(booking: dict[str, Any]) -> set[str]:
 
 async def _find_next_driver(booking: dict[str, Any], state: dict[str, Any]) -> dict[str, Any] | None:
     service_type = _service_type(booking)
-    round_number = int(state.get("round_number") or 1)
     last_driver_id = state.get("last_driver_id")
     booking_id = booking["_id"]
-    # Keep permanent same-booking blacklist disabled: rejected drivers are only
-    # skipped by assignment.reject_skip_until_round for REJECT_SKIP_ROUNDS rounds.
-    # excluded_driver_ids = _excluded_driver_ids(booking)
+    excluded_driver_ids = _excluded_driver_ids(booking)
 
-    drivers = await get_collection("driver_users").find(_driver_query(service_type, round_number)).sort("created_at", 1).to_list(length=500)
+    drivers = await get_collection("driver_users").find(_driver_query(service_type)).sort("created_at", 1).to_list(length=500)
     if not drivers:
         return None
 
@@ -234,17 +224,14 @@ async def _find_next_driver(booking: dict[str, Any], state: dict[str, Any]) -> d
     ordered_drivers = drivers[start_index:] + drivers[:start_index]
     for driver in ordered_drivers:
         driver_id = driver["_id"]
-        # Permanent same-booking blacklist disabled; see note above.
-        # if str(driver_id) in excluded_driver_ids:
-        #     continue
+        if str(driver_id) in excluded_driver_ids:
+            continue
         if not _driver_supports_service(driver, service_type):
             continue
         if await _driver_has_active_job(driver_id):
             continue
-        # Permanent same-booking offer history skip disabled so reject only
-        # blocks the driver for REJECT_SKIP_ROUNDS rounds.
-        # if await _driver_already_offered(booking_id, driver_id):
-        #     continue
+        if await _driver_already_offered(booking_id, driver_id):
+            continue
         return driver
 
     return None
@@ -550,16 +537,15 @@ async def reject_job(driver_id: str, booking_id: str, note: str | None = None) -
     if not offer:
         return {"ok": False, "reason": "active_offer_not_found"}
 
-    service_type = str(offer.get("service_type") or "")
-    state = await get_collection("driver_assignment_state").find_one({"service_type": service_type}) or {}
-    current_round = int(state.get("round_number") or offer.get("round_number") or 1)
     await get_collection("driver_users").update_one(
         {"_id": driver_oid},
         {
             "$set": {
-                "assignment.reject_skip_until_round": current_round + REJECT_SKIP_ROUNDS,
                 "assignment.last_rejected_at": now,
                 "updated_at": now,
+            },
+            "$unset": {
+                "assignment.reject_skip_until_round": "",
             },
             "$inc": {"assignment.reject_count": 1},
         },
@@ -569,9 +555,7 @@ async def reject_job(driver_id: str, booking_id: str, note: str | None = None) -
     await get_collection(booking_collection).update_one(
         {"_id": booking_oid, "driver_id": driver_oid},
         {
-            # No permanent blacklist: reject is handled by reject_skip_until_round
-            # so the driver is skipped for REJECT_SKIP_ROUNDS rounds only.
-            # "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
+            "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
             "$unset": {"driver_id": "", "driver_snapshot": ""},
             "$set": {
                 "status": "awaiting_driver",
@@ -583,7 +567,7 @@ async def reject_job(driver_id: str, booking_id: str, note: str | None = None) -
         },
     )
     print(
-        f"[DriverAssignment] JOB REJECTED booking={offer.get('booking_code')} driver_id={driver_oid} skip_until_round={current_round + REJECT_SKIP_ROUNDS}",
+        f"[DriverAssignment] JOB REJECTED booking={offer.get('booking_code')} driver_id={driver_oid} excluded_for_booking=true",
         flush=True,
     )
     return await dispatch_paid_booking(booking_collection, booking_oid)
@@ -607,8 +591,7 @@ async def expire_stale_offers() -> int:
         await get_collection(booking_collection).update_one(
             {"_id": booking_oid, "driver_id": driver_oid},
             {
-                # No permanent blacklist: timeout only releases this offer.
-                # "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
+                "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
                 "$unset": {"driver_id": "", "driver_snapshot": ""},
                 "$set": {
                     "status": "awaiting_driver",
@@ -619,7 +602,7 @@ async def expire_stale_offers() -> int:
                 },
             },
         )
-        print(f"[DriverAssignment] JOB OFFER TIMEOUT booking={offer.get('booking_code')} driver_id={driver_oid}", flush=True)
+        print(f"[DriverAssignment] JOB OFFER TIMEOUT booking={offer.get('booking_code')} driver_id={driver_oid} excluded_for_booking=true", flush=True)
         await dispatch_paid_booking(booking_collection, booking_oid)
     return expired_count
 
