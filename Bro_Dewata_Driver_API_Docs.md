@@ -1,310 +1,626 @@
 # Bro Dewata Driver App API Documentation
 
 ## Base URL
-All API paths listed below are relative to your base domain, e.g., `http://127.0.0.1:8000`.
+
+All paths are relative to the active backend domain.
+
+```text
+https://brodewata.com
+```
+
+Local development:
+
+```text
+http://127.0.0.1:8000
+```
 
 ## Authentication
-- **Admin APIs**: Requires existing cookie session (`brod_access_token`).
-- **Driver APIs**: Requires Bearer Token. Include it in the header for every request except `/api/driver/auth/login`.
-  ```http
-  Authorization: Bearer <your_access_token>
-  ```
+
+Driver APIs use JWT Bearer auth. Every driver endpoint except login requires:
+
+```http
+Authorization: Bearer <driver_access_token>
+```
+
+Admin APIs use the existing admin web cookie session.
 
 ---
 
-## 1. Driver Mobile APIs
+# 1. Driver Mobile APIs
 
-### 1.1 Login
-**`POST /api/driver/auth/login`**
-Authenticate a driver using email/phone and password.
-- **Request Body (JSON):**
-  ```json
-  {
-    "email_or_phone": "made@example.com",
-    "password": "password123"
-  }
-  ```
-- **Response (200 OK):**
-  ```json
-  {
-    "access_token": "eyJhbGci..."
-  }
-  ```
+## 1.1 Login
 
-### 1.2 Get Driver Profile
-**`GET /api/driver/me`**
-Retrieve the current logged-in driver's profile.
-- **Headers:** `Authorization: Bearer <token>`
-- **Response (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "data": {
-      "_id": "...",
-      "name": "Made",
-      "is_online": true,
-      "rating": 5.0,
-      ...
-    }
-  }
-  ```
+```http
+POST /api/driver/auth/login
+Content-Type: application/json
+```
 
-### 1.3 Update Online Status
-**`PATCH /api/driver/me/online-status`**
-Toggle the driver's online/offline availability.
-- **Headers:** `Authorization: Bearer <token>`
-- **Request Body (JSON):**
-  ```json
-  {
-    "is_online": true
-  }
-  ```
-- **Response:** Updated driver profile.
+Request:
 
-### 1.4 Register FCM Token
-**`POST /api/driver/me/fcm-token`**
-Register the current device's Firebase Cloud Messaging token after driver login.
-- **Headers:** `Authorization: Bearer <token>`
-- **Request Body (JSON):**
-  ```json
-  {
-    "token": "fcm_token_from_driver_device",
-    "platform": "android",
-    "device_id": "optional-device-id"
-  }
-  ```
-- **Response (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "data": {
-      "driver_id": "60d5ec...",
-      "fcm_token_registered": true
-    }
-  }
-  ```
+```json
+{
+  "email_or_phone": "made@example.com",
+  "password": "password123"
+}
+```
 
-### 1.5 Get Driver Dashboard
-**`GET /api/driver/dashboard`**
-Get the driver's daily summary and next job in one request.
-- **Headers:** `Authorization: Bearer <token>`
-- **Query Parameters (Optional):**
-  - `date`: Format `YYYY-MM-DD`. Defaults to today's Bali date.
-- **Response (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "data": {
-      "driver": {
-        "id": "driver_123",
-        "name": "Wayan Driver",
-        "avatar_url": "https://cdn.brodewata.com/drivers/wayan.webp",
-        "status": "online",
-        "rating": 4.9
-      },
-      "summary": {
-        "date": "2026-07-03",
-        "jobs_done": 12,
-        "earnings": 1450000,
-        "currency": "IDR"
-      },
-      "next_job": {
-        "id": "job_789",
-        "booking_id": "job_789",
-        "booking_code": "BD-AT-20260703-0001",
-        "type": "pickup",
-        "pickup_time": "2026-07-03T14:30:00+08:00",
-        "pickup_label": "Ubud Monkey Forest",
-        "pickup_address": "Jl. Monkey Forest, Ubud",
-        "pickup_lat": -8.519268,
-        "pickup_lng": 115.260327,
-        "dropoff_label": "Hotel / Next itinerary location",
-        "distance_km": 3.2,
-        "customer": {
-          "name": "Alex Johnson",
-          "rating": 4.9
-        },
-        "map_preview_url": "https://www.google.com/maps/dir/?api=1&origin=-8.519268%2C115.260327&destination=-8.506854%2C115.262477&travelmode=driving"
-      }
-    }
-  }
-  ```
+Success response:
 
-### 1.6 List Jobs
-**`GET /api/driver/jobs`**
-Retrieve jobs assigned to the driver.
-- **Headers:** `Authorization: Bearer <token>`
-- **Query Parameters (Optional):**
-  - `status`: `new` (assigned), `active` (accepted/on_the_way/arrived/trip_started), `completed`, `cancelled`, `all`
-  - `date`: Format `YYYY-MM-DD`
-- **Example:** `GET /api/driver/jobs?status=active&date=2026-06-12`
-- **Response (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "items": [ { ... } ],
-    "total": 1
-  }
-  ```
+```json
+{
+  "access_token": "eyJhbGci...",
+  "refresh_token": "eyJhbGci..."
+}
+```
 
-### 1.7 Poll Current Job Offer
-**`GET /api/driver/jobs/poll`**
-Poll the driver's current job offer. Use this after the driver goes online.
-- **Headers:** `Authorization: Bearer <token>`
-- **Response with no active offer (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "data": {
-      "has_job": false,
-      "reason": "no_active_offer",
-      "poll_interval_seconds": 5,
-      "server_time": "2026-07-03T06:30:00.000000+00:00",
-      "job": null
-    }
-  }
-  ```
-- **Response with active offer (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "data": {
-      "has_job": true,
-      "reason": "active_offer",
-      "poll_interval_seconds": 5,
-      "seconds_remaining": 94,
-      "server_time": "2026-07-03T06:30:26.000000+00:00",
-      "job": {
-        "offer_id": "68678f4b8b7a7f45d35c1201",
-        "booking_id": "68678f4b8b7a7f45d35c1199",
-        "booking_code": "BD-AT-20260703-0001",
-        "service_type": "airport_transfer",
-        "status": "offered",
-        "preview": { "...": "safe job preview" },
-        "actions": {
-          "accept_url": "/api/driver/jobs/68678f4b8b7a7f45d35c1199/accept",
-          "reject_url": "/api/driver/jobs/68678f4b8b7a7f45d35c1199/status",
-          "detail_url": "/api/driver/jobs/68678f4b8b7a7f45d35c1199"
-        }
-      }
-    }
-  }
-  ```
+## 1.2 Refresh Token
 
-### 1.8 Get Job Details
-**`GET /api/driver/jobs/{booking_id}`**
-Retrieve full details of a specific job.
-- **Headers:** `Authorization: Bearer <token>`
-- **Response (200 OK):** Full booking object.
+```http
+POST /api/driver/auth/refresh
+Content-Type: application/json
+```
 
-### 1.9 Accept Job
-**`POST /api/driver/jobs/{booking_id}/accept`**
-Accept a newly assigned job.
-- **Headers:** `Authorization: Bearer <token>`
-- **Response (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "data": { "status": "accepted", ... }
-  }
-  ```
+Request:
 
-### 1.10 Update Job Status
-**`POST /api/driver/jobs/{booking_id}/status`**
-Progress the job through its lifecycle.
-- **Headers:** `Authorization: Bearer <token>`
-- **Allowed Transitions:** 
-  `accepted` -> `on_the_way` -> `arrived` -> `trip_started` -> `completed`
-- **Request Body (JSON):**
-  ```json
-  {
-    "status": "on_the_way",
-    "note": "Leaving base camp"
-  }
-  ```
-- **Response (200 OK):** Updated booking object.
+```json
+{
+  "refresh_token": "eyJhbGci..."
+}
+```
 
-### 1.11 Get Job Summary (Completed)
-**`GET /api/driver/jobs/{booking_id}/summary`**
-Get simplified summary for a completed trip.
-- **Headers:** `Authorization: Bearer <token>`
-- **Response (200 OK):**
-  ```json
-  {
-    "ok": true,
-    "data": {
-      "booking_code": "BD-2026-0001",
-      "status": "completed",
-      "price": { "estimated_total": 350000, "final_total": null },
-      ...
-    }
-  }
-  ```
+Success response:
 
-### 1.12 Update Location
-**`POST /api/driver/location`**
-Ping driver's GPS location.
-- **Headers:** `Authorization: Bearer <token>`
-- **Request Body (JSON):**
-  ```json
-  {
-    "lat": -8.7481,
-    "lng": 115.1672,
-    "booking_id": "optional_booking_id",
-    "heading": 120.5,
-    "speed": 45.0
-  }
-  ```
-- **Response (200 OK):** `{ "ok": true }`
+```json
+{
+  "access_token": "eyJhbGci...",
+  "refresh_token": "eyJhbGci..."
+}
+```
 
----
+## 1.3 Get Driver Profile
 
-## 2. Admin APIs
-*Note: These endpoints require you to be logged in as an Admin via the web portal (Cookie auth).*
+```http
+GET /api/driver/me
+Authorization: Bearer <driver_access_token>
+```
 
-### 2.1 List Drivers
-**`GET /api/admin/drivers`**
-Retrieve all drivers in the system.
+Success response:
 
-### 2.2 Create Driver
-**`POST /api/admin/drivers`**
-Register a new driver account.
-- **Request Body (JSON):**
-  ```json
-  {
-    "name": "Bli Made",
-    "email": "made@brodewata.com",
+```json
+{
+  "ok": true,
+  "data": {
+    "_id": "60d5ec...",
+    "name": "Made",
     "phone": "628123456789",
-    "password": "securepassword",
-    "vehicle": {
-      "type": "MPV",
-      "brand": "Toyota",
-      "model": "Innova Reborn",
-      "plate_number": "DK 8888 BD",
-      "color": "Black",
-      "max_pax": 6,
-      "max_luggage": 4
+    "is_online": true,
+    "rating": 5.0
+  }
+}
+```
+
+## 1.4 Update Online Status
+
+```http
+PATCH /api/driver/me/online-status
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "is_online": true
+}
+```
+
+When `is_online=true`, backend retries paid transport bookings waiting for an online driver.
+
+## 1.5 Register FCM Token
+
+```http
+POST /api/driver/me/fcm-token
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "token": "fcm_token_from_driver_device",
+  "platform": "android",
+  "device_id": "optional-device-id"
+}
+```
+
+Success response:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "driver_id": "60d5ec...",
+    "fcm_token_registered": true
+  }
+}
+```
+
+## 1.6 Upload Avatar
+
+```http
+POST /api/driver/me/avatar
+Authorization: Bearer <driver_access_token>
+Content-Type: multipart/form-data
+```
+
+Field:
+
+```text
+file=<image>
+```
+
+Success response:
+
+```json
+{
+  "ok": true,
+  "avatar_url": "https://..."
+}
+```
+
+---
+
+# 2. Dashboard and Jobs
+
+## 2.1 Dashboard
+
+```http
+GET /api/driver/dashboard?date=2026-07-15
+Authorization: Bearer <driver_access_token>
+```
+
+`date` is optional and defaults to today's Bali date.
+
+## 2.2 List Jobs
+
+```http
+GET /api/driver/jobs?status=active&date=2026-07-15
+Authorization: Bearer <driver_access_token>
+```
+
+Supported `status` values:
+
+```text
+new
+active
+completed
+cancelled
+all
+```
+
+## 2.3 Poll Current Job Offer
+
+```http
+GET /api/driver/jobs/poll
+Authorization: Bearer <driver_access_token>
+```
+
+No active offer:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "has_job": false,
+    "reason": "no_active_offer",
+    "poll_interval_seconds": 5,
+    "server_time": "2026-07-15T06:30:00+00:00",
+    "job": null
+  }
+}
+```
+
+Active offer:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "has_job": true,
+    "reason": "active_offer",
+    "poll_interval_seconds": 5,
+    "seconds_remaining": 94,
+    "job": {
+      "offer_id": "68678f...",
+      "booking_id": "68678f...",
+      "booking_code": "BD-AT-20260715-0001",
+      "service_type": "airport_transfer",
+      "status": "offered",
+      "preview": {},
+      "actions": {
+        "accept_url": "/api/driver/jobs/{booking_id}/accept",
+        "reject_url": "/api/driver/jobs/{booking_id}/status",
+        "detail_url": "/api/driver/jobs/{booking_id}"
+      }
     }
   }
-  ```
+}
+```
 
-### 2.3 Update Driver
-**`PATCH /api/admin/drivers/{driver_id}`**
-Update driver status or profile.
-- **Request Body (JSON):**
-  ```json
-  {
-    "is_active": false
-  }
-  ```
+Offer TTL is currently 120 seconds. If the driver rejects or times out, backend releases the booking and offers it to another eligible driver. Current implementation uses temporary skip rounds, not a permanent per-booking blacklist.
 
-### 2.4 Assign Booking to Driver
-**`POST /api/admin/bookings/{booking_id}/assign-driver`**
-Assign a pending booking to a specific driver.
-- **Request Body (JSON):**
-  ```json
-  {
-    "driver_id": "60d5ec..."
+## 2.4 Get Job Detail
+
+```http
+GET /api/driver/jobs/{booking_id}
+Authorization: Bearer <driver_access_token>
+```
+
+The booking must belong to the authenticated driver.
+
+## 2.5 Accept Job
+
+```http
+POST /api/driver/jobs/{booking_id}/accept
+Authorization: Bearer <driver_access_token>
+```
+
+Success response:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "status": "accepted"
   }
-  ```
-- **Response:** The booking status will change to `assigned` and a snapshot of the driver's info will be attached.
+}
+```
+
+## 2.6 Reject Job
+
+```http
+POST /api/driver/jobs/{booking_id}/status
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "status": "rejected",
+  "note": "Too far from pickup point"
+}
+```
+
+## 2.7 Update Job Status
+
+```http
+POST /api/driver/jobs/{booking_id}/status
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Allowed normal transition:
+
+```text
+accepted -> on_the_way -> arrived -> trip_started -> completed
+```
+
+Request:
+
+```json
+{
+  "status": "on_the_way",
+  "note": "Leaving base camp"
+}
+```
+
+## 2.8 Verify Ride OTP / Start Trip
+
+```http
+POST /api/driver/jobs/{job_id}/ride-otp/verify
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "otp": "123456",
+  "lat": -8.7467,
+  "lng": 115.1671
+}
+```
+
+On success, booking status becomes `on_trip`.
+
+## 2.9 Complete Job
+
+```http
+POST /api/driver/jobs/{job_id}/complete
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "lat": -8.8011,
+  "lng": 115.231,
+  "note": "Passenger dropped off"
+}
+```
+
+The job must belong to the authenticated driver and must be `on_trip` or legacy `trip_started`.
+
+## 2.10 Completed Job Summary
+
+```http
+GET /api/driver/jobs/{booking_id}/summary
+Authorization: Bearer <driver_access_token>
+```
+
+---
+
+# 3. Driver Location
+
+```http
+POST /api/driver/location
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "lat": -8.7481,
+  "lng": 115.1672,
+  "booking_id": "optional_booking_id",
+  "heading": 120.5,
+  "speed": 45.0
+}
+```
+
+Success response:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "ok": true
+  }
+}
+```
+
+---
+
+# 4. Driver Itinerary APIs
+
+Use these endpoints for tour/custom-package jobs with multi-stop itinerary execution.
+
+Driver app must use booking itinerary snapshot:
+
+```text
+booking.itinerary_snapshot
+```
+
+If a booking has no snapshot, backend attempts to generate one from booking fields such as `selected_destinations`, `destinations`, pickup, and dropoff data, then saves it to the booking.
+
+## 4.1 Get Job Itinerary
+
+```http
+GET /api/driver/jobs/{booking_id}/itinerary
+Authorization: Bearer <driver_access_token>
+```
+
+Success response:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "booking_id": "68678f...",
+    "booking_code": "BD-PKG-20260715-0001",
+    "service_type": "tour_package",
+    "status": "accepted",
+    "trip_status": "accepted",
+    "itinerary_status": "not_started",
+    "progress": {
+      "total": 5,
+      "completed": 0,
+      "skipped": 0,
+      "arrived": 0,
+      "pending": 5,
+      "done": 0,
+      "is_completed": false,
+      "current_item_id": "pickup_1"
+    },
+    "items": [
+      {
+        "id": "pickup_1",
+        "day": 1,
+        "sequence": 1,
+        "type": "pickup",
+        "title": "Hotel Pickup",
+        "location": {
+          "name": "Hotel Pickup",
+          "address": "Ubud",
+          "lat": -8.506,
+          "lng": 115.262,
+          "place_id": ""
+        },
+        "estimated_duration_minutes": 30,
+        "status": "pending",
+        "is_required": true
+      }
+    ]
+  }
+}
+```
+
+## 4.2 Mark Stop Arrived
+
+```http
+POST /api/driver/jobs/{booking_id}/itinerary/{item_id}/arrived
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Optional body:
+
+```json
+{
+  "lat": -8.575,
+  "lng": 115.289,
+  "note": "Arrived with customer"
+}
+```
+
+## 4.3 Mark Stop Complete
+
+```http
+POST /api/driver/jobs/{booking_id}/itinerary/{item_id}/complete
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Optional body:
+
+```json
+{
+  "lat": -8.575,
+  "lng": 115.289,
+  "note": "Customer finished this stop"
+}
+```
+
+## 4.4 Skip Stop
+
+```http
+POST /api/driver/jobs/{booking_id}/itinerary/{item_id}/skip
+Authorization: Bearer <driver_access_token>
+Content-Type: application/json
+```
+
+Body is required:
+
+```json
+{
+  "reason": "Customer requested to skip",
+  "note": "Customer wants to go directly to Tegalalang"
+}
+```
+
+Item statuses:
+
+```text
+pending
+arrived
+completed
+skipped
+```
+
+The backend writes itinerary activity logs to `booking_itinerary_logs`.
+
+---
+
+# 5. Admin APIs
+
+Admin endpoints require logged-in admin cookie session.
+
+## 5.1 List Drivers
+
+```http
+GET /api/admin/drivers
+```
+
+## 5.2 Create Driver
+
+```http
+POST /api/admin/drivers
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "name": "Bli Made",
+  "email": "made@brodewata.com",
+  "phone": "628123456789",
+  "password": "securepassword",
+  "vehicle": {
+    "type": "MPV",
+    "brand": "Toyota",
+    "model": "Innova Reborn",
+    "plate_number": "DK 8888 BD",
+    "color": "Black",
+    "max_pax": 6,
+    "max_luggage": 4
+  }
+}
+```
+
+## 5.3 Update Driver
+
+```http
+PATCH /api/admin/drivers/{driver_id}
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "is_active": true
+}
+```
+
+Approving a driver requires an uploaded driver photo/avatar.
+
+## 5.4 Manual Assign Driver
+
+```http
+POST /api/admin/bookings/{booking_id}/assign-driver
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "driver_id": "60d5ec..."
+}
+```
+
+---
+
+# 6. Flutter MVP Sequence
+
+Recommended driver app flow:
+
+```text
+login
+-> store access_token + refresh_token
+-> get profile
+-> register FCM token
+-> upload avatar if needed
+-> go online
+-> poll /api/driver/jobs/poll
+-> show incoming offer
+-> accept or reject
+-> load job detail
+-> if itinerary exists, load itinerary
+-> verify Ride OTP to start trip
+-> update itinerary stops if tour/custom package
+-> complete job
+-> go offline
+```
+
+For incoming jobs, use both FCM and polling. FCM is fast path; polling is fallback.
