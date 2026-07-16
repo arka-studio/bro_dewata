@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from bson import ObjectId
-from pymongo import ReturnDocument
 
 from app.services import driver_assignment_service as svc
 
@@ -125,6 +124,15 @@ def _unset(doc, dotted):
         current.pop(parts[-1], None)
 
 
+def _exists(doc, dotted):
+    value = doc
+    for part in str(dotted).split("."):
+        if not isinstance(value, dict) or part not in value:
+            return False
+        value = value[part]
+    return True
+
+
 def _matches(doc, query):
     for key, expected in (query or {}).items():
         if key == "$or":
@@ -146,10 +154,8 @@ def _matches(doc, query):
                     return False
                 if op == "$nin" and actual in value:
                     return False
-                if op == "$exists":
-                    exists = _get(doc, key, None) is not None
-                    if bool(value) != exists:
-                        return False
+                if op == "$exists" and bool(value) != _exists(doc, key):
+                    return False
             continue
         if actual != expected:
             return False
@@ -184,9 +190,7 @@ def seed(monkeypatch):
         "booking_code": "BD-AT-TEST-0001",
         "service_type": "airport_transfer",
         "payment_status": "paid",
-        "status": "assigned",
-        "driver_id": driver_id,
-        "driver_snapshot": {"name": "Driver"},
+        "status": "awaiting_driver",
         "assignment": {
             "status": "offered",
             "current_offer_id": offer_id,
@@ -227,12 +231,13 @@ async def _noop_dispatch(*_args, **_kwargs):
 
 
 @pytest.mark.asyncio
-async def test_poll_returns_active_offer_when_booking_is_offerable(seed):
+async def test_poll_returns_active_offer_when_booking_is_really_offerable(seed):
     result = await svc.poll_driver_job(str(seed["driver_id"]))
 
     assert result["has_job"] is True
     assert result["reason"] == "active_offer"
     assert result["job"]["status"] == "offered"
+    assert result["job"]["preview"]["status"] == "offered"
     assert result["seconds_remaining"] > 0
 
 
@@ -245,17 +250,31 @@ async def test_accept_success_and_poll_after_accept_returns_no_offer(seed):
 
     assert accepted["ok"] is True
     assert booking["status"] == "assigned"
+    assert booking["driver_id"] == seed["driver_id"]
     assert booking["assignment"]["status"] == "accepted"
     assert offer["status"] == "accepted"
     assert after_poll["has_job"] is False
     assert after_poll["reason"] == "no_active_offer"
+    assert after_poll["seconds_remaining"] == 0
     assert after_poll["job"] is None
 
 
 @pytest.mark.asyncio
-async def test_stale_offered_offer_with_accepted_booking_is_ignored(seed):
+async def test_offered_offer_with_assigned_booking_is_ignored_and_invalidated(seed):
     booking = seed["db"]["bookings"].docs[0]
-    booking["assignment"]["status"] = "accepted"
+    booking["status"] = "assigned"
+    booking["driver_id"] = seed["driver_id"]
+
+    result = await svc.poll_driver_job(str(seed["driver_id"]))
+
+    assert result["has_job"] is False
+    assert seed["db"]["driver_job_offers"].docs[0]["status"] == "invalid"
+    assert seed["db"]["driver_job_offers"].docs[0]["invalid_reason"] == "booking_already_assigned"
+
+
+@pytest.mark.asyncio
+async def test_stale_offered_offer_with_accepted_assignment_is_ignored(seed):
+    seed["db"]["bookings"].docs[0]["assignment"]["status"] = "accepted"
 
     result = await svc.poll_driver_job(str(seed["driver_id"]))
 
@@ -304,6 +323,7 @@ async def test_two_drivers_cannot_accept_same_booking(seed):
 
     assert first["ok"] is True
     assert second["ok"] is False
+    assert second["reason"] in {"booking_already_assigned", "booking_no_longer_offerable", "active_offer_not_found"}
     assert seed["db"]["bookings"].docs[0]["driver_id"] == seed["driver_id"]
 
 
