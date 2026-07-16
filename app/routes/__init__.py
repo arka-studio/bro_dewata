@@ -54,6 +54,7 @@ importlib.import_module("app.routes.admin_" + "security")
 from app.routes import admin_driver_pages  # noqa: F401
 from app.routes import admin_driver_detail_redirect_patch  # noqa: F401
 from app.routes import driver_public_registration_mount_patch  # noqa: F401
+from app.routes import driver_onboarding_mount_patch  # noqa: F401
 from app.routes import admin_package_route_ordering  # noqa: F401
 from app.routes import admin_vendor_delete_patch  # noqa: F401
 from app.routes import admin_product_delete_patch  # noqa: F401
