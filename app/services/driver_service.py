@@ -6,6 +6,7 @@ from app.core.security import verify_password, hash_password, create_access_toke
 from app.models.driver import DriverUser, DriverLoginRequest, DriverCreateRequest, DriverLocationUpdate, DriverLocation
 from datetime import datetime, timezone
 
+
 class DriverService:
     @staticmethod
     async def initialize_indexes():
@@ -15,6 +16,13 @@ class DriverService:
         await drivers_col.create_index("is_active")
         await drivers_col.create_index("is_online")
         await drivers_col.create_index("fcm_tokens.token")
+        await drivers_col.create_index("driver_type")
+        await drivers_col.create_index("onboarding_status")
+        await drivers_col.create_index("service_types")
+        await drivers_col.create_index("vehicle.plate_number", unique=True, sparse=True)
+
+        from app.services.driver_onboarding_service import initialize_driver_onboarding_indexes
+        await initialize_driver_onboarding_indexes()
         
         locations_col = get_collection("driver_locations")
         await locations_col.create_index("driver_id")
@@ -72,7 +80,10 @@ class DriverService:
         doc_dict.update({
             "status": "pending",
             "verification_status": "pending",
+            "onboarding_status": "in_progress",
             "is_active": False,
+            "is_online": False,
+            "driver_type": "with_unit" if payload.vehicle else "driver_only",
         })
         result = await col.insert_one(doc_dict)
         doc_dict["_id"] = str(result.inserted_id)
@@ -82,7 +93,22 @@ class DriverService:
     @staticmethod
     async def authenticate_driver(payload: DriverLoginRequest) -> dict:
         col = get_collection("driver_users")
-        query = {"$or": [{"email": payload.email_or_phone}, {"phone": payload.email_or_phone}]}
+        raw_login = str(payload.email_or_phone or "").strip()
+        lowered_login = raw_login.lower()
+        try:
+            from app.services.driver_onboarding_service import normalize_phone
+            normalized_phone = normalize_phone(raw_login)
+        except Exception:
+            normalized_phone = raw_login
+
+        query = {
+            "$or": [
+                {"email": lowered_login},
+                {"email": raw_login},
+                {"phone": normalized_phone},
+                {"phone": raw_login},
+            ]
+        }
         driver = await col.find_one(query)
         
         if not driver:
@@ -121,6 +147,20 @@ class DriverService:
             raise HTTPException(status_code=400, detail="Invalid driver id")
             
         col = get_collection("driver_users")
+        existing = await col.find_one({"_id": obj_id})
+        if not existing:
+            raise HTTPException(status_code=404, detail="Driver not found")
+
+        if is_online:
+            driver_status = str(existing.get("status") or "").lower()
+            verification_status = str(existing.get("verification_status") or "").lower()
+            onboarding_status = str(existing.get("onboarding_status") or "").lower()
+            if driver_status != "approved" or verification_status != "approved" or not existing.get("is_active"):
+                raise HTTPException(status_code=403, detail="Driver account is not approved yet")
+            # Legacy approved drivers may not have onboarding_status. New onboarding drivers must be approved.
+            if onboarding_status and onboarding_status != "approved":
+                raise HTTPException(status_code=403, detail="Driver onboarding is not approved yet")
+
         result = await col.find_one_and_update(
             {"_id": obj_id},
             {"$set": {"is_online": is_online, "updated_at": datetime.now(timezone.utc)}},
