@@ -1,6 +1,6 @@
-# Driver Login and FCM Token API
+# Driver Login, Refresh Token, and FCM Token API
 
-This document describes the driver app flow for authentication and Firebase Cloud Messaging token registration.
+This document describes the driver app flow for authentication, token refresh, and Firebase Cloud Messaging token registration.
 
 ## Base URL
 
@@ -23,15 +23,19 @@ All endpoints below are relative to that base URL.
 ## Flow Summary
 
 1. Driver logs in with email or phone and password.
-2. Backend returns only a JWT access token.
-3. Driver app asks Firebase Messaging for the device FCM token.
-4. Driver app sends the FCM token to backend using the JWT bearer token.
-5. Backend stores the token under the authenticated driver account.
-6. When the driver goes online, the app can poll `GET /api/driver/jobs/poll` for active job offers.
+2. Backend returns both `access_token` and `refresh_token`.
+3. Driver app stores both tokens securely.
+4. Driver app uses `access_token` for authenticated driver APIs.
+5. When `access_token` expires, app calls `POST /api/driver/auth/refresh` with `refresh_token`.
+6. Backend returns a new `access_token` and a new `refresh_token`.
+7. Driver app asks Firebase Messaging for the device FCM token.
+8. Driver app sends the FCM token to backend using `Authorization: Bearer <access_token>`.
+9. Backend stores the token under the authenticated driver account.
+10. When the driver goes online, the app can poll `GET /api/driver/jobs/poll` for active job offers.
 
 ## 1. Driver Login
 
-Authenticate a driver and receive a JWT access token.
+Authenticate a driver and receive driver tokens.
 
 ```http
 POST /api/driver/auth/login
@@ -47,7 +51,7 @@ Content-Type: application/json
 }
 ```
 
-`email_or_phone` can contain either the driver's registered email or phone number.
+`email_or_phone` can contain either the driver's registered email or phone number. Phone login supports the normalized `628xxxx` format and common user input formats like `08xxxx`.
 
 ### Success Response
 
@@ -58,11 +62,19 @@ Content-Type: application/json
 
 ```json
 {
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 ```
 
-The login response intentionally returns only the JWT token. To fetch driver profile data, call `GET /api/driver/me` after login.
+Use `access_token` for authenticated API calls. Store `refresh_token` securely and use it only to request new tokens.
+
+To fetch driver profile data after login, call:
+
+```http
+GET /api/driver/me
+Authorization: Bearer <access_token>
+```
 
 ### Error Responses
 
@@ -79,7 +91,7 @@ Content-Type: application/json
 }
 ```
 
-Inactive driver account:
+Suspended or rejected driver account:
 
 ```http
 403 Forbidden
@@ -92,15 +104,79 @@ Content-Type: application/json
 }
 ```
 
-## 2. Register FCM Token
+Pending drivers may still login so they can continue onboarding and upload documents, but they cannot go online until approved.
+
+---
+
+## 2. Refresh Driver Token
+
+Use this endpoint when the app receives `401 Unauthorized` because the access token is expired, or shortly before token expiry if the app tracks expiry time.
+
+```http
+POST /api/driver/auth/refresh
+Content-Type: application/json
+```
+
+### Request Body
+
+```json
+{
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+### Success Response
+
+```http
+200 OK
+Content-Type: application/json
+```
+
+```json
+{
+  "access_token": "new_access_token",
+  "refresh_token": "new_refresh_token"
+}
+```
+
+After this response, replace both stored tokens in the app.
+
+### Error Response
+
+Invalid, expired, or wrong token type:
+
+```http
+401 Unauthorized
+Content-Type: application/json
+```
+
+```json
+{
+  "detail": "Invalid refresh token"
+}
+```
+
+or:
+
+```json
+{
+  "detail": "Invalid token payload."
+}
+```
+
+If refresh fails, clear local tokens and send the driver back to login.
+
+---
+
+## 3. Register FCM Token
 
 Register the current device's Firebase Cloud Messaging token for the authenticated driver.
 
-Call this after successful login and after the app obtains an FCM token from Firebase Messaging.
+Call this after successful login/refresh and after the app obtains an FCM token from Firebase Messaging.
 
 ```http
 POST /api/driver/me/fcm-token
-Authorization: Bearer <driver_access_token>
+Authorization: Bearer <access_token>
 Content-Type: application/json
 ```
 
@@ -191,32 +267,100 @@ Content-Type: application/json
 }
 ```
 
+---
+
+## 4. Online Status Guard
+
+Driver can only go online after approval.
+
+```http
+PATCH /api/driver/me/online-status
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+```json
+{
+  "is_online": true
+}
+```
+
+Pending/rejected/submitted driver response:
+
+```http
+403 Forbidden
+```
+
+```json
+{
+  "detail": "Driver account is not approved yet"
+}
+```
+
+Approved driver response:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "_id": "...",
+    "is_online": true,
+    "status": "approved",
+    "verification_status": "approved"
+  }
+}
+```
+
+---
+
 ## Flutter Implementation Notes
 
 Recommended app sequence:
 
 1. Call `POST /api/driver/auth/login`.
-2. Store `access_token` securely.
-3. Call Firebase Messaging to get the device FCM token.
-4. Call `POST /api/driver/me/fcm-token` with `Authorization: Bearer <access_token>`.
-5. Repeat token registration when Firebase refreshes the FCM token.
-6. After `PATCH /api/driver/me/online-status` returns `is_online: true`, start polling `GET /api/driver/jobs/poll`.
+2. Store `access_token` and `refresh_token` securely.
+3. Call `GET /api/driver/me` with `Authorization: Bearer <access_token>`.
+4. Call Firebase Messaging to get the device FCM token.
+5. Call `POST /api/driver/me/fcm-token` with `Authorization: Bearer <access_token>`.
+6. Repeat FCM token registration when Firebase refreshes the FCM token.
+7. If any authenticated API returns `401`, call `POST /api/driver/auth/refresh`.
+8. Replace both tokens from refresh response.
+9. Retry the failed API once using the new `access_token`.
+10. After `PATCH /api/driver/me/online-status` returns `is_online: true`, start polling `GET /api/driver/jobs/poll`.
 
-Example request using curl:
+Example refresh request using curl:
+
+```bash
+curl -X POST "https://brodewata.com/api/driver/auth/refresh" \
+  -H "Content-Type: application/json" \
+  -d '{"refresh_token":"eyJhbGci..."}'
+```
+
+Example FCM registration using curl:
 
 ```bash
 curl -X POST "https://brodewata.com/api/driver/me/fcm-token" \
   -H "Authorization: Bearer eyJhbGci..." \
   -H "Content-Type: application/json" \
-  -d "{\"token\":\"fcm_token_from_driver_device\",\"platform\":\"android\",\"device_id\":\"device-123\"}"
+  -d '{"token":"fcm_token_from_driver_device","platform":"android","device_id":"device-123"}'
 ```
 
 ## Backend Storage Behavior
 
-When the token is registered successfully, backend stores it in the authenticated driver's `driver_users` document:
+When the FCM token is registered successfully, backend stores it in the authenticated driver's `driver_users` document:
 
 - Adds the token to `fcm_tokens`.
 - Updates the latest token in `fcm_token`.
 - Updates `fcm_token_updated_at`.
 
 The backend uses these stored tokens when sending job offer notifications.
+
+## Token Storage Guidance
+
+For the driver app:
+
+- Store tokens in secure storage, not plain shared preferences.
+- Use `access_token` only in the `Authorization` header.
+- Do not send `refresh_token` to any endpoint except `/api/driver/auth/refresh`.
+- Replace both tokens after every refresh response.
+- Clear both tokens on logout or refresh failure.
