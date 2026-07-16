@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, Query, HTTPException, status, UploadFile, File
 from typing import Optional
 from pydantic import BaseModel, Field
@@ -22,6 +24,22 @@ from app.services.driver_assignment_service import (
 )
 
 router = APIRouter()
+
+
+def _print_driver_poll_response(driver_id: str, response: dict) -> None:
+    try:
+        print(
+            "[DriverPoll] GET /api/driver/jobs/poll "
+            f"driver_id={driver_id} response="
+            f"{json.dumps(response, default=str, ensure_ascii=False)}",
+            flush=True,
+        )
+    except Exception as exc:
+        print(
+            "[DriverPoll] GET /api/driver/jobs/poll "
+            f"driver_id={driver_id} response_print_failed={exc}",
+            flush=True,
+        )
 
 
 class DriverFcmTokenRequest(BaseModel):
@@ -150,7 +168,9 @@ async def get_current_offer(driver: dict = Depends(require_driver)):
 async def poll_jobs(driver: dict = Depends(require_driver)):
     driver_id = driver.get("driver_id")
     result = await poll_driver_job(driver_id)
-    return {"ok": True, "data": result}
+    response = {"ok": True, "data": result}
+    _print_driver_poll_response(driver_id, response)
+    return response
 
 
 @router.get("/jobs/{booking_id}")
