@@ -37,6 +37,28 @@ class DriverItineraryActionRequest(BaseModel):
     lng: Optional[float] = None
 
 
+async def _enrich_job_detail_with_transport_stops(driver_id: str, booking_id: str, job: dict) -> dict:
+    """Enrich job detail route response with canonical stops.
+
+    This is intentionally applied at the route level so the public driver API contract
+    exposes add-stop data even if service monkey-patches are not imported yet.
+    """
+    try:
+        from bson import ObjectId
+        from app.core.database import get_collection
+        from app.services.transport_stops_service import enrich_transport_stops
+
+        source_booking = await get_collection("bookings").find_one(
+            {"_id": ObjectId(str(booking_id)), "driver_id": ObjectId(str(driver_id))}
+        )
+        if source_booking:
+            return enrich_transport_stops(job, source_booking)
+    except Exception:
+        # Keep the existing job detail behavior if enrichment cannot be applied.
+        return job
+    return job
+
+
 @router.post("/auth/login")
 async def driver_login(payload: DriverLoginRequest):
     tokens = await DriverService.authenticate_driver(payload)
@@ -135,6 +157,7 @@ async def poll_jobs(driver: dict = Depends(require_driver)):
 async def get_job_detail(booking_id: str, driver: dict = Depends(require_driver)):
     driver_id = driver.get("driver_id")
     job = await BookingService.get_job_detail(driver_id, booking_id)
+    job = await _enrich_job_detail_with_transport_stops(driver_id, booking_id, job)
     return {"ok": True, "data": job}
 
 
@@ -217,6 +240,7 @@ async def accept_job(booking_id: str, driver: dict = Depends(require_driver)):
     if not result.get("ok"):
         raise HTTPException(status_code=409, detail=result.get("reason") or "Unable to accept job")
     updated_job = await BookingService.get_job_detail(driver_id, booking_id)
+    updated_job = await _enrich_job_detail_with_transport_stops(driver_id, booking_id, updated_job)
     return {"ok": True, "data": updated_job}
 
 
@@ -246,6 +270,7 @@ async def update_job_status(booking_id: str, payload: BookingStatusUpdate, drive
         if not result.get("ok"):
             raise HTTPException(status_code=409, detail=result.get("reason") or "Unable to accept job")
         updated_job = await BookingService.get_job_detail(driver_id, booking_id)
+        updated_job = await _enrich_job_detail_with_transport_stops(driver_id, booking_id, updated_job)
         return {"ok": True, "data": updated_job}
     updated_job = await BookingService.update_job_status(driver_id, booking_id, payload)
     return {"ok": True, "data": updated_job}
@@ -258,33 +283,41 @@ async def update_location(payload: DriverLocationUpdate, driver: dict = Depends(
     return {"ok": True, "data": result}
 
 
-@router.get("/jobs/{booking_id}/summary")
-async def get_job_summary(booking_id: str, driver: dict = Depends(require_driver)):
-    driver_id = driver.get("driver_id")
-    summary = await BookingService.get_job_summary(driver_id, booking_id)
-    return {"ok": True, "data": summary}
-
-
 @router.post("/me/avatar")
 async def upload_driver_avatar(file: UploadFile = File(...), driver: dict = Depends(require_driver)):
     driver_id = driver.get("driver_id")
     try:
         from app.services.r2_storage_service import upload_file_to_r2
+        from bson import ObjectId
+        from datetime import datetime, timezone
+        from app.core.database import get_collection
+
         upload_result = await upload_file_to_r2(
             file,
-            prefix="drivers",
-            owner_slug=str(driver_id),
-            image_type="avatar"
+            prefix=f"drivers/{driver_id}/avatar",
+            owner_slug="driver",
+            image_type="avatar",
         )
-        avatar_url = upload_result.url
-        
-        from app.core.database import get_collection
-        from bson import ObjectId
-        await get_collection("driver_users").update_one(
+
+        col = get_collection("driver_users")
+        updated = await col.find_one_and_update(
             {"_id": ObjectId(driver_id)},
-            {"$set": {"photo_url": avatar_url, "avatar_url": avatar_url}}
+            {
+                "$set": {
+                    "avatar_url": upload_result.url,
+                    "photo_url": upload_result.url,
+                    "avatar_storage_key": upload_result.r2_key,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+            },
+            return_document=True,
         )
-        
-        return {"ok": True, "avatar_url": avatar_url}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        if not updated:
+            raise HTTPException(status_code=404, detail="Driver profile not found")
+        updated["_id"] = str(updated["_id"])
+        updated.pop("hashed_password", None)
+        return {"ok": True, "data": {"avatar_url": upload_result.url, "driver": updated}}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to upload avatar: {exc}") from exc
