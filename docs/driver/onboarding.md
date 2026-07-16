@@ -6,7 +6,6 @@ Driver registration now follows a verification pipeline similar to marketplace d
 
 ```text
 with_unit   = driver brings their own vehicle
-_driver_only = not used; use driver_only
 driver_only = driver without vehicle, for future unit pairing/manual operations
 ```
 
