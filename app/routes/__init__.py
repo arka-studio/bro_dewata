@@ -7,6 +7,7 @@ from app.routes import customer_booking_driver_snapshot_patch  # noqa: F401
 from app.routes import driver_assignment_driver_snapshot_patch  # noqa: F401
 from app.routes import driver_assignment_driver_type_patch  # noqa: F401
 from app.services import driver_transport_stops_patch  # noqa: F401
+from app.services import driver_job_detail_stops_patch  # noqa: F401
 from app.routes import customer_rental_handover_patch  # noqa: F401
 from app.routes import customer_bookings_nav_patch  # noqa: F401
 from app.routes import airport_transfer_booking_routes  # noqa: F401
