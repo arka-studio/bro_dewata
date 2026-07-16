@@ -14,9 +14,24 @@ from app.services.driver_notification_service import send_driver_job_offer_notif
 
 OFFER_TTL_SECONDS = 120
 POLL_INTERVAL_SECONDS = 5
-ACTIVE_JOB_STATUSES = {"assigned", "accepted", "on_the_way", "arrived", "trip_started"}
+ACTIVE_JOB_STATUSES = {"assigned", "accepted", "on_the_way", "arrived", "trip_started", "on_trip"}
 ASSIGNABLE_SERVICE_TYPES = {"airport_transfer", "private_drop_off"}
 DRIVER_SEARCH_STOPPED_STATUSES = {"no_driver_available"}
+POLL_FINAL_BOOKING_STATUSES = {
+    "accepted",
+    "confirmed",
+    "on_the_way",
+    "arrived",
+    "trip_started",
+    "on_trip",
+    "completed",
+    "cancelled",
+    "no_driver_available",
+}
+OFFERABLE_BOOKING_STATUS = "assigned"
+OFFERABLE_ASSIGNMENT_STATUS = "offered"
+ACCEPTED_ASSIGNMENT_STATUS = "accepted"
+STALE_OFFER_STATUS = "invalid"
 
 _timeout_worker_task: asyncio.Task | None = None
 
@@ -56,6 +71,12 @@ def _first_present(*values: Any, default: Any = None) -> Any:
         if value not in (None, ""):
             return value
     return default
+
+
+def _same_object_id(left: Any, right: Any) -> bool:
+    if not left or not right:
+        return False
+    return str(left) == str(right)
 
 
 def build_job_preview(booking: dict[str, Any]) -> dict[str, Any]:
@@ -148,6 +169,12 @@ async def initialize_assignment_indexes() -> None:
     await offers.create_index("expires_at")
     await offers.create_index([("booking_id", 1), ("status", 1)])
     await offers.create_index([("driver_id", 1), ("status", 1), ("expires_at", 1)])
+    await offers.create_index([("driver_id", 1), ("status", 1), ("expires_at", 1), ("booking_id", 1)])
+    await offers.create_index([("booking_id", 1), ("status", 1), ("driver_id", 1)])
+
+    bookings = get_collection("bookings")
+    await bookings.create_index([("status", 1), ("driver_id", 1)])
+    await bookings.create_index([("assignment.status", 1), ("assignment.current_offer_driver_id", 1)])
 
     states = get_collection("driver_assignment_state")
     await states.create_index("service_type", unique=True)
@@ -287,6 +314,52 @@ def _print_offer(booking: dict[str, Any], driver: dict[str, Any], expires_at: da
     )
 
 
+def _booking_offer_invalid_reason(offer: dict[str, Any], booking: dict[str, Any] | None, driver_oid: ObjectId, now: datetime) -> str | None:
+    """Return invalid reason for a polling offer, or None when it is safe to show."""
+    if not booking:
+        return "booking_not_found"
+
+    expires_at = offer.get("expires_at")
+    if isinstance(expires_at, datetime) and _ensure_utc(expires_at) <= now:
+        return "offer_expired"
+
+    booking_status = str(booking.get("status") or "").strip().lower()
+    assignment = booking.get("assignment") or {}
+    assignment_status = str(assignment.get("status") or "").strip().lower()
+
+    if booking_status in POLL_FINAL_BOOKING_STATUSES:
+        return "booking_not_offerable"
+    if booking_status != OFFERABLE_BOOKING_STATUS:
+        return "booking_not_offerable"
+    if assignment_status != OFFERABLE_ASSIGNMENT_STATUS:
+        return "assignment_not_offered"
+    if booking.get("driver_id") and not _same_object_id(booking.get("driver_id"), driver_oid):
+        return "booking_assigned_to_other_driver"
+    current_offer_driver_id = assignment.get("current_offer_driver_id")
+    if current_offer_driver_id and not _same_object_id(current_offer_driver_id, driver_oid):
+        return "offer_not_current_for_driver"
+    return None
+
+
+async def _mark_offer_invalid(offer: dict[str, Any], reason: str, now: datetime | None = None) -> None:
+    now = now or now_utc()
+    status_value = "timeout" if reason == "offer_expired" else STALE_OFFER_STATUS
+    set_values = {"status": status_value, "invalid_reason": reason, "updated_at": now}
+    if status_value == "timeout":
+        set_values["timed_out_at"] = now
+    await get_collection("driver_job_offers").update_one(
+        {"_id": offer.get("_id"), "status": "offered"},
+        {"$set": set_values},
+    )
+
+
+async def _cancel_other_booking_offers(booking_id: ObjectId, accepted_offer_id: ObjectId, now: datetime) -> None:
+    await get_collection("driver_job_offers").update_many(
+        {"booking_id": booking_id, "_id": {"$ne": accepted_offer_id}, "status": "offered"},
+        {"$set": {"status": "cancelled", "cancelled_at": now, "cancel_reason": "booking_accepted", "updated_at": now}},
+    )
+
+
 async def dispatch_paid_booking(booking_collection: str, booking_id: str | ObjectId) -> dict[str, Any]:
     if not ObjectId.is_valid(str(booking_id)):
         return {"ok": False, "reason": "invalid_booking_id"}
@@ -308,12 +381,17 @@ async def dispatch_paid_booking(booking_collection: str, booking_id: str | Objec
     if payment_status != "paid":
         return {"ok": False, "reason": "payment_not_paid"}
 
-    existing_offer = await get_collection("driver_job_offers").find_one(
-        {"booking_id": booking_oid, "status": "offered", "expires_at": {"$gt": now_utc()}},
-        {"_id": 1, "driver_id": 1},
-    )
-    if existing_offer:
-        return {"ok": True, "reason": "active_offer_exists", "driver_id": str(existing_offer.get("driver_id"))}
+    now = now_utc()
+    active_offers = await get_collection("driver_job_offers").find(
+        {"booking_id": booking_oid, "status": "offered", "expires_at": {"$gt": now}}
+    ).to_list(length=20)
+    for existing_offer in active_offers:
+        offer_driver_id = existing_offer.get("driver_id")
+        invalid_reason = _booking_offer_invalid_reason(existing_offer, booking, offer_driver_id, now) if offer_driver_id else "missing_driver_id"
+        if invalid_reason:
+            await _mark_offer_invalid(existing_offer, invalid_reason, now)
+            continue
+        return {"ok": True, "reason": "active_offer_exists", "driver_id": str(offer_driver_id)}
 
     if booking.get("driver_id") and str(booking.get("status") or "") in ACTIVE_JOB_STATUSES:
         return {"ok": True, "reason": "already_assigned", "driver_id": str(booking.get("driver_id"))}
@@ -351,10 +429,11 @@ async def dispatch_paid_booking(booking_collection: str, booking_id: str | Objec
         {"_id": booking_oid},
         {
             "$set": {
-                "status": "assigned",
+                "status": OFFERABLE_BOOKING_STATUS,
                 "driver_id": driver_id,
                 "driver_snapshot": _driver_snapshot(driver),
-                "assignment.status": "offered",
+                "assignment.status": OFFERABLE_ASSIGNMENT_STATUS,
+                "assignment.current_offer_id": offer_doc["_id"],
                 "assignment.current_offer_driver_id": driver_id,
                 "assignment.current_offer_expires_at": expires_at,
                 "assignment.round_number": int(state.get("round_number") or 1),
@@ -391,33 +470,37 @@ async def get_current_job_offer(driver_id: str) -> dict[str, Any]:
     await expire_stale_offers()
 
     now = now_utc()
-    offer = await get_collection("driver_job_offers").find_one(
+    offers = await get_collection("driver_job_offers").find(
         {"driver_id": driver_oid, "status": "offered", "expires_at": {"$gt": now}},
-        sort=[("expires_at", 1)],
-    )
-    if not offer:
-        return {"has_offer": False, "reason": "no_active_offer"}
+    ).sort("expires_at", 1).to_list(length=10)
+    if not offers:
+        return {"has_offer": False, "reason": "no_active_offer", "server_time": now.isoformat()}
 
-    booking_collection = offer.get("booking_collection") or "bookings"
-    booking = await get_collection(booking_collection).find_one(
-        {"_id": offer.get("booking_id"), "driver_id": driver_oid}
-    )
-    if not booking:
-        return {"has_offer": False, "reason": "booking_not_found"}
+    last_reason = "no_active_offer"
+    for offer in offers:
+        booking_collection = offer.get("booking_collection") or "bookings"
+        booking = await get_collection(booking_collection).find_one({"_id": offer.get("booking_id")})
+        invalid_reason = _booking_offer_invalid_reason(offer, booking, driver_oid, now)
+        if invalid_reason:
+            last_reason = invalid_reason
+            await _mark_offer_invalid(offer, invalid_reason, now)
+            continue
 
-    expires_at = offer.get("expires_at")
-    seconds_remaining = 0
-    if isinstance(expires_at, datetime):
-        expires_at = _ensure_utc(expires_at)
-        seconds_remaining = max(0, int((expires_at - now).total_seconds()))
+        expires_at = offer.get("expires_at")
+        seconds_remaining = 0
+        if isinstance(expires_at, datetime):
+            expires_at = _ensure_utc(expires_at)
+            seconds_remaining = max(0, int((expires_at - now).total_seconds()))
 
-    return {
-        "has_offer": True,
-        "offer": _serialize_value(offer),
-        "job_preview": build_job_preview(booking),
-        "seconds_remaining": seconds_remaining,
-        "server_time": now.isoformat(),
-    }
+        return {
+            "has_offer": True,
+            "offer": _serialize_value(offer),
+            "job_preview": build_job_preview(booking or {}),
+            "seconds_remaining": seconds_remaining,
+            "server_time": now.isoformat(),
+        }
+
+    return {"has_offer": False, "reason": last_reason or "no_active_offer", "server_time": now.isoformat()}
 
 
 async def poll_driver_job(driver_id: str) -> dict[str, Any]:
@@ -428,7 +511,7 @@ async def poll_driver_job(driver_id: str) -> dict[str, Any]:
     if not offer_state.get("has_offer"):
         return {
             "has_job": False,
-            "reason": offer_state.get("reason") or "no_active_offer",
+            "reason": "no_active_offer",
             "poll_interval_seconds": POLL_INTERVAL_SECONDS,
             "server_time": server_time,
             "job": None,
@@ -492,6 +575,17 @@ async def dispatch_waiting_paid_bookings(limit: int = 20) -> dict[str, Any]:
     return {"checked": len(bookings), "results": results}
 
 
+async def _already_accepted_by_driver(booking_oid: ObjectId, driver_oid: ObjectId) -> dict[str, Any] | None:
+    booking = await get_collection("bookings").find_one({"_id": booking_oid, "driver_id": driver_oid})
+    if not booking:
+        return None
+    assignment_status = str((booking.get("assignment") or {}).get("status") or "").strip().lower()
+    status_value = str(booking.get("status") or "").strip().lower()
+    if assignment_status == ACCEPTED_ASSIGNMENT_STATUS or status_value in {"accepted", "confirmed", "on_the_way", "arrived", "trip_started", "on_trip"}:
+        return booking
+    return None
+
+
 async def accept_job(driver_id: str, booking_id: str) -> dict[str, Any]:
     if not ObjectId.is_valid(str(driver_id)) or not ObjectId.is_valid(str(booking_id)):
         return {"ok": False, "reason": "invalid_ids"}
@@ -499,25 +593,84 @@ async def accept_job(driver_id: str, booking_id: str) -> dict[str, Any]:
     now = now_utc()
     driver_oid = ObjectId(driver_id)
     booking_oid = ObjectId(booking_id)
-    offer = await get_collection("driver_job_offers").find_one_and_update(
-        {"booking_id": booking_oid, "driver_id": driver_oid, "status": "offered", "expires_at": {"$gt": now}},
+    offers = get_collection("driver_job_offers")
+
+    offer = await offers.find_one(
+        {"booking_id": booking_oid, "driver_id": driver_oid, "status": "offered", "expires_at": {"$gt": now}}
+    )
+    if not offer:
+        existing_accepted = await offers.find_one({"booking_id": booking_oid, "driver_id": driver_oid, "status": "accepted"})
+        if existing_accepted or await _already_accepted_by_driver(booking_oid, driver_oid):
+            return {"ok": True, "reason": "already_accepted"}
+        return {"ok": False, "reason": "active_offer_not_found"}
+
+    booking_collection = offer.get("booking_collection") or "bookings"
+    bookings = get_collection(booking_collection)
+    booking = await bookings.find_one({"_id": booking_oid})
+    invalid_reason = _booking_offer_invalid_reason(offer, booking, driver_oid, now)
+    if invalid_reason:
+        await _mark_offer_invalid(offer, invalid_reason, now)
+        if invalid_reason in {"assignment_not_offered", "booking_not_offerable"} and await _already_accepted_by_driver(booking_oid, driver_oid):
+            await offers.update_one(
+                {"_id": offer["_id"], "status": "offered"},
+                {"$set": {"status": "accepted", "responded_at": now, "updated_at": now}},
+            )
+            await _cancel_other_booking_offers(booking_oid, offer["_id"], now)
+            return {"ok": True, "reason": "already_accepted"}
+        return {"ok": False, "reason": invalid_reason}
+
+    driver_snapshot = offer.get("driver_snapshot") or {}
+    booking_update = await bookings.update_one(
+        {
+            "_id": booking_oid,
+            "driver_id": driver_oid,
+            "status": OFFERABLE_BOOKING_STATUS,
+            "assignment.status": OFFERABLE_ASSIGNMENT_STATUS,
+            "assignment.current_offer_driver_id": driver_oid,
+        },
+        {
+            "$set": {
+                "status": "assigned",
+                "driver_id": driver_oid,
+                "driver_snapshot": driver_snapshot,
+                "driver": driver_snapshot,
+                "assigned_driver": driver_snapshot,
+                "assignment.status": ACCEPTED_ASSIGNMENT_STATUS,
+                "assignment.accepted_offer_id": offer["_id"],
+                "assignment.accepted_at": now,
+                "assignment.updated_at": now,
+                "updated_at": now,
+            },
+            "$unset": {
+                "assignment.current_offer_driver_id": "",
+                "assignment.current_offer_expires_at": "",
+            },
+        },
+    )
+
+    if not booking_update.modified_count:
+        if await _already_accepted_by_driver(booking_oid, driver_oid):
+            await offers.update_one(
+                {"_id": offer["_id"], "status": "offered"},
+                {"$set": {"status": "accepted", "responded_at": now, "updated_at": now}},
+            )
+            await _cancel_other_booking_offers(booking_oid, offer["_id"], now)
+            return {"ok": True, "reason": "already_accepted"}
+        await _mark_offer_invalid(offer, "booking_lock_failed", now)
+        return {"ok": False, "reason": "booking_no_longer_offerable"}
+
+    accepted_offer = await offers.find_one_and_update(
+        {"_id": offer["_id"], "status": "offered"},
         {"$set": {"status": "accepted", "responded_at": now, "updated_at": now}},
         return_document=ReturnDocument.AFTER,
     )
-    if not offer:
-        return {"ok": False, "reason": "active_offer_not_found"}
+    if not accepted_offer:
+        # Booking lock already won by this driver. Keep idempotent state if another retry accepted the same offer.
+        accepted_offer = await offers.find_one({"_id": offer["_id"], "status": "accepted", "driver_id": driver_oid})
+        if not accepted_offer:
+            return {"ok": False, "reason": "offer_state_changed_after_booking_lock"}
 
-    await get_collection(offer.get("booking_collection") or "bookings").update_one(
-        {"_id": booking_oid, "driver_id": driver_oid},
-        {
-            "$set": {
-                "status": "accepted",
-                "assignment.status": "accepted",
-                "assignment.accepted_at": now,
-                "updated_at": now,
-            }
-        },
-    )
+    await _cancel_other_booking_offers(booking_oid, offer["_id"], now)
     print(f"[DriverAssignment] JOB ACCEPTED booking={offer.get('booking_code')} driver_id={driver_oid}", flush=True)
     return {"ok": True, "reason": "accepted"}
 
@@ -553,10 +706,10 @@ async def reject_job(driver_id: str, booking_id: str, note: str | None = None) -
 
     booking_collection = offer.get("booking_collection") or "bookings"
     await get_collection(booking_collection).update_one(
-        {"_id": booking_oid, "driver_id": driver_oid},
+        {"_id": booking_oid, "driver_id": driver_oid, "assignment.status": OFFERABLE_ASSIGNMENT_STATUS},
         {
             "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
-            "$unset": {"driver_id": "", "driver_snapshot": ""},
+            "$unset": {"driver_id": "", "driver_snapshot": "", "assignment.current_offer_driver_id": "", "assignment.current_offer_expires_at": ""},
             "$set": {
                 "status": "awaiting_driver",
                 "assignment.status": "driver_rejected",
@@ -589,10 +742,10 @@ async def expire_stale_offers() -> int:
         booking_oid = offer.get("booking_id")
         driver_oid = offer.get("driver_id")
         await get_collection(booking_collection).update_one(
-            {"_id": booking_oid, "driver_id": driver_oid},
+            {"_id": booking_oid, "driver_id": driver_oid, "assignment.status": OFFERABLE_ASSIGNMENT_STATUS},
             {
                 "$addToSet": {"assignment.excluded_driver_ids": driver_oid},
-                "$unset": {"driver_id": "", "driver_snapshot": ""},
+                "$unset": {"driver_id": "", "driver_snapshot": "", "assignment.current_offer_driver_id": "", "assignment.current_offer_expires_at": ""},
                 "$set": {
                     "status": "awaiting_driver",
                     "assignment.status": "offer_timeout",
