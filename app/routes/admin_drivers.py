@@ -51,7 +51,9 @@ async def update_driver(driver_id: str, payload: UpdateDriverRequest, admin: dic
             )
         update_data["status"] = "approved"
         update_data["verification_status"] = "approved"
-        update_data["vehicle.status"] = "approved"
+        update_data["onboarding_status"] = "approved"
+        if (existing.get("driver_type") or "with_unit") == "with_unit":
+            update_data["vehicle.status"] = "approved"
 
     updated = await col.find_one_and_update(
         {"_id": obj_id},
