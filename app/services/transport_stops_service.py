@@ -3,6 +3,14 @@ from __future__ import annotations
 from typing import Any
 
 
+AIRPORT_LOCKED_SENTINEL = "airport_locked"
+NGURAH_RAI_AIRPORT_PLACE_ID = "ChIJM2khUBZE0i0RH8x73W3acd8"
+NGURAH_RAI_AIRPORT_LABEL = "I Gusti Ngurah Rai International Airport (DPS Airport, Bali)"
+NGURAH_RAI_AIRPORT_ADDRESS = "I Gusti Ngurah Rai International Airport, Tuban, Badung Regency, Bali"
+NGURAH_RAI_AIRPORT_LAT = -8.746717
+NGURAH_RAI_AIRPORT_LNG = 115.166787
+
+
 def _as_float(value: Any, default: float = 0.0) -> float:
     try:
         if value in (None, ""):
@@ -19,20 +27,72 @@ def _first_present(*values: Any, default: Any = None) -> Any:
     return default
 
 
+def _is_airport_locked_place(place_id: Any, label: Any = "") -> bool:
+    place_text = str(place_id or "").strip()
+    label_text = str(label or "").lower()
+    return place_text == AIRPORT_LOCKED_SENTINEL or "ngurah rai" in label_text or "dps airport" in label_text
+
+
+def _normalize_place_id(place_id: Any, label: Any = "") -> str:
+    if _is_airport_locked_place(place_id, label):
+        return NGURAH_RAI_AIRPORT_PLACE_ID
+    return str(place_id or "")
+
+
+def _request_point(request_details: dict[str, Any], prefix: str) -> dict[str, Any]:
+    """Build a point from legacy request_details fields.
+
+    Airport transfer bookings can keep pickup_place_id as the internal sentinel
+    `airport_locked`. Driver-facing route payloads must expose a routeable Google
+    Place ID plus coordinates instead of the sentinel.
+    """
+    name = request_details.get(f"{prefix}_name") or request_details.get(f"{prefix}_label") or ""
+    point = {
+        "place_id": request_details.get(f"{prefix}_place_id") or "",
+        "name": name,
+        "label": name,
+        "address": request_details.get(f"{prefix}_address") or "",
+        "lat": request_details.get(f"{prefix}_lat"),
+        "lng": request_details.get(f"{prefix}_lng"),
+    }
+    return {key: value for key, value in point.items() if value not in (None, "")}
+
+
+def _merge_points(primary: dict[str, Any] | None, fallback: dict[str, Any] | None) -> dict[str, Any]:
+    primary = primary or {}
+    fallback = fallback or {}
+    merged = dict(primary)
+    for key, value in fallback.items():
+        if merged.get(key) in (None, ""):
+            merged[key] = value
+    return merged
+
+
 def point_payload(point: dict[str, Any] | None, fallback_label: str = "") -> dict[str, Any]:
     point = point or {}
     location = point.get("location") or {}
     coords = location.get("coordinates") or []
+    label = _first_present(point.get("label"), point.get("name"), fallback_label, default="")
     lng = point.get("lng")
     lat = point.get("lat")
     if (lat in (None, "") or lng in (None, "")) and isinstance(coords, list) and len(coords) >= 2:
         lng = coords[0]
         lat = coords[1]
+
+    place_id = _normalize_place_id(point.get("place_id"), label)
+    if _is_airport_locked_place(point.get("place_id"), label):
+        label = _first_present(label, NGURAH_RAI_AIRPORT_LABEL, default=NGURAH_RAI_AIRPORT_LABEL)
+        lat = _first_present(lat, NGURAH_RAI_AIRPORT_LAT, default=NGURAH_RAI_AIRPORT_LAT)
+        lng = _first_present(lng, NGURAH_RAI_AIRPORT_LNG, default=NGURAH_RAI_AIRPORT_LNG)
+        address = _first_present(point.get("address"), NGURAH_RAI_AIRPORT_ADDRESS, default=NGURAH_RAI_AIRPORT_ADDRESS)
+    else:
+        address = point.get("address") or ""
+
     return {
-        "label": _first_present(point.get("label"), point.get("name"), fallback_label, default=""),
-        "name": _first_present(point.get("name"), point.get("label"), fallback_label, default=""),
-        "address": point.get("address") or "",
-        "place_id": point.get("place_id") or "",
+        "label": label,
+        "name": _first_present(point.get("name"), point.get("label"), fallback_label, default=label),
+        "address": address,
+        "place_id": place_id,
         "lat": _as_float(lat, 0.0),
         "lng": _as_float(lng, 0.0),
     }
@@ -71,8 +131,14 @@ def stops_from_booking(booking: dict[str, Any]) -> list[dict[str, Any]]:
 def route_points_from_booking(booking: dict[str, Any]) -> list[dict[str, Any]]:
     route = booking.get("route") or {}
     request_details = booking.get("request_details") or {}
-    pickup = route.get("pickup") or booking.get("pickup") or {}
-    dropoff = route.get("destination") or route.get("dropoff") or booking.get("destination") or booking.get("dropoff") or {}
+    pickup = _merge_points(
+        route.get("pickup") or booking.get("pickup") or {},
+        _request_point(request_details, "pickup"),
+    )
+    dropoff = _merge_points(
+        route.get("destination") or route.get("dropoff") or booking.get("destination") or booking.get("dropoff") or {},
+        _request_point(request_details, "destination"),
+    )
 
     pickup_payload = point_payload(pickup, _first_present(request_details.get("pickup_name"), default="Pickup"))
     pickup_payload.update({"type": "pickup", "sequence": 0})
