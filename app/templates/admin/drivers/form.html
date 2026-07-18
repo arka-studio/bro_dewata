@@ -3,6 +3,7 @@
 {% set is_edit = mode == 'edit' %}
 {% set vehicle = driver.vehicle or {} %}
 {% set services = vehicle.services or driver.services or {} %}
+{% set bank_account = driver.bank_account or {} %}
 {% set can_approve = driver.photo_url or driver.avatar_url %}
 {% block title %}{{ 'Edit Driver' if is_edit else 'Add Driver' }} — Bro Dewata Admin{% endblock %}
 {% block page_title %}{{ 'Edit Driver' if is_edit else 'Add Driver' }}{% endblock %}
@@ -19,7 +20,35 @@
           <div class="col-md-6"><label class="form-label">WhatsApp / Phone *</label><input name="phone" required class="form-control" value="{{ driver.phone or '' }}" placeholder="62812..."></div>
           <div class="col-md-6"><label class="form-label">Email</label><input name="email" type="email" class="form-control" value="{{ driver.email or '' }}"></div>
           <div class="col-md-6"><label class="form-label">Password {% if not is_edit %}*{% endif %}</label><input name="password" type="password" class="form-control" {% if not is_edit %}required{% endif %} placeholder="{{ 'Leave blank to keep current password' if is_edit else '' }}"></div>
-          <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select">{% for item in statuses %}<option value="{{ item }}" {% if item == 'approved' and not can_approve %}disabled{% endif %} {% if (driver.status or 'pending') == item %}selected{% endif %}>{{ item|title }}{% if item == 'approved' and not can_approve %} - photo required{% endif %}</option>{% endfor %}</select><div class="form-text">Approve is available after the driver uploads a photo from the app.</div></div>
+
+          <div class="col-md-4">
+            <label class="form-label">Driver Status</label>
+            <select name="status" class="form-select">
+              {% for item in statuses %}
+              <option value="{{ item }}" {% if item == 'approved' and not can_approve %}disabled{% endif %} {% if (driver.status or 'pending') == item %}selected{% endif %}>{{ item|title }}{% if item == 'approved' and not can_approve %} - photo required{% endif %}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Selecting Approved will also approve verification, onboarding, vehicle, and active state.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Verification Status</label>
+            <select name="verification_status" class="form-select">
+              {% for item in verification_statuses %}
+              <option value="{{ item }}" {% if (driver.verification_status or 'pending') == item %}selected{% endif %}>{{ item|title }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Auto-set to Approved when Driver Status is Approved.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Onboarding Status</label>
+            <select name="onboarding_status" class="form-select">
+              {% for item in onboarding_statuses %}
+              <option value="{{ item }}" {% if (driver.onboarding_status or 'in_progress') == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Driver app requires Approved before online.</div>
+          </div>
+
           <div class="col-md-6"><label class="form-label">Photo URL</label><input name="photo_url" class="form-control" value="{{ driver.photo_url or '' }}"><div class="form-text">Usually filled automatically by the driver app avatar upload.</div></div>
           <div class="col-md-6"><label class="form-label">Address</label><input name="address" class="form-control" value="{{ driver.address or '' }}"></div>
           <div class="col-md-6"><label class="form-label">Emergency Contact</label><input name="emergency_contact" class="form-control" value="{{ driver.emergency_contact or '' }}"></div>
@@ -43,6 +72,36 @@
     </div>
 
     <div class="col-lg-5">
+      <div class="card card-outline {{ 'card-success' if driver.ready_for_online else 'card-warning' }}">
+        <div class="card-header"><h3 class="card-title">Approval Readiness</h3></div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between mb-2"><span>Driver Status</span><strong>{{ driver.status or 'pending' }}</strong></div>
+          <div class="d-flex justify-content-between mb-2"><span>Verification</span><strong>{{ driver.verification_status or 'pending' }}</strong></div>
+          <div class="d-flex justify-content-between mb-2"><span>Onboarding</span><strong>{{ driver.onboarding_status or 'in_progress' }}</strong></div>
+          <div class="d-flex justify-content-between mb-2"><span>Active</span><strong>{{ 'Yes' if driver.is_active else 'No' }}</strong></div>
+          <div class="d-flex justify-content-between mb-2"><span>Vehicle Status</span><strong>{{ vehicle.status or '-' }}</strong></div>
+          <hr>
+          {% if driver.ready_for_online %}
+          <div class="alert alert-success mb-0 py-2">Driver is approved and can go online from the app.</div>
+          {% else %}
+          <div class="alert alert-warning mb-0 py-2">To go online, driver status, verification, onboarding, active, and vehicle status must be approved.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card card-outline card-secondary">
+        <div class="card-header"><h3 class="card-title">Bank Account</h3></div>
+        <div class="card-body">
+          {% if bank_account.bank_name and bank_account.account_number and bank_account.account_holder_name %}
+          <div class="mb-2"><label class="form-label">Bank Name</label><input class="form-control" value="{{ bank_account.bank_name }}" readonly></div>
+          <div class="mb-2"><label class="form-label">Account Number</label><input class="form-control" value="{{ bank_account.account_number }}" readonly></div>
+          <div><label class="form-label">Account Holder</label><input class="form-control" value="{{ bank_account.account_holder_name }}" readonly></div>
+          {% else %}
+          <div class="alert alert-warning mb-0 py-2">Bank account is missing. Driver cannot submit onboarding until it is filled from the driver app.</div>
+          {% endif %}
+        </div>
+      </div>
+
       <div class="card card-outline card-success">
         <div class="card-header"><h3 class="card-title">Available Services</h3></div>
         <div class="card-body">
@@ -52,7 +111,14 @@
           <div class="small text-muted">Only approved drivers with matching service and tier should receive booking assignment offers.</div>
         </div>
       </div>
-      <div class="card card-outline card-secondary"><div class="card-body d-grid gap-2"><button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>{{ 'Save Changes' if is_edit else 'Create Driver' }}</button><a href="{{ '/admin/drivers/' ~ driver._id if is_edit else '/admin/drivers' }}" class="btn btn-outline-secondary">Cancel</a></div></div>
+
+      <div class="card card-outline card-secondary"><div class="card-body d-grid gap-2">
+        {% if is_edit %}
+        <button class="btn btn-success" type="button" onclick="document.querySelector('[name=status]').value='approved';document.querySelector('[name=verification_status]').value='approved';document.querySelector('[name=onboarding_status]').value='approved';this.form.requestSubmit();"><i class="bi bi-check-circle me-1"></i>Approve Driver</button>
+        <button class="btn btn-outline-danger" type="button" onclick="document.querySelector('[name=status]').value='rejected';document.querySelector('[name=verification_status]').value='rejected';document.querySelector('[name=onboarding_status]').value='rejected';this.form.requestSubmit();"><i class="bi bi-x-circle me-1"></i>Reject Driver</button>
+        <hr class="my-2">
+        {% endif %}
+        <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>{{ 'Save Changes' if is_edit else 'Create Driver' }}</button><a href="{{ '/admin/drivers/' ~ driver._id if is_edit else '/admin/drivers' }}" class="btn btn-outline-secondary">Cancel</a></div></div>
     </div>
   </div>
 </form>
