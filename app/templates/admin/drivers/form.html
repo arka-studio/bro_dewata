@@ -49,7 +49,7 @@
             <div class="form-text">Driver app requires Approved before online.</div>
           </div>
 
-          <div class="col-md-6"><label class="form-label">Photo URL</label><input name="photo_url" class="form-control" value="{{ driver.photo_url or '' }}"><div class="form-text">Usually filled automatically by the driver app avatar upload.</div></div>
+          <div class="col-md-6"><label class="form-label">Photo URL</label><input name="photo_url" class="form-control" value="{{ driver.photo_url or driver.avatar_url or '' }}"><div class="form-text">Usually filled automatically by the driver app avatar upload.</div></div>
           <div class="col-md-6"><label class="form-label">Address</label><input name="address" class="form-control" value="{{ driver.address or '' }}"></div>
           <div class="col-md-6"><label class="form-label">Emergency Contact</label><input name="emergency_contact" class="form-control" value="{{ driver.emergency_contact or '' }}"></div>
         </div></div>
