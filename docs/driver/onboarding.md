@@ -106,7 +106,42 @@ PATCH /api/driver/onboarding/emergency-contact
 
 ---
 
-## 5. Accessibility
+## 5. Bank Account
+
+```http
+PATCH /api/driver/onboarding/bank-account
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Minimum payload:
+
+```json
+{
+  "bank_name": "BCA",
+  "account_number": "1234567890",
+  "account_holder_name": "Budi Santoso"
+}
+```
+
+Backend stores the data on the driver document:
+
+```json
+{
+  "bank_account": {
+    "bank_name": "BCA",
+    "account_number": "1234567890",
+    "account_holder_name": "Budi Santoso",
+    "updated_at": "..."
+  }
+}
+```
+
+`account_number` is normalized to digits only. Bank account is a required onboarding step before submit.
+
+---
+
+## 6. Accessibility
 
 ```http
 PATCH /api/driver/onboarding/accessibility
@@ -122,7 +157,7 @@ PATCH /api/driver/onboarding/accessibility
 
 ---
 
-## 6. Vehicle Info, only for `with_unit`
+## 7. Vehicle Info, only for `with_unit`
 
 ```http
 PATCH /api/driver/onboarding/vehicle
@@ -149,7 +184,7 @@ PATCH /api/driver/onboarding/vehicle
 
 ---
 
-## 7. Upload Document/Image
+## 8. Upload Document/Image
 
 ```http
 POST /api/driver/onboarding/documents
@@ -182,7 +217,7 @@ vehicle_interior_photo
 
 ---
 
-## 8. Requirements
+## 9. Requirements
 
 ```http
 GET /api/driver/onboarding/requirements
@@ -200,17 +235,60 @@ disabled
 
 ---
 
-## 9. Submit Onboarding
+## 10. Status
+
+```http
+GET /api/driver/onboarding/status
+```
+
+Response includes step state. Bank account is required:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "steps": {
+      "basic_profile": "completed",
+      "driver_type": "completed",
+      "services": "completed",
+      "emergency_contact": "completed",
+      "bank_account": "completed",
+      "vehicle": "not_required",
+      "documents": "completed"
+    },
+    "can_submit": true,
+    "missing_steps": [],
+    "bank_account": {
+      "provided": true
+    }
+  }
+}
+```
+
+---
+
+## 11. Submit Onboarding
 
 ```http
 POST /api/driver/onboarding/submit
 ```
 
-Backend checks mandatory steps and documents based on admin configuration.
+Backend checks mandatory steps, bank account, and documents based on admin configuration.
+
+Missing bank account example:
+
+```json
+{
+  "ok": false,
+  "message": "Required onboarding steps are missing.",
+  "missing_steps": ["bank_account"],
+  "missing_requirements": []
+}
+```
 
 ---
 
-## 10. Admin Requirement Config
+## 12. Admin Requirement Config
 
 ```http
 GET   /api/admin/driver-verification-requirements
@@ -228,7 +306,7 @@ Example: set SKCK mandatory.
 
 ---
 
-## 11. Admin Review
+## 13. Admin Review
 
 ```http
 GET  /api/admin/drivers/{driver_id}/documents
@@ -237,28 +315,3 @@ POST /api/admin/driver-documents/{document_id}/reject
 POST /api/admin/drivers/{driver_id}/approve
 POST /api/admin/drivers/{driver_id}/reject
 ```
-
-Driver approval sets:
-
-```json
-{
-  "status": "approved",
-  "verification_status": "approved",
-  "onboarding_status": "approved",
-  "is_active": true
-}
-```
-
----
-
-## Online Status Guard
-
-```http
-PATCH /api/driver/me/online-status
-```
-
-Pending/rejected/submitted drivers cannot go online.
-
-Approved driver can go online.
-
-`driver_only` can be approved and online later, but is not selected by auto-dispatch until unit pairing is implemented.
