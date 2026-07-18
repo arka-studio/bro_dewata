@@ -57,6 +57,19 @@ def _public_driver(driver: dict[str, Any]) -> dict[str, Any]:
     return onboarding._public_driver(driver)  # type: ignore[attr-defined]
 
 
+def _steps_with_bank_account(original_steps: dict[str, Any], bank_step: str) -> dict[str, Any]:
+    steps: dict[str, Any] = {}
+    inserted = False
+    for key, value in (original_steps or {}).items():
+        steps[key] = value
+        if key == "emergency_contact":
+            steps["bank_account"] = bank_step
+            inserted = True
+    if not inserted:
+        steps["bank_account"] = bank_step
+    return steps
+
+
 async def set_bank_account(driver_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     if not ObjectId.is_valid(str(driver_id)):
         raise HTTPException(status_code=400, detail="Invalid driver id")
@@ -101,8 +114,8 @@ async def get_onboarding_status_with_bank_account(driver_id: str) -> dict[str, A
     status_state = await _original_get_onboarding_status(driver_id)
     driver = await onboarding.get_driver_or_404(driver_id)
 
-    steps = dict(status_state.get("steps") or {})
-    steps["bank_account"] = "completed" if _bank_account_complete(driver) else "missing"
+    bank_step = "completed" if _bank_account_complete(driver) else "missing"
+    steps = _steps_with_bank_account(dict(status_state.get("steps") or {}), bank_step)
 
     missing_steps = [key for key, value in steps.items() if value == "missing"]
     status_state["steps"] = steps
