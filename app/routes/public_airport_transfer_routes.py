@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import html
+import re
 from datetime import datetime
 
 from fastapi import HTTPException, Query, Request
@@ -8,9 +10,25 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from app.core.config import settings
 from app.routes import admin_products, airport_transfer_booking_routes
 from app.services.airport_transfer_search import AirportTransferSearchService
+from app.services.airport_transfer_structured_data_service import (
+    build_airport_transfer_structured_data,
+)
 
 router = admin_products.router
 templates = airport_transfer_booking_routes.templates
+
+AIRPORT_TRANSFER_TITLE = "Airport Transfer in Bali | Bro Dewata"
+AIRPORT_TRANSFER_DESCRIPTION = (
+    "Book a private Bali airport transfer with clear route details, vehicle tiers, "
+    "and secure booking flow."
+)
+AIRPORT_TRANSFER_FALLBACK_HERO = "/static/uploads/units/tier-luxury-e39e56.webp"
+
+_AIRPORT_TRANSFER_HERO_RE = re.compile(
+    r"<img\b(?=[^>]*\balt=[\"']Premium airport pickup in Bali[\"'])"
+    r"[^>]*\bsrc=[\"']([^\"']+)[\"'][^>]*>",
+    flags=re.IGNORECASE,
+)
 
 STOP_CATEGORIES = {
     "restaurant",
@@ -36,17 +54,50 @@ def _today_iso() -> str:
     return datetime.now().date().isoformat()
 
 
+def _airport_transfer_hero_from_html(page_html: str) -> str:
+    match = _AIRPORT_TRANSFER_HERO_RE.search(page_html)
+    if not match:
+        return AIRPORT_TRANSFER_FALLBACK_HERO
+    return html.unescape(match.group(1)).strip() or AIRPORT_TRANSFER_FALLBACK_HERO
+
+
+def _inject_airport_transfer_json_ld(response):
+    marker = 'id="airport-transfer-json-ld"'
+    body = getattr(response, "body", b"")
+    if not body:
+        return response
+
+    page_html = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body)
+    if marker in page_html or "</head>" not in page_html:
+        return response
+
+    json_ld = build_airport_transfer_structured_data(
+        title=AIRPORT_TRANSFER_TITLE,
+        description=AIRPORT_TRANSFER_DESCRIPTION,
+        hero_image=_airport_transfer_hero_from_html(page_html),
+    )
+    script = (
+        '<script id="airport-transfer-json-ld" type="application/ld+json">'
+        f"{json_ld}</script>\n"
+    )
+    updated = page_html.replace("</head>", f"{script}</head>", 1)
+    response.body = updated.encode("utf-8")
+    response.headers["content-length"] = str(len(response.body))
+    return response
+
+
 @router.get("/transportation/airport-transfer", response_class=HTMLResponse, tags=["Transportation"])
 async def airport_transfer_page(request: Request):
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         "public/airport_transfer.html",
         {
             "request": request,
-            "title": "Airport Transfer in Bali | Bro Dewata",
-            "description": "Book a private Bali airport transfer with clear route details, vehicle tiers, and secure booking flow.",
+            "title": AIRPORT_TRANSFER_TITLE,
+            "description": AIRPORT_TRANSFER_DESCRIPTION,
             "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
         },
     )
+    return _inject_airport_transfer_json_ld(response)
 
 
 @router.get("/transportation/airport-transfer/stops", response_class=HTMLResponse, tags=["Transportation"])
@@ -97,7 +148,7 @@ async def airport_transfer_stops(
         optional_stops = result.get("optional_stops") or {}
         places = optional_stops.get(category) or []
         search_failed = bool((result.get("search_failures") or {}).get(category))
-    except Exception as exc:
+    except Exception:
         return templates.TemplateResponse(
             "partials/transportation/_stop_cards.html",
             {
