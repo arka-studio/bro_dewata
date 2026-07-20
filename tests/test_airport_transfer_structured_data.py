@@ -72,7 +72,7 @@ def test_airport_transfer_graph_describes_service_airport_and_transfer_options()
     assert service["@type"] == "Service"
     assert service["serviceType"] == "Private Bali airport transfer"
     assert service["provider"] == {"@id": organization_id}
-    assert service["mentions"] == {"@id": airport["@id"]}
+    assert "mentions" not in service
     assert service["areaServed"]["name"] == "Bali"
 
     catalog = service["hasOfferCatalog"]
@@ -90,6 +90,10 @@ def test_airport_transfer_graph_describes_service_airport_and_transfer_options()
         offer["seller"] == {"@id": organization_id}
         for offer in catalog["itemListElement"]
     )
+    assert all(
+        "mentions" not in offer["itemOffered"]
+        for offer in catalog["itemListElement"]
+    )
 
     assert airport["@type"] == "Airport"
     assert airport["name"] == "I Gusti Ngurah Rai International Airport"
@@ -101,11 +105,13 @@ def test_airport_transfer_webpage_and_breadcrumb_are_connected():
     page_url = "https://brodewata.com/transportation/airport-transfer"
     webpage = _by_id(payload, f"{page_url}#webpage")
     service = _by_id(payload, f"{page_url}#service")
+    airport = _by_id(payload, f"{page_url}#airport-dps")
     breadcrumb = _by_id(payload, f"{page_url}#breadcrumb")
 
     assert webpage["@type"] == "WebPage"
     assert webpage["about"] == {"@id": service["@id"]}
     assert webpage["mainEntity"] == {"@id": service["@id"]}
+    assert webpage["mentions"] == {"@id": airport["@id"]}
     assert webpage["publisher"] == {"@id": "https://brodewata.com/#organization"}
     assert webpage["breadcrumb"] == {"@id": breadcrumb["@id"]}
     assert webpage["primaryImageOfPage"] == {"@id": f"{page_url}#primaryimage"}
