@@ -45,7 +45,6 @@ def _transfer_offer(
     description: str,
     page_url: str,
     organization_id: str,
-    airport_id: str,
 ) -> dict[str, Any]:
     return {
         "@type": "Offer",
@@ -58,7 +57,6 @@ def _transfer_offer(
             "provider": {"@id": organization_id},
             "areaServed": {"@type": "AdministrativeArea", "name": "Bali"},
             "serviceType": name,
-            "mentions": {"@id": airport_id},
         },
     }
 
@@ -132,7 +130,6 @@ def build_airport_transfer_structured_data(
         "serviceType": "Private Bali airport transfer",
         "provider": {"@id": organization_id},
         "areaServed": {"@type": "AdministrativeArea", "name": "Bali"},
-        "mentions": {"@id": airport_id},
         "hasOfferCatalog": {
             "@type": "OfferCatalog",
             "name": "Bali Airport Transfer Options",
@@ -145,7 +142,6 @@ def build_airport_transfer_structured_data(
                     ),
                     page_url=page_url,
                     organization_id=organization_id,
-                    airport_id=airport_id,
                 ),
                 _transfer_offer(
                     name="Bali Airport Departure Transfer",
@@ -155,7 +151,6 @@ def build_airport_transfer_structured_data(
                     ),
                     page_url=page_url,
                     organization_id=organization_id,
-                    airport_id=airport_id,
                 ),
             ],
         },
@@ -172,6 +167,7 @@ def build_airport_transfer_structured_data(
         "isPartOf": {"@id": website_id},
         "about": {"@id": service_id},
         "mainEntity": {"@id": service_id},
+        "mentions": {"@id": airport_id},
         "publisher": {"@id": organization_id},
         "breadcrumb": {"@id": breadcrumb_id},
         "inLanguage": "en",
