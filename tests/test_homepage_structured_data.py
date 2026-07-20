@@ -76,7 +76,7 @@ def test_homepage_json_ld_is_safe_inside_script_element():
 
     assert "</script>" not in json_ld
     assert "<travel>" not in json_ld
-    assert "\\u003c/script\\u003e" in json_ld
+    assert "\u003c/script\u003e" in json_ld
     parsed = json.loads(json_ld)
     webpage = _by_id(parsed, "https://brodewata.com/#webpage")
     assert webpage["name"] == "Travel </script><script>alert(1)</script>"
@@ -103,6 +103,29 @@ def test_response_patch_changes_only_json_ld_in_head():
     )
     assert match
     json.loads(match.group(1))
+
+
+def test_response_patch_inserts_escaped_json_sequences_literally():
+    original = """<!doctype html><html><head>
+<meta property="og:image" content="https://cdn.brodewata.com/hero.webp?width=1200&amp;format=webp">
+<script type="application/ld+json">{"old":true}</script>
+</head><body><main>Visual content</main></body></html>"""
+
+    updated = homepage_patch.replace_homepage_json_ld(original)
+
+    assert 'id="homepage-json-ld"' in updated
+    assert "\\u0026" in updated
+    assert updated.split("</head>", 1)[1] == original.split("</head>", 1)[1]
+
+    match = re.search(
+        r'<script id="homepage-json-ld" type="application/ld\+json">(.*?)</script>',
+        updated,
+        flags=re.DOTALL,
+    )
+    assert match
+    payload = json.loads(match.group(1))
+    primary_image = _by_id(payload, "https://brodewata.com/#primaryimage")
+    assert primary_image["url"].endswith("?width=1200&format=webp")
 
 
 def test_homepage_structured_data_route_has_priority():
