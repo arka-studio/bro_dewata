@@ -68,6 +68,13 @@ def _by_id(payload: dict, entity_id: str) -> dict:
     return next(item for item in payload["@graph"] if item.get("@id") == entity_id)
 
 
+def _types(entity: dict) -> set[str]:
+    value = entity.get("@type")
+    if isinstance(value, list):
+        return {str(item) for item in value}
+    return {str(value)} if value else set()
+
+
 def test_rental_uses_verified_business_identity_and_logo():
     payload = _payload()
     organization = _by_id(payload, "https://brodewata.com/#organization")
@@ -93,12 +100,17 @@ def test_rental_uses_verified_business_identity_and_logo():
     )
 
 
-def test_rental_catalog_describes_published_units_and_real_daily_prices():
+def test_priced_rental_is_product_vehicle_with_direct_offer_relationship():
     payload = _payload()
     page_url = "https://brodewata.com/transportation/rental"
     organization_id = "https://brodewata.com/#organization"
+    product_id = f"{page_url}/toyota-avanza#vehicle"
+    offer_id = f"{page_url}/toyota-avanza#offer"
+
     service = _by_id(payload, f"{page_url}#service")
     catalog = _by_id(payload, f"{page_url}#offers")
+    product = _by_id(payload, product_id)
+    offer = _by_id(payload, offer_id)
 
     assert service["@type"] == "Service"
     assert service["serviceType"] == "Self-drive car rental in Bali"
@@ -108,45 +120,67 @@ def test_rental_catalog_describes_published_units_and_real_daily_prices():
     assert service["hasOfferCatalog"] == {"@id": catalog["@id"]}
 
     assert catalog["@type"] == "OfferCatalog"
-    assert catalog["numberOfItems"] == 2
-    assert len(catalog["itemListElement"]) == 2
+    assert catalog["numberOfItems"] == 1
+    assert catalog["itemListElement"] == [
+        {"@type": "Offer", "@id": offer_id}
+    ]
 
-    priced_offer = catalog["itemListElement"][0]
-    assert priced_offer["@type"] == "Offer"
-    assert priced_offer["url"] == f"{page_url}/toyota-avanza"
-    assert priced_offer["seller"] == {"@id": organization_id}
-    assert priced_offer["price"] == "450000.00"
-    assert priced_offer["priceCurrency"] == "IDR"
-    assert priced_offer["priceSpecification"] == {
+    assert _types(product) == {"Product", "Vehicle"}
+    assert product["name"] == "Toyota Avanza"
+    assert product["sku"] == "toyota-avanza"
+    assert product["url"] == f"{page_url}/toyota-avanza"
+    assert product["offers"] == {"@id": offer_id}
+    assert product["brand"] == {"@type": "Brand", "name": "Toyota"}
+    assert product["model"] == "Avanza"
+    assert product["category"] == "MPV"
+    assert product["vehicleConfiguration"] == "MPV"
+    assert product["vehicleTransmission"] == "Automatic"
+    assert product["fuelType"] == "Petrol"
+    assert product["vehicleSeatingCapacity"]["value"] == 6
+    assert product["image"] == "https://brodewata.com/static/uploads/units/avanza.webp"
+
+    assert offer["@type"] == "Offer"
+    assert offer["url"] == f"{page_url}/toyota-avanza"
+    assert offer["seller"] == {"@id": organization_id}
+    assert offer["itemOffered"] == {"@id": product_id}
+    assert offer["price"] == "450000.00"
+    assert offer["priceCurrency"] == "IDR"
+    assert offer["priceSpecification"] == {
         "@type": "UnitPriceSpecification",
         "price": "450000.00",
         "priceCurrency": "IDR",
         "unitText": "DAY",
     }
-    assert "availability" not in priced_offer
+    assert "availability" not in offer
 
-    vehicle = priced_offer["itemOffered"]
-    assert vehicle["@type"] == "Vehicle"
-    assert vehicle["@id"] == f"{page_url}/toyota-avanza#vehicle"
-    assert vehicle["brand"] == {"@type": "Brand", "name": "Toyota"}
-    assert vehicle["model"] == "Avanza"
-    assert vehicle["vehicleConfiguration"] == "MPV"
-    assert vehicle["vehicleTransmission"] == "Automatic"
-    assert vehicle["fuelType"] == "Petrol"
-    assert vehicle["vehicleSeatingCapacity"]["value"] == 6
-    assert vehicle["image"] == "https://brodewata.com/static/uploads/units/avanza.webp"
 
-    on_request_offer = catalog["itemListElement"][1]
-    assert on_request_offer["url"] == f"{page_url}/premium-suv"
-    assert "price" not in on_request_offer
-    assert "priceCurrency" not in on_request_offer
-    assert "priceSpecification" not in on_request_offer
-    assert "availability" not in on_request_offer
-    assert on_request_offer["itemOffered"]["image"] == (
-        "https://cdn.brodewata.com/rental/premium-suv.webp"
+def test_on_request_unit_is_excluded_from_product_rich_result_entities():
+    payload = _payload()
+    page_url = "https://brodewata.com/transportation/rental"
+    graph = payload["@graph"]
+
+    assert not any(item.get("@id") == f"{page_url}/premium-suv#vehicle" for item in graph)
+    assert not any(item.get("@id") == f"{page_url}/premium-suv#offer" for item in graph)
+    assert not any(item.get("name") == "Premium SUV" for item in graph)
+
+    products = [item for item in graph if "Product" in _types(item)]
+    assert [item["name"] for item in products] == ["Toyota Avanza"]
+
+
+def test_all_on_request_units_leave_service_page_valid_without_product_entities():
+    payload = _payload(rental_units=[_units()[1]])
+    page_url = "https://brodewata.com/transportation/rental"
+    graph = payload["@graph"]
+    service = _by_id(payload, f"{page_url}#service")
+    webpage = _by_id(payload, f"{page_url}#webpage")
+
+    assert "hasOfferCatalog" not in service
+    assert "hasPart" not in webpage
+    assert not any(item.get("@id") == f"{page_url}#offers" for item in graph)
+    assert not any(
+        _types(item).intersection({"Product", "Vehicle", "Offer"})
+        for item in graph
     )
-    assert "brand" not in on_request_offer["itemOffered"]
-    assert "vehicleTransmission" not in on_request_offer["itemOffered"]
 
 
 def test_rental_collection_page_and_breadcrumb_are_connected():
