@@ -17,6 +17,7 @@ from app.routes import dropoff_routes  # noqa: F401
 from app.routes import client_error_log_routes  # noqa: F401
 from app.routes import admin_product_rental_routes  # noqa: F401
 from app.routes import rental_routes  # noqa: F401
+from app.routes import public_rental_structured_data_patch  # noqa: F401
 from app.routes import master_tier_rental_routes  # noqa: F401
 from app.routes import vendor_unit_calendar_routes  # noqa: F401
 from app.routes import public_transportation_structured_data_patch  # noqa: F401
@@ -95,6 +96,7 @@ def _prepend_adminlte_admin_routes() -> None:
         *_admin_destinations.router.routes,
         *_admin_payment_methods.router.routes,
         *_admin_bookings.router.routes,
+        *_admin_payments.router.routes,
         *_admin_vendor_products.router.routes,
         *_admin_products.router.routes,
     ]:
