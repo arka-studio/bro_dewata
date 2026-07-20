@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import json
 import random
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 from fastapi import HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
@@ -26,6 +27,13 @@ DURATION_TYPE_META = {
     "full-day": {"label": "Full Day", "hours": 10},
     "multi-day": {"label": "Multi-Day", "hours": 24},
 }
+
+
+PACKAGES_PAGE_TITLE = "Ready-Made Bali Packages | Bro Dewata"
+PACKAGES_PAGE_DESCRIPTION = (
+    "Browse ready-made Bali travel packages with curated destinations, "
+    "private transport, and local WhatsApp support."
+)
 
 
 def _whatsapp_number() -> str:
@@ -173,6 +181,7 @@ async def _package_card(package: dict) -> dict:
         "duration_type": duration_type,
         "duration_label": _duration_label(duration_type, duration_hours),
         "price": price,
+        "price_currency": currency,
         "price_text": _money(price, currency),
         "price_suffix": suffix,
         "route_status": _route_status(package),
@@ -182,6 +191,139 @@ async def _package_card(package: dict) -> dict:
         "destinations": destinations,
     }
     return card
+
+
+def _absolute_public_url(value: str | None) -> str:
+    base_url = settings.BASE_URL.rstrip("/") + "/"
+    return urljoin(base_url, str(value or "").lstrip("/"))
+
+
+def _packages_json_ld(cards: list[dict]) -> str:
+    base_url = settings.BASE_URL.rstrip("/")
+    page_url = f"{base_url}/packages"
+    website_id = f"{base_url}/#website"
+    organization_id = f"{base_url}/#organization"
+    breadcrumb_id = f"{page_url}#breadcrumb"
+    item_list_id = f"{page_url}#itemlist"
+
+    list_items: list[dict] = []
+    for position, card in enumerate(cards, start=1):
+        package_url = _absolute_public_url(card.get("href"))
+        trip: dict = {
+            "@type": "TouristTrip",
+            "@id": f"{package_url}#tourist-trip",
+            "name": card.get("name") or "Curated Bali Package",
+            "url": package_url,
+            "description": card.get("description") or PACKAGES_PAGE_DESCRIPTION,
+            "touristType": "Bali travelers",
+        }
+
+        cover_url = card.get("cover_url")
+        if cover_url:
+            trip["image"] = _absolute_public_url(cover_url)
+
+        area = str(card.get("area") or "").strip()
+        if area:
+            trip["touristDestination"] = {
+                "@type": "TouristDestination",
+                "name": area,
+            }
+
+        duration_hours = _number(card.get("duration_hours"), None)
+        if duration_hours and duration_hours > 0:
+            trip["duration"] = f"PT{int(duration_hours)}H"
+
+        price = _number(card.get("price"), None)
+        currency = str(card.get("price_currency") or "").strip()
+        if price and price > 0 and currency:
+            trip["offers"] = {
+                "@type": "Offer",
+                "url": package_url,
+                "price": f"{price:.2f}",
+                "priceCurrency": currency,
+                "offeredBy": {"@id": organization_id},
+            }
+
+        list_items.append(
+            {
+                "@type": "ListItem",
+                "position": position,
+                "url": package_url,
+                "item": trip,
+            }
+        )
+
+    payload = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Organization",
+                "@id": organization_id,
+                "name": "Bro Dewata",
+                "url": f"{base_url}/",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": _absolute_public_url(
+                        "/static/uploads/logos/LOGO%20VERTIKAL.webp"
+                    ),
+                },
+            },
+            {
+                "@type": "WebSite",
+                "@id": website_id,
+                "url": f"{base_url}/",
+                "name": "Bro Dewata",
+                "publisher": {"@id": organization_id},
+                "inLanguage": "en",
+            },
+            {
+                "@type": "CollectionPage",
+                "@id": f"{page_url}#webpage",
+                "url": page_url,
+                "name": PACKAGES_PAGE_TITLE,
+                "description": PACKAGES_PAGE_DESCRIPTION,
+                "isPartOf": {"@id": website_id},
+                "breadcrumb": {"@id": breadcrumb_id},
+                "mainEntity": {"@id": item_list_id},
+                "inLanguage": "en",
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": breadcrumb_id,
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Home",
+                        "item": f"{base_url}/",
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Packages",
+                        "item": page_url,
+                    },
+                ],
+            },
+            {
+                "@type": "ItemList",
+                "@id": item_list_id,
+                "name": "Ready-Made Bali Packages",
+                "numberOfItems": len(list_items),
+                "itemListOrder": "https://schema.org/ItemListOrderAscending",
+                "itemListElement": list_items,
+            },
+        ],
+    }
+
+    # The JSON is rendered inside a script element. Escaping these characters
+    # prevents package text from terminating the element without changing data.
+    return (
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        .replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+    )
 
 
 @router.get("/packages", response_class=HTMLResponse, tags=["Public Packages"])
@@ -204,13 +346,14 @@ async def packages_page(request: Request, q: str = Query(""), duration: str = Qu
         "public/packages.html",
         {
             "request": request,
-            "title": "Ready-Made Bali Packages | Bro Dewata",
-            "description": "Browse ready-made Bali travel packages with curated destinations, private transport, and local WhatsApp support.",
+            "title": PACKAGES_PAGE_TITLE,
+            "description": PACKAGES_PAGE_DESCRIPTION,
             "packages": cards,
             "hero_package": hero_package,
             "current_q": q,
             "current_duration": duration,
             "whatsapp_number": _whatsapp_number(),
+            "json_ld": _packages_json_ld(cards),
         },
     )
 
