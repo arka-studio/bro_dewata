@@ -63,55 +63,67 @@ def _safe_json_for_script(payload: dict[str, Any]) -> str:
     )
 
 
-def _vehicle_offer(
+def _priced_vehicle_entities(
     unit: dict[str, Any],
     *,
     page_url: str,
     base_url: str,
     organization_id: str,
     position: int,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """Build a Product/Vehicle and its Offer only when a real daily price exists."""
+    daily_price = _number(unit.get("daily_price"))
+    if daily_price is None or daily_price <= 0:
+        return None
+
     detail_url = _absolute_url(unit.get("detail_url"), base_url) or page_url
     name = _clean_text(unit.get("name")) or f"Bali Rental Vehicle {position}"
     description = _clean_text(unit.get("description")) or "Rental vehicle for flexible travel in Bali."
-    vehicle_id = f"{detail_url}#vehicle"
+    product_id = f"{detail_url}#vehicle"
     offer_id = f"{detail_url}#offer"
+    formatted_price = f"{daily_price:.2f}"
 
-    vehicle: dict[str, Any] = {
-        "@type": "Vehicle",
-        "@id": vehicle_id,
+    product: dict[str, Any] = {
+        "@type": ["Product", "Vehicle"],
+        "@id": product_id,
         "name": name,
         "url": detail_url,
         "description": description,
+        "offers": {"@id": offer_id},
     }
+
+    slug = _known_text(unit.get("slug"))
+    if slug:
+        product["sku"] = slug
 
     image_url = _absolute_url(unit.get("cover_url"), base_url)
     if image_url:
-        vehicle["image"] = image_url
+        product["image"] = image_url
 
     unit_type = _known_text(unit.get("unit_type"))
     if unit_type:
-        vehicle["vehicleConfiguration"] = unit_type
+        product["vehicleConfiguration"] = unit_type
+        product["category"] = unit_type
 
     brand = _known_text(unit.get("brand"))
     if brand:
-        vehicle["brand"] = {"@type": "Brand", "name": brand}
+        product["brand"] = {"@type": "Brand", "name": brand}
 
     model = _known_text(unit.get("model"))
     if model:
-        vehicle["model"] = model
+        product["model"] = model
 
     transmission = _known_text(unit.get("transmission"))
     if transmission:
-        vehicle["vehicleTransmission"] = transmission
+        product["vehicleTransmission"] = transmission
 
     fuel = _known_text(unit.get("fuel"))
     if fuel:
-        vehicle["fuelType"] = fuel
+        product["fuelType"] = fuel
 
     seats = _positive_int(unit.get("passenger_capacity"))
     if seats:
-        vehicle["vehicleSeatingCapacity"] = {
+        product["vehicleSeatingCapacity"] = {
             "@type": "QuantitativeValue",
             "value": seats,
             "unitText": "PERSON",
@@ -151,30 +163,25 @@ def _vehicle_offer(
         )
 
     if properties:
-        vehicle["additionalProperty"] = properties
+        product["additionalProperty"] = properties
 
     offer: dict[str, Any] = {
         "@type": "Offer",
         "@id": offer_id,
         "url": detail_url,
         "name": f"{name} daily rental",
+        "price": formatted_price,
+        "priceCurrency": "IDR",
         "seller": {"@id": organization_id},
-        "itemOffered": vehicle,
-    }
-
-    daily_price = _number(unit.get("daily_price"))
-    if daily_price is not None and daily_price > 0:
-        formatted_price = f"{daily_price:.2f}"
-        offer["price"] = formatted_price
-        offer["priceCurrency"] = "IDR"
-        offer["priceSpecification"] = {
+        "itemOffered": {"@id": product_id},
+        "priceSpecification": {
             "@type": "UnitPriceSpecification",
             "price": formatted_price,
             "priceCurrency": "IDR",
             "unitText": "DAY",
-        }
-
-    return offer
+        },
+    }
+    return product, offer
 
 
 def build_rental_structured_data(
@@ -238,26 +245,36 @@ def build_rental_structured_data(
             "availableLanguage": ["English", "Indonesian"],
         }
 
-    offers = [
-        _vehicle_offer(
+    products: list[dict[str, Any]] = []
+    offers: list[dict[str, Any]] = []
+    for position, unit in enumerate(rental_units, start=1):
+        entities = _priced_vehicle_entities(
             unit,
             page_url=page_url,
             base_url=base,
             organization_id=organization_id,
             position=position,
         )
-        for position, unit in enumerate(rental_units, start=1)
-    ]
+        if not entities:
+            continue
+        product, offer = entities
+        products.append(product)
+        offers.append(offer)
 
-    offer_catalog: dict[str, Any] = {
-        "@type": "OfferCatalog",
-        "@id": catalog_id,
-        "name": "Bro Dewata Bali Rental Vehicles",
-        "description": "Published rental vehicles available for date and booking confirmation.",
-        "numberOfItems": len(offers),
-        "itemListOrder": "https://schema.org/ItemListOrderAscending",
-        "itemListElement": offers,
-    }
+    offer_catalog: dict[str, Any] | None = None
+    if offers:
+        offer_catalog = {
+            "@type": "OfferCatalog",
+            "@id": catalog_id,
+            "name": "Bro Dewata Bali Rental Vehicles",
+            "description": "Published rental vehicles with a confirmed daily price.",
+            "numberOfItems": len(offers),
+            "itemListOrder": "https://schema.org/ItemListOrderAscending",
+            "itemListElement": [
+                {"@type": "Offer", "@id": offer["@id"]}
+                for offer in offers
+            ],
+        }
 
     service: dict[str, Any] = {
         "@type": "Service",
@@ -269,8 +286,9 @@ def build_rental_structured_data(
         "category": "Car rental",
         "provider": {"@id": organization_id},
         "areaServed": {"@type": "AdministrativeArea", "name": "Bali"},
-        "hasOfferCatalog": {"@id": catalog_id},
     }
+    if offer_catalog:
+        service["hasOfferCatalog"] = {"@id": catalog_id}
     if hero_url:
         service["image"] = {"@id": primary_image_id}
 
@@ -283,11 +301,12 @@ def build_rental_structured_data(
         "isPartOf": {"@id": website_id},
         "about": {"@id": service_id},
         "mainEntity": {"@id": service_id},
-        "hasPart": {"@id": catalog_id},
         "publisher": {"@id": organization_id},
         "breadcrumb": {"@id": breadcrumb_id},
         "inLanguage": "en",
     }
+    if offer_catalog:
+        webpage["hasPart"] = {"@id": catalog_id}
     if hero_url:
         webpage["primaryImageOfPage"] = {"@id": primary_image_id}
         webpage["image"] = {"@id": primary_image_id}
@@ -310,33 +329,42 @@ def build_rental_structured_data(
             "inLanguage": "en",
         },
         service,
-        offer_catalog,
-        webpage,
-        {
-            "@type": "BreadcrumbList",
-            "@id": breadcrumb_id,
-            "itemListElement": [
-                {
-                    "@type": "ListItem",
-                    "position": 1,
-                    "name": "Home",
-                    "item": home_url,
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 2,
-                    "name": "Transportation",
-                    "item": transportation_url,
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 3,
-                    "name": "Car Rental",
-                    "item": page_url,
-                },
-            ],
-        },
     ]
+
+    if offer_catalog:
+        graph.append(offer_catalog)
+        graph.extend(products)
+        graph.extend(offers)
+
+    graph.extend(
+        [
+            webpage,
+            {
+                "@type": "BreadcrumbList",
+                "@id": breadcrumb_id,
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Home",
+                        "item": home_url,
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Transportation",
+                        "item": transportation_url,
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "Car Rental",
+                        "item": page_url,
+                    },
+                ],
+            },
+        ]
+    )
 
     if hero_url:
         graph.insert(
