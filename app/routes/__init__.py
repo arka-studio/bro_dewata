@@ -96,7 +96,6 @@ def _prepend_adminlte_admin_routes() -> None:
         *_admin_destinations.router.routes,
         *_admin_payment_methods.router.routes,
         *_admin_bookings.router.routes,
-        *_admin_payments.router.routes,
         *_admin_vendor_products.router.routes,
         *_admin_products.router.routes,
     ]:
