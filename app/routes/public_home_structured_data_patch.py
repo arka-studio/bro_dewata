@@ -38,7 +38,11 @@ def replace_homepage_json_ld(page_html: str) -> str:
         f"{json_ld}</script>"
     )
 
-    updated, count = _JSON_LD_RE.subn(script, page_html, count=1)
+    # A replacement string is parsed by re.sub and treats sequences such as
+    # \u003c or \u0026 as replacement escapes. JSON-LD deliberately contains
+    # those sequences for script safety, so return the script from a function
+    # to insert it literally.
+    updated, count = _JSON_LD_RE.subn(lambda _match: script, page_html, count=1)
     if count:
         return updated
     if "</head>" in page_html:
