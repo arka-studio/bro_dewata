@@ -43,6 +43,13 @@ def _number(value: Any) -> float | None:
         return None
 
 
+def _sort_order(value: Any) -> int:
+    number = _number(value)
+    if number is None or number < 0:
+        return 9999
+    return int(number)
+
+
 def _safe_json_for_script(payload: dict[str, Any]) -> str:
     return (
         json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
@@ -77,16 +84,13 @@ def _destination_place(destination: Any) -> dict[str, Any] | None:
         place["identifier"] = slug
 
     coordinates = destination.get("coordinates")
-    if (
-        isinstance(coordinates, (list, tuple))
-        and len(coordinates) == 2
-        and _number(coordinates[0]) is not None
-        and _number(coordinates[1]) is not None
-    ):
+    longitude = _number(coordinates[0]) if isinstance(coordinates, (list, tuple)) and len(coordinates) == 2 else None
+    latitude = _number(coordinates[1]) if isinstance(coordinates, (list, tuple)) and len(coordinates) == 2 else None
+    if longitude is not None and latitude is not None:
         place["geo"] = {
             "@type": "GeoCoordinates",
-            "longitude": _number(coordinates[0]),
-            "latitude": _number(coordinates[1]),
+            "longitude": longitude,
+            "latitude": latitude,
         }
     return place
 
@@ -96,7 +100,7 @@ def _package_itinerary(card: dict[str, Any]) -> dict[str, Any] | None:
     destinations = raw_destinations if isinstance(raw_destinations, list) else []
     ordered = sorted(
         destinations,
-        key=lambda item: int(item.get("sort_order") or 9999)
+        key=lambda item: _sort_order(item.get("sort_order"))
         if isinstance(item, dict)
         else 9999,
     )
