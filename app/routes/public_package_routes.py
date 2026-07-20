@@ -28,7 +28,6 @@ DURATION_TYPE_META = {
     "multi-day": {"label": "Multi-Day", "hours": 24},
 }
 
-
 PACKAGES_PAGE_TITLE = "Ready-Made Bali Packages | Bro Dewata"
 PACKAGES_PAGE_DESCRIPTION = (
     "Browse ready-made Bali travel packages with curated destinations, "
@@ -216,6 +215,7 @@ def _packages_json_ld(cards: list[dict]) -> str:
             "url": package_url,
             "description": card.get("description") or PACKAGES_PAGE_DESCRIPTION,
             "touristType": "Bali travelers",
+            "provider": {"@id": organization_id},
         }
 
         cover_url = card.get("cover_url")
@@ -224,14 +224,10 @@ def _packages_json_ld(cards: list[dict]) -> str:
 
         area = str(card.get("area") or "").strip()
         if area:
-            trip["touristDestination"] = {
-                "@type": "TouristDestination",
+            trip["itinerary"] = {
+                "@type": "Place",
                 "name": area,
             }
-
-        duration_hours = _number(card.get("duration_hours"), None)
-        if duration_hours and duration_hours > 0:
-            trip["duration"] = f"PT{int(duration_hours)}H"
 
         price = _number(card.get("price"), None)
         currency = str(card.get("price_currency") or "").strip()
@@ -316,7 +312,7 @@ def _packages_json_ld(cards: list[dict]) -> str:
         ],
     }
 
-    # The JSON is rendered inside a script element. Escaping these characters
+    # The JSON is inserted inside a script element. Escaping these characters
     # prevents package text from terminating the element without changing data.
     return (
         json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
@@ -324,6 +320,21 @@ def _packages_json_ld(cards: list[dict]) -> str:
         .replace("<", "\\u003c")
         .replace(">", "\\u003e")
     )
+
+
+def _inject_packages_json_ld(response, json_ld: str):
+    marker = 'id="packages-json-ld"'
+    html = response.body.decode("utf-8")
+    if marker in html or "</head>" not in html:
+        return response
+
+    script = (
+        '<script id="packages-json-ld" type="application/ld+json">'
+        f"{json_ld}</script>\n"
+    )
+    response.body = html.replace("</head>", f"{script}</head>", 1).encode("utf-8")
+    response.headers["content-length"] = str(len(response.body))
+    return response
 
 
 @router.get("/packages", response_class=HTMLResponse, tags=["Public Packages"])
@@ -342,7 +353,7 @@ async def packages_page(request: Request, q: str = Query(""), duration: str = Qu
 
     hero_candidates = [card for card in cards if card.get("cover_url")] or cards
     hero_package = random.choice(hero_candidates) if hero_candidates else None
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         "public/packages.html",
         {
             "request": request,
@@ -353,9 +364,9 @@ async def packages_page(request: Request, q: str = Query(""), duration: str = Qu
             "current_q": q,
             "current_duration": duration,
             "whatsapp_number": _whatsapp_number(),
-            "json_ld": _packages_json_ld(cards),
         },
     )
+    return _inject_packages_json_ld(response, _packages_json_ld(cards))
 
 
 @router.get("/packages/{slug}", response_class=HTMLResponse, tags=["Public Packages"])
