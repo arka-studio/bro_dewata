@@ -41,7 +41,11 @@ def _json_ld_from_html(html: str) -> dict:
     return json.loads(match.group(1))
 
 
-def test_why_choose_json_ld_graph_is_complete_and_faq_is_synced():
+def _by_id(payload: dict, entity_id: str) -> dict:
+    return next(node for node in payload["@graph"] if node.get("@id") == entity_id)
+
+
+def test_why_choose_json_ld_uses_about_page_business_pillars_and_synced_faq():
     payload = public_why_choose._build_json_ld("https://brodewata.com")
     graph = payload["@graph"]
     graph_types = {
@@ -52,14 +56,82 @@ def test_why_choose_json_ld_graph_is_complete_and_faq_is_synced():
         )
     }
 
-    assert {"TravelAgency", "LocalBusiness", "WebSite", "WebPage", "Article", "BreadcrumbList", "FAQPage"} <= graph_types
+    assert {
+        "ImageObject",
+        "TravelAgency",
+        "WebSite",
+        "AboutPage",
+        "ItemList",
+        "BreadcrumbList",
+        "FAQPage",
+    } <= graph_types
+    assert "Article" not in graph_types
+    assert "LocalBusiness" not in graph_types
 
-    faq_page = next(node for node in graph if node["@type"] == "FAQPage")
+    home_url = "https://brodewata.com/"
+    page_url = "https://brodewata.com/why-choose-bro-dewata"
+    organization = _by_id(payload, f"{home_url}#organization")
+    logo = _by_id(payload, f"{home_url}#logo")
+    website = _by_id(payload, f"{home_url}#website")
+    webpage = _by_id(payload, f"{page_url}#webpage")
+    pillars = _by_id(payload, f"{page_url}#pillars")
+    breadcrumb = _by_id(payload, f"{page_url}#breadcrumb")
+    faq_page = _by_id(payload, f"{page_url}#faq")
+
+    assert organization["@type"] == "TravelAgency"
+    assert organization["name"] == "Bro Dewata"
+    assert organization["legalName"] == "PT BERSAMA BISA ADA"
+    assert organization["telephone"] == "+6282340623108"
+    assert organization["email"] == "mybrodewata@gmail.com"
+    assert organization["currenciesAccepted"] == "IDR"
+    assert "priceRange" not in organization
+    assert organization["logo"] == {"@id": logo["@id"]}
+    assert organization["address"] == {
+        "@type": "PostalAddress",
+        "streetAddress": "Jl. Griya Anyar No. 25B, Pemogan",
+        "addressLocality": "Denpasar",
+        "addressRegion": "Bali",
+        "postalCode": "80221",
+        "addressCountry": "ID",
+    }
+    assert logo["url"] == (
+        "https://brodewata.com/static/uploads/logos/LOGO%20VERTIKAL.webp"
+    )
+
+    assert website["publisher"] == {"@id": organization["@id"]}
+    assert webpage["@type"] == "AboutPage"
+    assert webpage["url"] == page_url
+    assert webpage["isPartOf"] == {"@id": website["@id"]}
+    assert webpage["publisher"] == {"@id": organization["@id"]}
+    assert webpage["about"] == {"@id": organization["@id"]}
+    assert webpage["mainEntity"] == {"@id": organization["@id"]}
+    assert webpage["breadcrumb"] == {"@id": breadcrumb["@id"]}
+    assert webpage["hasPart"] == [
+        {"@id": pillars["@id"]},
+        {"@id": faq_page["@id"]},
+    ]
+
+    assert pillars["numberOfItems"] == len(public_why_choose.PILLAR_ITEMS)
+    assert [
+        item["item"]["name"] for item in pillars["itemListElement"]
+    ] == [item["name"] for item in public_why_choose.PILLAR_ITEMS]
+    assert [
+        item["item"]["url"] for item in pillars["itemListElement"]
+    ] == [
+        f"{page_url}#{item['url_fragment']}"
+        for item in public_why_choose.PILLAR_ITEMS
+    ]
+
     assert len(faq_page["mainEntity"]) == len(public_why_choose.FAQ_ITEMS)
     assert [item["name"] for item in faq_page["mainEntity"]] == [
         item["question"] for item in public_why_choose.FAQ_ITEMS
     ]
-    assert faq_page["url"] == "https://brodewata.com/why-choose-bro-dewata#frequently-asked-questions"
+    assert faq_page["url"] == f"{page_url}#frequently-asked-questions"
+
+    assert [item["name"] for item in breadcrumb["itemListElement"]] == [
+        "Home",
+        "Why Choose Bro Dewata",
+    ]
 
 
 def test_why_choose_template_renders_metadata_content_and_shared_chrome(monkeypatch):
@@ -82,6 +154,11 @@ def test_why_choose_template_renders_metadata_content_and_shared_chrome(monkeypa
 
     json_ld = _json_ld_from_html(html)
     assert json_ld["@context"] == "https://schema.org"
+    webpage = _by_id(
+        json_ld,
+        "https://brodewata.com/why-choose-bro-dewata#webpage",
+    )
+    assert webpage["@type"] == "AboutPage"
 
     with_nav = _replace_public_nav(html, request, None)
     rendered = _replace_public_footer(with_nav, request)
