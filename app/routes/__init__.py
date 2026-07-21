@@ -25,6 +25,7 @@ from app.routes import public_home_fast_patch  # noqa: F401
 from app.routes import public_home_section_cache_patch  # noqa: F401
 from app.routes import public_home_package_link_patch  # noqa: F401
 from app.routes import public_explore_experience  # noqa: F401
+from app.routes import public_explore_experience_structured_data_patch  # noqa: F401
 from app.routes import public_home_autocomplete_patch  # noqa: F401
 from app.routes import public_home_mobile_search_patch  # noqa: F401
 from app.routes import public_home_structured_data_patch  # noqa: F401
