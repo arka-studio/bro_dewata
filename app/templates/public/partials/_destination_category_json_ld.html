@@ -1,0 +1,131 @@
+{% set base_url = BASE_URL|default('https://brodewata.com', true)|trim %}
+{% set base_url = base_url.rstrip('/') %}
+{% set home_url = base_url ~ '/' %}
+{% set page_url = base_url ~ '/destinations/' ~ category_slug %}
+{% set logo_url = base_url ~ '/static/uploads/logos/LOGO%20VERTIKAL.webp' %}
+{% set organization_id = home_url ~ '#organization' %}
+{% set website_id = home_url ~ '#website' %}
+{% set logo_id = home_url ~ '#logo' %}
+{% set webpage_id = page_url ~ '#webpage' %}
+{% set faq_id = page_url ~ '#faq' %}
+{% set breadcrumb_id = page_url ~ '#breadcrumb' %}
+{% set category_topic = category_label ~ ' destinations in Bali' %}
+{% set first_faq_answer = 'This category includes carefully selected destinations, spots, and experiences matching the ' ~ category_label ~ ' theme, allowing you to easily find places that match your interests.' %}
+<script id="destination-category-json-ld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ImageObject",
+      "@id": {{ logo_id|tojson }},
+      "url": {{ logo_url|tojson }},
+      "contentUrl": {{ logo_url|tojson }},
+      "caption": "Bro Dewata logo"
+    },
+    {
+      "@type": "TravelAgency",
+      "@id": {{ organization_id|tojson }},
+      "name": "Bro Dewata",
+      "legalName": "PT BERSAMA BISA ADA",
+      "url": {{ home_url|tojson }},
+      "description": "Bro Dewata provides Bali destination discovery, private transportation, custom itineraries, curated travel packages, and local trip support.",
+      "logo": {"@id": {{ logo_id|tojson }}},
+      "image": {"@id": {{ logo_id|tojson }}},
+      "email": "mybrodewata@gmail.com",
+      "telephone": "+6282340623108",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Jl. Griya Anyar No. 25B, Pemogan",
+        "addressLocality": "Denpasar",
+        "addressRegion": "Bali",
+        "postalCode": "80221",
+        "addressCountry": "ID"
+      },
+      "areaServed": {"@type": "AdministrativeArea", "name": "Bali"},
+      "currenciesAccepted": "IDR",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+6282340623108",
+        "contactType": "customer support",
+        "areaServed": "ID",
+        "availableLanguage": ["English", "Indonesian"]
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": {{ website_id|tojson }},
+      "url": {{ home_url|tojson }},
+      "name": "Bro Dewata",
+      "publisher": {"@id": {{ organization_id|tojson }}},
+      "inLanguage": "en"
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": {{ webpage_id|tojson }},
+      "url": {{ page_url|tojson }},
+      "name": {{ title|tojson }},
+      "description": {{ description|tojson }},
+      "isPartOf": {"@id": {{ website_id|tojson }}},
+      "publisher": {"@id": {{ organization_id|tojson }}},
+      "breadcrumb": {"@id": {{ breadcrumb_id|tojson }}},
+      "hasPart": {"@id": {{ faq_id|tojson }}},
+      "about": {"@type": "Thing", "name": {{ category_topic|tojson }}},
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": {{ faq_id|tojson }},
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What can I find in this category?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": {{ first_faq_answer|tojson }}
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are these places suitable for a day trip?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, most of these destinations can be seamlessly integrated into a half-day or full-day itinerary. We recommend allocating a few hours for each to fully enjoy the experience."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I combine these destinations with a private tour?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Absolutely. You can explore our packages or contact us via WhatsApp, and our local experts will help you organize transport and build an optimized route including these spots."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": {{ breadcrumb_id|tojson }},
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": {{ home_url|tojson }}
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Explore Experiences",
+          "item": {{ (base_url ~ '/explore-experience')|tojson }}
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": {{ (category_label ~ ' Destinations')|tojson }},
+          "item": {{ page_url|tojson }}
+        }
+      ]
+    }
+  ]
+}
+</script>
