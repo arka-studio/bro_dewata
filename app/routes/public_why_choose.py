@@ -21,6 +21,33 @@ PAGE_DESCRIPTION = (
     "and local Bali support to create reliable and stress-free travel experiences."
 )
 
+PILLAR_ITEMS: tuple[dict[str, str], ...] = (
+    {
+        "name": "Curated Quality",
+        "description": (
+            "Selected Bali travel services evaluated for reliability, comfort, safety, "
+            "service quality, and genuine local relevance."
+        ),
+        "url_fragment": "why-curated-quality",
+    },
+    {
+        "name": "Smarter Trip Flow",
+        "description": (
+            "Practical Bali route planning that groups nearby destinations, considers "
+            "traffic and timing, and reduces unnecessary travel."
+        ),
+        "url_fragment": "why-smarter-flow",
+    },
+    {
+        "name": "Local Support",
+        "description": (
+            "Bali-based assistance for itinerary changes, weather, traffic, reservations, "
+            "and unexpected issues during the trip."
+        ),
+        "url_fragment": "why-local-support",
+    },
+)
+
 FAQ_ITEMS: tuple[dict[str, str], ...] = (
     {
         "question": "What makes Bro Dewata different from standard travel agencies in Bali?",
@@ -67,6 +94,15 @@ def _normalized_base_url() -> str:
     return str(settings.BASE_URL or "https://brodewata.com").strip().rstrip("/")
 
 
+def _international_phone() -> str:
+    digits = "".join(
+        character
+        for character in PUBLIC_SITE_CONFIG.whatsapp_number
+        if character.isdigit()
+    )
+    return f"+{digits}" if digits else ""
+
+
 def _build_json_ld(base_url: str) -> dict[str, Any]:
     home_url = f"{base_url}/"
     page_url = f"{base_url}{PAGE_PATH}"
@@ -74,75 +110,108 @@ def _build_json_ld(base_url: str) -> dict[str, Any]:
 
     organization_id = f"{home_url}#organization"
     website_id = f"{home_url}#website"
+    logo_id = f"{home_url}#logo"
     webpage_id = f"{page_url}#webpage"
-    article_id = f"{page_url}#article"
+    pillars_id = f"{page_url}#pillars"
     breadcrumb_id = f"{page_url}#breadcrumb"
     faq_id = f"{page_url}#faq"
+    phone = _international_phone()
+
+    organization: dict[str, Any] = {
+        "@type": "TravelAgency",
+        "@id": organization_id,
+        "name": PUBLIC_SITE_CONFIG.brand_name,
+        "legalName": PUBLIC_SITE_CONFIG.legal_company_name,
+        "url": home_url,
+        "logo": {"@id": logo_id},
+        "image": {"@id": logo_id},
+        "description": (
+            "Bro Dewata provides curated Bali experiences, private transportation, "
+            "travel packages, custom itineraries, and local trip support."
+        ),
+        "email": PUBLIC_SITE_CONFIG.email,
+        "address": {
+            "@type": "PostalAddress",
+            "streetAddress": PUBLIC_SITE_CONFIG.address_line_1,
+            "addressLocality": "Denpasar",
+            "addressRegion": "Bali",
+            "postalCode": "80221",
+            "addressCountry": "ID",
+        },
+        "areaServed": {
+            "@type": "AdministrativeArea",
+            "name": "Bali",
+        },
+        "currenciesAccepted": "IDR",
+    }
+    if phone:
+        organization["telephone"] = phone
+        organization["contactPoint"] = {
+            "@type": "ContactPoint",
+            "telephone": phone,
+            "contactType": "customer support",
+            "areaServed": "ID",
+            "availableLanguage": ["English", "Indonesian"],
+        }
+
+    pillars = {
+        "@type": "ItemList",
+        "@id": pillars_id,
+        "name": "Why travelers choose Bro Dewata",
+        "description": (
+            "Three practical advantages behind Bro Dewata Bali trip planning and local support."
+        ),
+        "numberOfItems": len(PILLAR_ITEMS),
+        "itemListOrder": "https://schema.org/ItemListOrderAscending",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": position,
+                "item": {
+                    "@type": "Thing",
+                    "@id": f"{page_url}#{item['url_fragment']}",
+                    "name": item["name"],
+                    "description": item["description"],
+                    "url": f"{page_url}#{item['url_fragment']}",
+                },
+            }
+            for position, item in enumerate(PILLAR_ITEMS, start=1)
+        ],
+    }
 
     return {
         "@context": "https://schema.org",
         "@graph": [
             {
-                "@type": ["TravelAgency", "LocalBusiness"],
-                "@id": organization_id,
-                "name": "Bro Dewata",
-                "url": home_url,
-                "logo": {
-                    "@type": "ImageObject",
-                    "url": logo_url,
-                },
-                "description": (
-                    "Bro Dewata provides curated Bali experiences, private transportation, "
-                    "travel packages, and local trip support."
-                ),
-                "priceRange": "IDR",
-                "areaServed": {
-                    "@type": "AdministrativeArea",
-                    "name": "Bali",
-                },
-                "address": {
-                    "@type": "PostalAddress",
-                    "addressRegion": "Bali",
-                    "addressCountry": "ID",
-                },
+                "@type": "ImageObject",
+                "@id": logo_id,
+                "url": logo_url,
+                "contentUrl": logo_url,
+                "caption": f"{PUBLIC_SITE_CONFIG.brand_name} logo",
             },
+            organization,
             {
                 "@type": "WebSite",
                 "@id": website_id,
                 "url": home_url,
-                "name": "Bro Dewata",
+                "name": PUBLIC_SITE_CONFIG.brand_name,
                 "publisher": {"@id": organization_id},
                 "inLanguage": "en",
             },
             {
-                "@type": "WebPage",
+                "@type": "AboutPage",
                 "@id": webpage_id,
                 "url": page_url,
                 "name": PAGE_TITLE,
                 "description": PAGE_DESCRIPTION,
                 "isPartOf": {"@id": website_id},
-                "breadcrumb": {"@id": breadcrumb_id},
-                "mainEntity": [
-                    {"@id": article_id},
-                    {"@id": faq_id},
-                ],
-                "inLanguage": "en",
-            },
-            {
-                "@type": "Article",
-                "@id": article_id,
-                "headline": PAGE_TITLE,
-                "description": PAGE_DESCRIPTION,
-                "url": page_url,
-                "image": logo_url,
-                "mainEntityOfPage": {"@id": webpage_id},
-                "author": {"@id": organization_id},
                 "publisher": {"@id": organization_id},
-                "about": [
-                    {"@type": "Thing", "name": "Bali trip planning"},
-                    {"@type": "Thing", "name": "Private transportation in Bali"},
-                    {"@type": "Thing", "name": "Bali travel itineraries"},
-                    {"@type": "Thing", "name": "Local travel support"},
+                "about": {"@id": organization_id},
+                "mainEntity": {"@id": organization_id},
+                "breadcrumb": {"@id": breadcrumb_id},
+                "hasPart": [
+                    {"@id": pillars_id},
+                    {"@id": faq_id},
                 ],
                 "keywords": [
                     "Bali trip planning",
@@ -153,6 +222,7 @@ def _build_json_ld(base_url: str) -> dict[str, Any]:
                 ],
                 "inLanguage": "en",
             },
+            pillars,
             {
                 "@type": "BreadcrumbList",
                 "@id": breadcrumb_id,
