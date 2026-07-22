@@ -18,7 +18,7 @@ router = APIRouter(prefix="/admin/destination-areas", tags=["Admin Destination A
 templates = Jinja2Templates(directory="app/templates")
 
 MAX_PREVIEW_PROPERTIES = 5000
-BROAD_ALIAS_MARKERS = ("kabupaten ", " regency")
+BROAD_ALIAS_MARKERS = ("kabupaten", "regency")
 EXACT_LOCATION_FIELDS = (
     ("alamat.kecamatan", ("alamat", "kecamatan")),
     ("alamat.kelurahan", ("alamat", "kelurahan")),
@@ -54,11 +54,9 @@ def _is_broad_alias(alias: str) -> bool:
     normalized = _normalize_text(alias)
     if len(normalized) < 3:
         return True
-    padded = f" {normalized} "
-    return any(marker.strip() in normalized for marker in BROAD_ALIAS_MARKERS) or padded in {
-        " bali ",
-        " indonesia ",
-    }
+    if normalized in {"bali", "indonesia"}:
+        return True
+    return any(marker in normalized for marker in BROAD_ALIAS_MARKERS)
 
 
 def _usable_aliases(area: dict[str, Any]) -> list[str]:
@@ -127,7 +125,12 @@ def _property_address(prop: dict[str, Any]) -> str:
         or prop.get("address")
         or ", ".join(
             str(part)
-            for part in [address.get("desa"), address.get("kelurahan"), address.get("kecamatan"), address.get("kabupaten")]
+            for part in [
+                address.get("desa"),
+                address.get("kelurahan"),
+                address.get("kecamatan"),
+                address.get("kabupaten"),
+            ]
             if part
         )
         or "-"
@@ -294,7 +297,7 @@ async def destination_area_assign_selected(
     if area.get("is_archived") is True:
         raise HTTPException(status_code=409, detail="Restore this area before assigning properties.")
 
-    object_ids = [ObjectId(value) for value in property_ids if ObjectId.is_valid(value)]
+    object_ids = list({ObjectId(value) for value in property_ids if ObjectId.is_valid(value)})
     if not object_ids:
         return RedirectResponse(
             url=f"/admin/destination-areas/{area['_id']}/properties?assigned=0&skipped=0",
@@ -339,10 +342,7 @@ async def destination_area_assign_selected(
         result = await collection.update_one(
             {
                 "_id": prop["_id"],
-                "$or": [
-                    {"area_assignment.locked": {"$ne": True}},
-                    {"area_assignment": {"$exists": False}},
-                ],
+                "area_assignment.locked": {"$ne": True},
                 "$or": [
                     {"area_slug": {"$in": [None, ""]}},
                     {"area_slug": {"$exists": False}},
@@ -370,8 +370,7 @@ async def destination_area_assign_selected(
         else:
             skipped += 1
 
-    missing_count = max(len(object_ids) - len(properties), 0)
-    skipped += missing_count
+    skipped += max(len(object_ids) - len(properties), 0)
     return RedirectResponse(
         url=f"/admin/destination-areas/{area['_id']}/properties?assigned={assigned}&skipped={skipped}",
         status_code=303,
