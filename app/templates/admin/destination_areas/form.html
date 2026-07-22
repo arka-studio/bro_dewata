@@ -1,0 +1,223 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block description %}Create or edit a curated Bali destination area.{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block head_extra %}
+<style>
+  .area-cover-preview { width: 100%; max-width: 520px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; border: 1px solid var(--bs-border-color); background: var(--bs-secondary-bg); }
+  .alias-suggestion-list { max-height: 420px; overflow-y: auto; }
+  .alias-example { max-width: 500px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if request.query_params.get('created') %}
+<div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Destination area created successfully.</div>
+{% endif %}
+{% if request.query_params.get('updated') %}
+<div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Destination area updated successfully.</div>
+{% endif %}
+
+<form method="post" action="{{ form_action }}" enctype="multipart/form-data">
+  <div class="row g-4">
+    <div class="col-12 col-xl-8">
+      <div class="card card-outline card-primary mb-4">
+        <div class="card-header"><h3 class="card-title">Area Identity</h3></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12 col-md-7">
+              <label for="name" class="form-label">Area Name <span class="text-danger">*</span></label>
+              <input id="name" name="name" value="{{ area.name }}" class="form-control" required maxlength="120" placeholder="Ubud">
+              <div class="form-text">Public-facing tourist area name chosen by the admin.</div>
+            </div>
+            <div class="col-12 col-md-5">
+              <label for="slug" class="form-label">Slug</label>
+              <input id="slug" name="slug" value="{{ area.slug }}" class="form-control" maxlength="100" placeholder="ubud" pattern="[a-z0-9-]+">
+              <div class="form-text">Generated from the name when left blank.</div>
+            </div>
+            <div class="col-12">
+              <label for="short_description" class="form-label">Short Description</label>
+              <textarea id="short_description" name="short_description" class="form-control" rows="4" maxlength="500" placeholder="Culture, nature, temples, wellness, and dining in central Bali.">{{ area.short_description }}</textarea>
+              <div class="form-text">Used on the future <code>/destinations</code> area card.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-outline card-info mb-4">
+        <div class="card-header">
+          <h3 class="card-title">Address Aliases</h3>
+          <div class="card-tools"><span class="badge text-bg-light border">Admin curated</span></div>
+        </div>
+        <div class="card-body">
+          <label for="aliases" class="form-label">Accepted Location Names</label>
+          <textarea id="aliases" name="aliases" class="form-control" rows="7" placeholder="Ubud&#10;Kedewatan&#10;Peliatan&#10;Campuhan">{{ area.aliases|join('\n') }}</textarea>
+          <div class="form-text mb-3">Enter one alias per line, or separate values with commas. These rules are not applied to properties yet.</div>
+
+          <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2">
+            <strong>Suggested from property address fields</strong>
+            <input id="alias-filter" type="search" class="form-control form-control-sm" style="max-width:260px;" placeholder="Filter suggestions...">
+          </div>
+          <div class="border rounded alias-suggestion-list">
+            <div class="list-group list-group-flush" id="alias-suggestions">
+              {% for suggestion in alias_suggestions %}
+              <div class="list-group-item alias-suggestion" data-alias-search="{{ suggestion.value|lower }} {{ suggestion.example|lower }}">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                  <div class="min-w-0">
+                    <div class="fw-semibold">{{ suggestion.value }}</div>
+                    <div class="small text-muted">{{ suggestion.count }} matching published properties</div>
+                    {% if suggestion.example %}<div class="small text-muted text-truncate alias-example">Example: {{ suggestion.example }}</div>{% endif %}
+                  </div>
+                  <button type="button" class="btn btn-sm {% if suggestion.selected %}btn-success{% else %}btn-outline-primary{% endif %} add-alias" data-alias="{{ suggestion.value }}" {% if suggestion.selected %}disabled{% endif %}>
+                    {% if suggestion.selected %}<i class="bi bi-check"></i> Added{% else %}<i class="bi bi-plus"></i> Add{% endif %}
+                  </button>
+                </div>
+              </div>
+              {% else %}
+              <div class="p-4 text-center text-muted">No location suggestions are available from properties yet.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-outline card-secondary mb-4">
+        <div class="card-header"><h3 class="card-title">SEO Metadata</h3></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label for="seo_title" class="form-label">SEO Title</label>
+            <input id="seo_title" name="seo_title" value="{{ area.seo_title }}" class="form-control" maxlength="180" placeholder="Places to Visit in Ubud | Bro Dewata">
+          </div>
+          <div>
+            <label for="seo_description" class="form-label">SEO Description</label>
+            <textarea id="seo_description" name="seo_description" class="form-control" rows="4" maxlength="320" placeholder="Explore temples, restaurants, nature, wellness, and cultural destinations around Ubud.">{{ area.seo_description }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+      <div class="card card-outline card-success mb-4">
+        <div class="card-header"><h3 class="card-title">Area Cover Image</h3></div>
+        <div class="card-body">
+          {% if area.image_url %}
+          <img id="current-cover" src="{{ area.image_url }}" alt="{{ area.name }} cover" class="area-cover-preview mb-3">
+          {% else %}
+          <div id="cover-placeholder" class="area-cover-preview d-grid place-items-center text-muted mb-3">
+            <span class="text-center"><i class="bi bi-image d-block fs-2"></i>No cover image</span>
+          </div>
+          {% endif %}
+          <label for="image" class="form-label">Upload Image</label>
+          <input id="image" name="image" type="file" class="form-control" accept="image/jpeg,image/png,image/webp,image/avif">
+          <div class="form-text">JPG, PNG, WebP, or AVIF. Maximum 8 MB. A 16:9 landscape image is recommended.</div>
+          {% if area.image_url %}
+          <div class="form-check mt-3">
+            <input id="remove_image" name="remove_image" value="1" class="form-check-input" type="checkbox">
+            <label class="form-check-label text-danger" for="remove_image">Remove current image</label>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card card-outline card-dark mb-4">
+        <div class="card-header"><h3 class="card-title">Publishing</h3></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label for="display_order" class="form-label">Display Order</label>
+            <input id="display_order" name="display_order" value="{{ area.display_order }}" type="number" min="0" max="9999" class="form-control">
+            <div class="form-text">Lower numbers appear first.</div>
+          </div>
+          <div class="form-check form-switch">
+            <input id="is_published" name="is_published" value="1" class="form-check-input" type="checkbox" {% if area.is_published and not area.is_archived %}checked{% endif %} {% if area.is_archived %}disabled{% endif %}>
+            <label class="form-check-label" for="is_published">Published</label>
+          </div>
+          {% if area.is_archived %}
+          <div class="alert alert-secondary mt-3 mb-0"><i class="bi bi-archive me-1"></i>This area is archived. Restore it from the area list before publishing.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-save me-1"></i>Save Area</button>
+        <a href="/admin/destination-areas" class="btn btn-outline-secondary">Back to Areas</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const nameInput = document.getElementById('name');
+  const slugInput = document.getElementById('slug');
+  let slugTouched = Boolean(slugInput.value);
+
+  function slugify(value) {
+    return String(value || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 100);
+  }
+
+  slugInput.addEventListener('input', function () { slugTouched = Boolean(slugInput.value); });
+  nameInput.addEventListener('input', function () {
+    if (!slugTouched) slugInput.value = slugify(nameInput.value);
+  });
+
+  function currentAliases() {
+    const field = document.getElementById('aliases');
+    return field.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+  }
+
+  document.querySelectorAll('.add-alias').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const alias = button.dataset.alias || '';
+      if (!alias) return;
+      const field = document.getElementById('aliases');
+      const aliases = currentAliases();
+      if (!aliases.some(value => value.toLowerCase() === alias.toLowerCase())) {
+        aliases.push(alias);
+        field.value = aliases.join('\n');
+      }
+      button.disabled = true;
+      button.classList.remove('btn-outline-primary');
+      button.classList.add('btn-success');
+      button.innerHTML = '<i class="bi bi-check"></i> Added';
+    });
+  });
+
+  const filter = document.getElementById('alias-filter');
+  filter.addEventListener('input', function () {
+    const term = filter.value.trim().toLowerCase();
+    document.querySelectorAll('.alias-suggestion').forEach(function (item) {
+      item.hidden = Boolean(term && !item.dataset.aliasSearch.includes(term));
+    });
+  });
+
+  const imageInput = document.getElementById('image');
+  imageInput.addEventListener('change', function () {
+    const file = imageInput.files && imageInput.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    let preview = document.getElementById('current-cover');
+    const placeholder = document.getElementById('cover-placeholder');
+    if (!preview) {
+      preview = document.createElement('img');
+      preview.id = 'current-cover';
+      preview.className = 'area-cover-preview mb-3';
+      preview.alt = 'New area cover preview';
+      if (placeholder) placeholder.replaceWith(preview);
+    }
+    preview.src = url;
+  });
+})();
+</script>
+{% endblock %}
