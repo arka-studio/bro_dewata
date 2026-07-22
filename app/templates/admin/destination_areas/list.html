@@ -1,0 +1,175 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}Destination Areas — Bro Dewata Admin{% endblock %}
+{% block description %}Manage curated Bali destination areas.{% endblock %}
+{% block page_title %}Destination Areas{% endblock %}
+
+{% block content %}
+
+{% if request.query_params.get('created') %}
+<div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Destination area created.</div>
+{% endif %}
+{% if request.query_params.get('updated') %}
+<div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Destination area updated.</div>
+{% endif %}
+{% if request.query_params.get('archived') %}
+<div class="alert alert-warning"><i class="bi bi-archive me-1"></i>Destination area archived.</div>
+{% endif %}
+{% if request.query_params.get('restored') %}
+<div class="alert alert-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Destination area restored as draft.</div>
+{% endif %}
+{% if request.query_params.get('deleted') %}
+<div class="alert alert-success"><i class="bi bi-trash me-1"></i>Destination area permanently deleted.</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="small-box text-bg-primary">
+      <div class="inner"><h3>{{ stats.total }}</h3><p>Total Areas</p></div>
+      <i class="small-box-icon bi bi-geo-alt"></i>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="small-box text-bg-success">
+      <div class="inner"><h3>{{ stats.published }}</h3><p>Published</p></div>
+      <i class="small-box-icon bi bi-check2-circle"></i>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="small-box text-bg-warning">
+      <div class="inner"><h3>{{ stats.draft }}</h3><p>Draft</p></div>
+      <i class="small-box-icon bi bi-pencil-square"></i>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="small-box text-bg-secondary">
+      <div class="inner"><h3>{{ stats.archived }}</h3><p>Archived</p></div>
+      <i class="small-box-icon bi bi-archive"></i>
+    </div>
+  </div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Area Directory</h3>
+    <div class="card-tools">
+      <a href="/admin/destination-areas/new" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i>Create Area
+      </a>
+    </div>
+  </div>
+
+  <div class="card-body border-bottom">
+    <form method="get" action="/admin/destination-areas" class="row g-2 align-items-end">
+      <div class="col-12 col-md-7">
+        <label for="q" class="form-label small text-muted">Search</label>
+        <input id="q" name="q" value="{{ current_q }}" type="search" class="form-control" placeholder="Area name, slug, or alias...">
+      </div>
+      <div class="col-8 col-md-3">
+        <label for="status" class="form-label small text-muted">Status</label>
+        <select id="status" name="status" class="form-select">
+          <option value="active" {% if current_status == 'active' %}selected{% endif %}>Active</option>
+          <option value="published" {% if current_status == 'published' %}selected{% endif %}>Published</option>
+          <option value="draft" {% if current_status == 'draft' %}selected{% endif %}>Draft</option>
+          <option value="archived" {% if current_status == 'archived' %}selected{% endif %}>Archived</option>
+          <option value="all" {% if current_status == 'all' %}selected{% endif %}>All</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-2 d-grid">
+        <button type="submit" class="btn btn-dark">Filter</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Area</th>
+            <th>Aliases</th>
+            <th class="text-center">Properties</th>
+            <th class="text-center">Order</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for area in areas %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded bg-body-secondary border overflow-hidden d-flex align-items-center justify-content-center flex-shrink-0" style="width:72px;height:54px;">
+                  {% if area.image_url %}
+                  <img src="{{ area.image_url }}" alt="{{ area.name }}" class="w-100 h-100 object-fit-cover">
+                  {% else %}
+                  <i class="bi bi-image text-muted"></i>
+                  {% endif %}
+                </div>
+                <div class="min-w-0">
+                  <a class="fw-semibold text-decoration-none text-body d-block" href="/admin/destination-areas/{{ area.id }}/edit">{{ area.name }}</a>
+                  <div class="small text-muted">{{ area.slug }}</div>
+                  {% if area.short_description %}
+                  <div class="small text-muted text-truncate" style="max-width:340px;">{{ area.short_description }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if area.aliases %}
+                {% for alias in area.aliases[:3] %}<span class="badge text-bg-light border me-1 mb-1">{{ alias }}</span>{% endfor %}
+                {% if area.aliases|length > 3 %}<span class="small text-muted">+{{ area.aliases|length - 3 }}</span>{% endif %}
+              {% else %}
+                <span class="text-muted">No aliases</span>
+              {% endif %}
+            </td>
+            <td class="text-center"><span class="badge text-bg-info">{{ area.property_count }}</span></td>
+            <td class="text-center">{{ area.display_order }}</td>
+            <td>
+              {% if area.is_archived %}
+              <span class="badge text-bg-secondary">Archived</span>
+              {% elif area.is_published %}
+              <span class="badge text-bg-success">Published</span>
+              {% else %}
+              <span class="badge text-bg-warning">Draft</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                <a class="btn btn-outline-secondary btn-sm" href="/admin/destination-areas/{{ area.id }}/edit" title="Edit"><i class="bi bi-pencil"></i></a>
+                {% if area.is_archived %}
+                <form method="post" action="/admin/destination-areas/{{ area.id }}/restore">
+                  <button class="btn btn-outline-success btn-sm" type="submit" title="Restore"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </form>
+                <form method="post" action="/admin/destination-areas/{{ area.id }}/delete" onsubmit="return confirm('Permanently delete {{ area.name|e }}? This cannot be undone.');">
+                  <input type="hidden" name="confirm_slug" value="{{ area.slug }}">
+                  <button class="btn btn-outline-danger btn-sm" type="submit" title="Delete permanently" {% if area.property_count %}disabled{% endif %}><i class="bi bi-trash"></i></button>
+                </form>
+                {% else %}
+                <form method="post" action="/admin/destination-areas/{{ area.id }}/archive" onsubmit="return confirm('Archive {{ area.name|e }}?');">
+                  <button class="btn btn-outline-warning btn-sm" type="submit" title="Archive"><i class="bi bi-archive"></i></button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted">
+              <i class="bi bi-geo-alt d-block fs-2 mb-2"></i>
+              No destination areas match this filter.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="alert alert-light border mt-3 mb-0">
+  <i class="bi bi-info-circle me-1"></i>
+  Property counts use <code>properties.area_slug</code>. Alias-based assignment will be implemented as a separate controlled migration step.
+</div>
+
+{% endblock %}
