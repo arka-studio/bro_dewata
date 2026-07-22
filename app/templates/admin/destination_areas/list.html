@@ -123,7 +123,9 @@
                 <span class="text-muted">No aliases</span>
               {% endif %}
             </td>
-            <td class="text-center"><span class="badge text-bg-info">{{ area.property_count }}</span></td>
+            <td class="text-center">
+              <a href="/admin/destination-areas/{{ area.id }}/properties" class="badge text-bg-info text-decoration-none" title="Preview and assign properties">{{ area.property_count }}</a>
+            </td>
             <td class="text-center">{{ area.display_order }}</td>
             <td>
               {% if area.is_archived %}
@@ -136,6 +138,9 @@
             </td>
             <td class="text-end">
               <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                {% if not area.is_archived %}
+                <a class="btn btn-outline-primary btn-sm" href="/admin/destination-areas/{{ area.id }}/properties" title="Preview and assign properties"><i class="bi bi-diagram-3"></i></a>
+                {% endif %}
                 <a class="btn btn-outline-secondary btn-sm" href="/admin/destination-areas/{{ area.id }}/edit" title="Edit"><i class="bi bi-pencil"></i></a>
                 {% if area.is_archived %}
                 <form method="post" action="/admin/destination-areas/{{ area.id }}/restore">
@@ -169,7 +174,7 @@
 
 <div class="alert alert-light border mt-3 mb-0">
   <i class="bi bi-info-circle me-1"></i>
-  Property counts use <code>properties.area_slug</code>. Alias-based assignment will be implemented as a separate controlled migration step.
+  Property counts use <code>properties.area_slug</code>. Open the assignment preview to review safe alias matches before writing any property assignment.
 </div>
 
 {% endblock %}
