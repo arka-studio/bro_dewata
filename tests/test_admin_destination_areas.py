@@ -4,6 +4,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.routes import admin_destination_area_ai as area_ai
+from app.routes import admin_destination_area_assignment as assignment
 from app.routes import admin_destination_areas as areas
 
 
@@ -110,6 +111,111 @@ def test_destination_area_ai_parser_returns_plain_bounded_copy():
     assert len(parsed["seo_description"]) <= area_ai.SEO_DESCRIPTION_MAX
 
 
+def test_area_assignment_ignores_broad_aliases_and_matches_specific_locations():
+    area = {
+        "aliases": [
+            "Kabupaten Gianyar",
+            "Gianyar Regency",
+            "Ubud",
+            "Campuhan",
+            "Bali",
+        ]
+    }
+    assert assignment._usable_aliases(area) == ["Ubud", "Campuhan"]
+
+    exact = assignment._match_alias_in_property(
+        {"alamat": {"kecamatan": "Ubud"}},
+        ["Ubud", "Campuhan"],
+    )
+    assert exact == {
+        "alias": "Ubud",
+        "field": "alamat.kecamatan",
+        "value": "Ubud",
+        "match_type": "exact",
+    }
+
+    whole_word = assignment._match_alias_in_property(
+        {"alamat": {"alamat_lengkap": "Jl. Raya Campuhan, Ubud, Bali"}},
+        ["Campuhan"],
+    )
+    assert whole_word["alias"] == "Campuhan"
+    assert whole_word["match_type"] == "whole_word"
+
+
+def test_area_assignment_evaluates_safe_conflict_other_area_and_manual_lock():
+    aliases_by_area = {
+        "ubud": ["Ubud", "Campuhan"],
+        "canggu": ["Berawa"],
+    }
+
+    safe = assignment._evaluate_property(
+        {"_id": "1", "nama_tempat": "Ubud Palace", "alamat": {"kecamatan": "Ubud"}},
+        area_slug="ubud",
+        aliases_by_area=aliases_by_area,
+    )
+    assert safe["status"] == "safe"
+    assert safe["selectable"] is True
+
+    conflict = assignment._evaluate_property(
+        {
+            "_id": "2",
+            "nama_tempat": "Boundary Place",
+            "alamat": {"alamat_lengkap": "Ubud Berawa, Bali"},
+        },
+        area_slug="ubud",
+        aliases_by_area=aliases_by_area,
+    )
+    assert conflict["status"] == "conflict"
+    assert conflict["selectable"] is False
+    assert conflict["conflict_slugs"] == ["canggu"]
+
+    other_area = assignment._evaluate_property(
+        {
+            "_id": "3",
+            "nama_tempat": "Assigned Elsewhere",
+            "alamat": {"kecamatan": "Ubud"},
+            "area_slug": "canggu",
+        },
+        area_slug="ubud",
+        aliases_by_area=aliases_by_area,
+    )
+    assert other_area["status"] == "assigned_other"
+    assert other_area["selectable"] is False
+
+    locked = assignment._evaluate_property(
+        {
+            "_id": "4",
+            "nama_tempat": "Locked Place",
+            "alamat": {"kecamatan": "Ubud"},
+            "area_assignment": {"locked": True},
+        },
+        area_slug="ubud",
+        aliases_by_area=aliases_by_area,
+    )
+    assert locked["status"] == "locked"
+    assert locked["selectable"] is False
+
+
+def test_destination_area_assignment_routes_and_templates_are_registered():
+    route_methods = {
+        (route.path, method)
+        for route in assignment.router.routes
+        for method in (getattr(route, "methods", None) or set())
+    }
+    assert ("/admin/destination-areas/{identifier}/properties", "GET") in route_methods
+    assert ("/admin/destination-areas/{identifier}/assign", "POST") in route_methods
+
+    list_template = Path("app/templates/admin/destination_areas/list.html").read_text(encoding="utf-8")
+    preview_template = Path("app/templates/admin/destination_areas/properties.html").read_text(encoding="utf-8")
+    routes_init = Path("app/routes/__init__.py").read_text(encoding="utf-8")
+
+    assert "/properties" in list_template
+    assert "Preview and assign properties" in list_template
+    assert "Assign Selected to" in preview_template
+    assert "Only safe, currently unassigned properties" in preview_template
+    assert "_admin_destination_area_assignment.router.routes" in routes_init
+
+
 def test_destination_area_templates_and_navigation_exist():
     list_template = Path("app/templates/admin/destination_areas/list.html").read_text(encoding="utf-8")
     form_template = Path("app/templates/admin/destination_areas/form.html").read_text(encoding="utf-8")
@@ -125,6 +231,7 @@ def test_destination_area_templates_and_navigation_exist():
     assert "The image file is not sent to AI" in form_template
     assert 'href="/admin/destination-areas"' in admin_base
     assert "_admin_destination_area_ai.router.routes" in routes_init
+    assert "_admin_destination_area_assignment.router.routes" in routes_init
     assert "_admin_destination_areas.router.routes" in routes_init
 
 
@@ -136,6 +243,17 @@ def test_destination_area_ai_is_draft_only_and_does_not_write_to_database():
     assert "get_collection(" not in source
     assert "update_one(" not in source
     assert "insert_one(" not in source
+
+
+def test_area_assignment_revalidates_safe_state_before_writing():
+    source = Path("app/routes/admin_destination_area_assignment.py").read_text(encoding="utf-8")
+
+    assert "evaluation = _evaluate_property" in source
+    assert 'not evaluation.get("selectable")' in source
+    assert '"area_assignment.locked": {"$ne": True}' in source
+    assert '{"area_slug": {"$in": [None, ""]}}' in source
+    assert '"source": "alias"' in source
+    assert '"needs_review": False' in source
 
 
 def test_permanent_delete_requires_archive_and_no_property_assignments():
