@@ -75,6 +75,7 @@ from app.routes import admin_curated_package_patch  # noqa: F401
 from app.routes import admin_curated_package_images_patch  # noqa: F401
 from app.routes import admin_curated_package_upload_ui_patch  # noqa: F401
 from app.routes import admin_sacred_union_seed_patch  # noqa: F401
+from app.routes import admin_destination_area_ai  # noqa: F401
 from app.routes import admin_destination_areas  # noqa: F401
 from app.routes import user_auth_mount_patch  # noqa: F401
 
@@ -89,6 +90,7 @@ def _prepend_adminlte_admin_routes() -> None:
         from app.routes import admin_payment_methods as _admin_payment_methods
         from app.routes import admin_destinations as _admin_destinations
         from app.routes import admin_destination_children as _admin_destination_children
+        from app.routes import admin_destination_area_ai as _admin_destination_area_ai
         from app.routes import admin_destination_areas as _admin_destination_areas
     except Exception:
         return
@@ -96,6 +98,7 @@ def _prepend_adminlte_admin_routes() -> None:
     merged_routes = []
     seen = set()
     for route in [
+        *_admin_destination_area_ai.router.routes,
         *_admin_destination_areas.router.routes,
         *_admin_destination_children.router.routes,
         *_admin_destinations.router.routes,
