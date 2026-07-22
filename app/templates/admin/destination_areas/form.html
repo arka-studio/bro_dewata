@@ -9,6 +9,8 @@
   .area-cover-preview { width: 100%; max-width: 520px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; border: 1px solid var(--bs-border-color); background: var(--bs-secondary-bg); }
   .alias-suggestion-list { max-height: 420px; overflow-y: auto; }
   .alias-example { max-width: 500px; }
+  .ai-generator-panel { border: 1px solid rgba(13, 110, 253, .22); background: rgba(13, 110, 253, .045); border-radius: .75rem; padding: 1rem; }
+  .ai-generator-status { min-height: 1.4rem; }
 </style>
 {% endblock %}
 
@@ -21,7 +23,7 @@
 <div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Destination area updated successfully.</div>
 {% endif %}
 
-<form method="post" action="{{ form_action }}" enctype="multipart/form-data">
+<form id="destination-area-form" method="post" action="{{ form_action }}" enctype="multipart/form-data" data-has-saved-image="{% if area.image_url %}1{% else %}0{% endif %}">
   <div class="row g-4">
     <div class="col-12 col-xl-8">
       <div class="card card-outline card-primary mb-4">
@@ -42,6 +44,26 @@
               <label for="short_description" class="form-label">Short Description</label>
               <textarea id="short_description" name="short_description" class="form-control" rows="4" maxlength="500" placeholder="Culture, nature, temples, wellness, and dining in central Bali.">{{ area.short_description }}</textarea>
               <div class="form-text">Used on the future <code>/destinations</code> area card.</div>
+            </div>
+            <div class="col-12">
+              <div class="ai-generator-panel">
+                <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                  <div>
+                    <div class="fw-semibold"><i class="bi bi-stars me-1"></i>AI Description &amp; SEO Draft</div>
+                    <div class="small text-muted">Available after area name, slug, aliases, and cover image are complete. The image file is not sent to AI.</div>
+                  </div>
+                  <div class="d-flex flex-column flex-sm-row gap-2">
+                    <select id="ai-generation-mode" class="form-select form-select-sm" aria-label="AI generation mode">
+                      <option value="missing" selected>Fill missing fields only</option>
+                      <option value="replace">Regenerate all fields</option>
+                    </select>
+                    <button id="generate-area-content" type="button" class="btn btn-outline-primary btn-sm text-nowrap" disabled>
+                      <i class="bi bi-stars me-1"></i>Generate Description &amp; SEO
+                    </button>
+                  </div>
+                </div>
+                <div id="ai-generator-status" class="ai-generator-status small text-muted mt-2" role="status" aria-live="polite">Complete the required area data to enable AI generation.</div>
+              </div>
             </div>
           </div>
         </div>
@@ -153,9 +175,21 @@
 {% block scripts %}
 <script>
 (function () {
+  const form = document.getElementById('destination-area-form');
   const nameInput = document.getElementById('name');
   const slugInput = document.getElementById('slug');
+  const aliasesInput = document.getElementById('aliases');
+  const imageInput = document.getElementById('image');
+  const removeImageInput = document.getElementById('remove_image');
+  const generateButton = document.getElementById('generate-area-content');
+  const generationMode = document.getElementById('ai-generation-mode');
+  const generatorStatus = document.getElementById('ai-generator-status');
+  const shortDescriptionInput = document.getElementById('short_description');
+  const seoTitleInput = document.getElementById('seo_title');
+  const seoDescriptionInput = document.getElementById('seo_description');
+  const hasSavedImage = form.dataset.hasSavedImage === '1';
   let slugTouched = Boolean(slugInput.value);
+  let generating = false;
 
   function slugify(value) {
     return String(value || '')
@@ -167,30 +201,65 @@
       .slice(0, 100);
   }
 
-  slugInput.addEventListener('input', function () { slugTouched = Boolean(slugInput.value); });
+  function currentAliases() {
+    return aliasesInput.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+  }
+
+  function hasAvailableImage() {
+    const hasNewImage = Boolean(imageInput.files && imageInput.files[0]);
+    const removingSavedImage = Boolean(removeImageInput && removeImageInput.checked);
+    return hasNewImage || (hasSavedImage && !removingSavedImage);
+  }
+
+  function missingAiRequirements() {
+    const missing = [];
+    if (!nameInput.value.trim()) missing.push('area name');
+    if (!slugInput.value.trim()) missing.push('slug');
+    if (!currentAliases().length) missing.push('at least one alias');
+    if (!hasAvailableImage()) missing.push('cover image');
+    return missing;
+  }
+
+  function setGeneratorStatus(message, tone) {
+    generatorStatus.textContent = message;
+    generatorStatus.className = 'ai-generator-status small mt-2 ' + (tone || 'text-muted');
+  }
+
+  function updateAiReadiness() {
+    if (generating) return;
+    const missing = missingAiRequirements();
+    generateButton.disabled = missing.length > 0;
+    if (missing.length) {
+      setGeneratorStatus('Complete ' + missing.join(', ') + ' to enable AI generation.', 'text-muted');
+    } else {
+      setGeneratorStatus('Ready. AI will generate a draft for admin review and will not save it automatically.', 'text-success');
+    }
+  }
+
+  slugInput.addEventListener('input', function () {
+    slugTouched = Boolean(slugInput.value);
+    updateAiReadiness();
+  });
   nameInput.addEventListener('input', function () {
     if (!slugTouched) slugInput.value = slugify(nameInput.value);
+    updateAiReadiness();
   });
-
-  function currentAliases() {
-    const field = document.getElementById('aliases');
-    return field.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
-  }
+  aliasesInput.addEventListener('input', updateAiReadiness);
 
   document.querySelectorAll('.add-alias').forEach(function (button) {
     button.addEventListener('click', function () {
       const alias = button.dataset.alias || '';
       if (!alias) return;
-      const field = document.getElementById('aliases');
       const aliases = currentAliases();
       if (!aliases.some(value => value.toLowerCase() === alias.toLowerCase())) {
         aliases.push(alias);
-        field.value = aliases.join('\n');
+        aliasesInput.value = aliases.join('\n');
       }
       button.disabled = true;
       button.classList.remove('btn-outline-primary');
       button.classList.add('btn-success');
       button.innerHTML = '<i class="bi bi-check"></i> Added';
+      updateAiReadiness();
     });
   });
 
@@ -202,22 +271,79 @@
     });
   });
 
-  const imageInput = document.getElementById('image');
   imageInput.addEventListener('change', function () {
     const file = imageInput.files && imageInput.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    let preview = document.getElementById('current-cover');
-    const placeholder = document.getElementById('cover-placeholder');
-    if (!preview) {
-      preview = document.createElement('img');
-      preview.id = 'current-cover';
-      preview.className = 'area-cover-preview mb-3';
-      preview.alt = 'New area cover preview';
-      if (placeholder) placeholder.replaceWith(preview);
+    if (file) {
+      const url = URL.createObjectURL(file);
+      let preview = document.getElementById('current-cover');
+      const placeholder = document.getElementById('cover-placeholder');
+      if (!preview) {
+        preview = document.createElement('img');
+        preview.id = 'current-cover';
+        preview.className = 'area-cover-preview mb-3';
+        preview.alt = 'New area cover preview';
+        if (placeholder) placeholder.replaceWith(preview);
+      }
+      preview.src = url;
     }
-    preview.src = url;
+    updateAiReadiness();
   });
+  if (removeImageInput) removeImageInput.addEventListener('change', updateAiReadiness);
+
+  generateButton.addEventListener('click', async function () {
+    const missing = missingAiRequirements();
+    if (missing.length || generating) {
+      updateAiReadiness();
+      return;
+    }
+
+    const fields = [shortDescriptionInput, seoTitleInput, seoDescriptionInput];
+    const mode = generationMode.value;
+    if (mode === 'missing' && fields.every(field => field.value.trim())) {
+      setGeneratorStatus('All target fields already contain content. Choose “Regenerate all fields” to replace them.', 'text-warning');
+      return;
+    }
+
+    generating = true;
+    generateButton.disabled = true;
+    generationMode.disabled = true;
+    generateButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Generating...';
+    setGeneratorStatus('Generating an English description and SEO draft...', 'text-primary');
+
+    try {
+      const response = await fetch('/admin/destination-areas/generate-content', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        body: JSON.stringify({
+          name: nameInput.value.trim(),
+          slug: slugInput.value.trim(),
+          aliases: currentAliases(),
+          has_image: hasAvailableImage()
+        })
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      const result = contentType.includes('application/json') ? await response.json() : {detail: await response.text()};
+      if (!response.ok || !result.ok) throw new Error(result.detail || 'Unable to generate area content.');
+
+      const generatedValues = [result.short_description, result.seo_title, result.seo_description];
+      fields.forEach(function (field, index) {
+        if (mode === 'replace' || !field.value.trim()) field.value = generatedValues[index] || field.value;
+      });
+      setGeneratorStatus('AI draft generated with ' + result.model + '. Review the text, then press Save Area.', 'text-success');
+    } catch (error) {
+      setGeneratorStatus(error.message || 'Unable to generate area content.', 'text-danger');
+    } finally {
+      generating = false;
+      generationMode.disabled = false;
+      generateButton.innerHTML = '<i class="bi bi-stars me-1"></i>Generate Description &amp; SEO';
+      updateAiReadiness();
+    }
+  });
+
+  updateAiReadiness();
 })();
 </script>
 {% endblock %}
