@@ -1,0 +1,231 @@
+{% extends "admin/layouts/admin_base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block description %}Preview and assign destination properties to {{ area.name }}.{% endblock %}
+{% block page_title %}{{ area.name }} Property Assignment{% endblock %}
+
+{% block head_extra %}
+<style>
+  .assignment-address { max-width: 430px; }
+  .assignment-match { max-width: 320px; }
+  .assignment-table td { vertical-align: middle; }
+  .assignment-toolbar { position: sticky; bottom: 0; z-index: 20; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-top: 1px solid var(--bs-border-color); }
+  @media (max-width: 767.98px) {
+    .assignment-table thead { display: none; }
+    .assignment-table, .assignment-table tbody, .assignment-table tr, .assignment-table td { display: block; width: 100%; }
+    .assignment-table tr { border-bottom: 1px solid var(--bs-border-color); padding: .8rem; }
+    .assignment-table td { border: 0; padding: .25rem 0; }
+    .assignment-table td[data-label]::before { content: attr(data-label); display: block; color: var(--bs-secondary-color); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .assignment-address, .assignment-match { max-width: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if request.query_params.get('assigned') is not none %}
+<div class="alert alert-success">
+  <i class="bi bi-check-circle me-1"></i>
+  Assigned {{ request.query_params.get('assigned') }} properties to {{ area.name }}.
+  {% if request.query_params.get('skipped') not in [none, '0'] %}
+  {{ request.query_params.get('skipped') }} properties were skipped because their assignment state changed or was not safe.
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <p class="mb-1 text-muted">Aliases used for this preview</p>
+    <div class="d-flex flex-wrap gap-1">
+      {% for alias in area.aliases %}<span class="badge text-bg-light border">{{ alias }}</span>{% else %}<span class="text-muted">No aliases configured.</span>{% endfor %}
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="/admin/destination-areas/{{ area.id }}/edit" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit Area</a>
+    <a href="/admin/destination-areas" class="btn btn-outline-dark">Back to Areas</a>
+  </div>
+</div>
+
+{% if broad_aliases %}
+<div class="alert alert-warning">
+  <div class="fw-semibold"><i class="bi bi-exclamation-triangle me-1"></i>Broad aliases ignored for automatic matching</div>
+  <div class="small mt-1">{{ broad_aliases|join(', ') }}. Remove or replace them with specific village, locality, or tourist-area names.</div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl">
+    <div class="small-box text-bg-primary h-100"><div class="inner"><h3>{{ stats.safe }}</h3><p>Safe Matches</p></div><i class="small-box-icon bi bi-check2-square"></i></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="small-box text-bg-success h-100"><div class="inner"><h3>{{ stats.assigned }}</h3><p>Already Assigned</p></div><i class="small-box-icon bi bi-link-45deg"></i></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="small-box text-bg-warning h-100"><div class="inner"><h3>{{ stats.conflict }}</h3><p>Alias Conflicts</p></div><i class="small-box-icon bi bi-signpost-split"></i></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="small-box text-bg-info h-100"><div class="inner"><h3>{{ stats.assigned_other }}</h3><p>Other Area</p></div><i class="small-box-icon bi bi-geo-alt"></i></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="small-box text-bg-secondary h-100"><div class="inner"><h3>{{ stats.locked }}</h3><p>Manual Lock</p></div><i class="small-box-icon bi bi-lock"></i></div>
+  </div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Property Match Preview</h3>
+    <div class="card-tools"><span class="badge text-bg-light border">Read-only until Assign Selected</span></div>
+  </div>
+  <div class="card-body border-bottom">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-5">
+        <label for="property-filter" class="form-label small text-muted">Search preview</label>
+        <input id="property-filter" type="search" class="form-control" placeholder="Property name, address, alias, category...">
+      </div>
+      <div class="col-8 col-lg-3">
+        <label for="status-filter" class="form-label small text-muted">Status</label>
+        <select id="status-filter" class="form-select">
+          <option value="all">All preview rows</option>
+          <option value="safe">Safe matches</option>
+          <option value="assigned">Already assigned</option>
+          <option value="conflict">Conflicts</option>
+          <option value="assigned_other">Assigned to another area</option>
+          <option value="locked">Manual lock</option>
+        </select>
+      </div>
+      <div class="col-4 col-lg-2 d-grid">
+        <button id="select-all-safe" type="button" class="btn btn-outline-primary">Select Safe</button>
+      </div>
+      <div class="col-12 col-lg-2">
+        <div class="small text-muted">Scans up to {{ preview_limit }} published, visible properties.</div>
+      </div>
+    </div>
+  </div>
+
+  <form method="post" action="/admin/destination-areas/{{ area.id }}/assign" id="assignment-form">
+    <div class="table-responsive">
+      <table class="table table-hover assignment-table mb-0">
+        <thead>
+          <tr>
+            <th style="width:44px"><input id="header-select-safe" type="checkbox" class="form-check-input" aria-label="Select all safe matches"></th>
+            <th>Property</th>
+            <th>Address</th>
+            <th>Matched By</th>
+            <th>Current Area</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="preview-rows">
+          {% for row in rows %}
+          <tr class="preview-row" data-status="{{ row.status }}" data-search="{{ row.name|lower }} {{ row.slug|lower }} {{ row.category|lower }} {{ row.address|lower }} {{ row.matched_alias|lower }} {{ row.matched_field|lower }} {{ row.current_area|lower }}">
+            <td data-label="Select">
+              {% if row.selectable %}
+              <input type="checkbox" name="property_ids" value="{{ row.id }}" class="form-check-input safe-checkbox" aria-label="Assign {{ row.name }} to {{ area.name }}">
+              {% else %}
+              <input type="checkbox" class="form-check-input" disabled aria-label="{{ row.name }} cannot be bulk assigned">
+              {% endif %}
+            </td>
+            <td data-label="Property">
+              <div class="fw-semibold">{{ row.name }}</div>
+              <div class="small text-muted">{{ row.category }}{% if row.slug %} · {{ row.slug }}{% endif %}</div>
+            </td>
+            <td data-label="Address"><div class="assignment-address small">{{ row.address }}</div></td>
+            <td data-label="Matched By">
+              <div class="assignment-match"><span class="badge text-bg-light border">{{ row.matched_alias }}</span></div>
+              <div class="small text-muted mt-1">{{ row.matched_field }} · {{ row.match_type }}</div>
+            </td>
+            <td data-label="Current Area">
+              {% if row.current_area %}<span class="badge text-bg-light border">{{ row.current_area }}</span>{% else %}<span class="text-muted">Unassigned</span>{% endif %}
+            </td>
+            <td data-label="Status">
+              {% if row.status == 'safe' %}
+                <span class="badge text-bg-primary">Safe match</span>
+              {% elif row.status == 'assigned' %}
+                <span class="badge text-bg-success">Assigned</span>
+              {% elif row.status == 'conflict' %}
+                <span class="badge text-bg-warning">Conflict</span>
+                <div class="small text-muted mt-1">Also matches: {{ row.conflict_slugs|join(', ') }}</div>
+              {% elif row.status == 'assigned_other' %}
+                <span class="badge text-bg-info">Other area</span>
+              {% elif row.status == 'locked' %}
+                <span class="badge text-bg-secondary"><i class="bi bi-lock me-1"></i>Manual lock</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center py-5 text-muted"><i class="bi bi-search d-block fs-2 mb-2"></i>No properties match the current aliases.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer assignment-toolbar d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <span id="selected-count" class="fw-semibold">0 selected</span>
+        <span class="small text-muted ms-2">Only safe, currently unassigned properties can be submitted.</span>
+      </div>
+      <button id="assign-selected" type="submit" class="btn btn-primary" disabled onclick="return confirm('Assign the selected safe properties to {{ area.name }}?');">
+        <i class="bi bi-link-45deg me-1"></i>Assign Selected to {{ area.name }}
+      </button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const searchInput = document.getElementById('property-filter');
+  const statusFilter = document.getElementById('status-filter');
+  const rows = Array.from(document.querySelectorAll('.preview-row'));
+  const checkboxes = Array.from(document.querySelectorAll('.safe-checkbox'));
+  const headerSelect = document.getElementById('header-select-safe');
+  const selectButton = document.getElementById('select-all-safe');
+  const selectedCount = document.getElementById('selected-count');
+  const assignButton = document.getElementById('assign-selected');
+
+  function visibleSafeCheckboxes() {
+    return checkboxes.filter(function (checkbox) { return !checkbox.closest('.preview-row').hidden; });
+  }
+
+  function updateSelection() {
+    const selected = checkboxes.filter(function (checkbox) { return checkbox.checked; }).length;
+    selectedCount.textContent = selected + ' selected';
+    assignButton.disabled = selected === 0;
+    const visible = visibleSafeCheckboxes();
+    headerSelect.checked = visible.length > 0 && visible.every(function (checkbox) { return checkbox.checked; });
+    headerSelect.indeterminate = visible.some(function (checkbox) { return checkbox.checked; }) && !headerSelect.checked;
+  }
+
+  function applyFilters() {
+    const term = searchInput.value.trim().toLowerCase();
+    const status = statusFilter.value;
+    rows.forEach(function (row) {
+      const matchesTerm = !term || row.dataset.search.includes(term);
+      const matchesStatus = status === 'all' || row.dataset.status === status;
+      row.hidden = !(matchesTerm && matchesStatus);
+    });
+    updateSelection();
+  }
+
+  function setVisibleSafe(checked) {
+    visibleSafeCheckboxes().forEach(function (checkbox) { checkbox.checked = checked; });
+    updateSelection();
+  }
+
+  searchInput.addEventListener('input', applyFilters);
+  statusFilter.addEventListener('change', applyFilters);
+  checkboxes.forEach(function (checkbox) { checkbox.addEventListener('change', updateSelection); });
+  headerSelect.addEventListener('change', function () { setVisibleSafe(headerSelect.checked); });
+  selectButton.addEventListener('click', function () {
+    const visible = visibleSafeCheckboxes();
+    const shouldSelect = visible.some(function (checkbox) { return !checkbox.checked; });
+    setVisibleSafe(shouldSelect);
+    selectButton.textContent = shouldSelect ? 'Clear Safe' : 'Select Safe';
+  });
+
+  updateSelection();
+})();
+</script>
+{% endblock %}
