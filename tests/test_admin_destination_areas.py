@@ -1,5 +1,9 @@
 from pathlib import Path
 
+import pytest
+from fastapi import HTTPException
+
+from app.routes import admin_destination_area_ai as area_ai
 from app.routes import admin_destination_areas as areas
 
 
@@ -54,6 +58,58 @@ def test_destination_area_router_exposes_crud_and_archive_routes():
     assert expected <= route_methods
 
 
+def test_destination_area_ai_router_and_payload_require_complete_area_data():
+    route_methods = {
+        (route.path, method)
+        for route in area_ai.router.routes
+        for method in (getattr(route, "methods", None) or set())
+    }
+    assert ("/admin/destination-areas/generate-content", "POST") in route_methods
+
+    valid = area_ai._validate_generation_payload(
+        {
+            "name": "Ubud",
+            "slug": "ubud",
+            "aliases": ["Ubud", "Kedewatan", "ubud"],
+            "has_image": True,
+        }
+    )
+    assert valid == {"name": "Ubud", "slug": "ubud", "aliases": ["Ubud", "Kedewatan"]}
+
+    with pytest.raises(HTTPException) as exc_info:
+        area_ai._validate_generation_payload(
+            {"name": "Ubud", "slug": "ubud", "aliases": [], "has_image": False}
+        )
+    assert exc_info.value.status_code == 400
+    assert "address alias" in str(exc_info.value.detail)
+    assert "cover image" in str(exc_info.value.detail)
+
+
+def test_destination_area_ai_parser_returns_plain_bounded_copy():
+    parsed = area_ai._parse_generated_payload(
+        {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {
+                                "text": '{"short_description":"Discover Ubud and its surrounding villages through culture, nature, dining, and wellness experiences.","seo_title":"Ubud Destinations | Bro Dewata","seo_description":"Explore Ubud and its surrounding villages through curated cultural, nature, dining, and wellness destinations with Bro Dewata."}'
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    )
+
+    assert parsed["short_description"].startswith("Discover Ubud")
+    assert parsed["seo_title"] == "Ubud Destinations | Bro Dewata"
+    assert "<" not in parsed["seo_description"]
+    assert len(parsed["short_description"]) <= area_ai.SHORT_DESCRIPTION_MAX
+    assert len(parsed["seo_title"]) <= area_ai.SEO_TITLE_MAX
+    assert len(parsed["seo_description"]) <= area_ai.SEO_DESCRIPTION_MAX
+
+
 def test_destination_area_templates_and_navigation_exist():
     list_template = Path("app/templates/admin/destination_areas/list.html").read_text(encoding="utf-8")
     form_template = Path("app/templates/admin/destination_areas/form.html").read_text(encoding="utf-8")
@@ -63,8 +119,23 @@ def test_destination_area_templates_and_navigation_exist():
     assert "Create Area" in list_template
     assert 'enctype="multipart/form-data"' in form_template
     assert "Suggested from property address fields" in form_template
+    assert 'id="generate-area-content"' in form_template
+    assert "/admin/destination-areas/generate-content" in form_template
+    assert "Fill missing fields only" in form_template
+    assert "The image file is not sent to AI" in form_template
     assert 'href="/admin/destination-areas"' in admin_base
+    assert "_admin_destination_area_ai.router.routes" in routes_init
     assert "_admin_destination_areas.router.routes" in routes_init
+
+
+def test_destination_area_ai_is_draft_only_and_does_not_write_to_database():
+    source = Path("app/routes/admin_destination_area_ai.py").read_text(encoding="utf-8")
+
+    assert 'responseMimeType": "application/json"' in source
+    assert "Do not invent destination counts" in source
+    assert "get_collection(" not in source
+    assert "update_one(" not in source
+    assert "insert_one(" not in source
 
 
 def test_permanent_delete_requires_archive_and_no_property_assignments():
