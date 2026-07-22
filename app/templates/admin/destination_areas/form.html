@@ -225,10 +225,11 @@
     generatorStatus.className = 'ai-generator-status small mt-2 ' + (tone || 'text-muted');
   }
 
-  function updateAiReadiness() {
+  function updateAiReadiness(preserveStatus) {
     if (generating) return;
     const missing = missingAiRequirements();
     generateButton.disabled = missing.length > 0;
+    if (preserveStatus) return;
     if (missing.length) {
       setGeneratorStatus('Complete ' + missing.join(', ') + ' to enable AI generation.', 'text-muted');
     } else {
@@ -339,7 +340,7 @@
       generating = false;
       generationMode.disabled = false;
       generateButton.innerHTML = '<i class="bi bi-stars me-1"></i>Generate Description &amp; SEO';
-      updateAiReadiness();
+      updateAiReadiness(true);
     }
   });
 
