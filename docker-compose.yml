@@ -9,3 +9,17 @@ services:
     volumes:
       - ./static/uploads:/app/static/uploads
     restart: unless-stopped
+
+  image-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: bro_dewata_image_worker
+    env_file:
+      - .env
+    environment:
+      RUN_MODE: daemon
+      DRY_RUN: "false"
+      PLAYWRIGHT_HEADLESS: "true"
+    shm_size: "1gb"
+    restart: unless-stopped
