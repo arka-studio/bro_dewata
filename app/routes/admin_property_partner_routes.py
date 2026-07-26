@@ -246,3 +246,8 @@ async def update_property_partner_status(
     if not updated:
         raise HTTPException(status_code=404, detail="Property not found after update.")
     return _partner_response(updated)
+
+
+# Import after the partner router is fully defined. The patch attaches Google Places
+# and image-request endpoints to the existing admin_products router.
+from app.routes import admin_property_google_places_patch  # noqa: E402,F401
