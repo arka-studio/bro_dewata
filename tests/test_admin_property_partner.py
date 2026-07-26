@@ -130,21 +130,20 @@ async def test_partner_deactivation_preserves_existing_partner_data(monkeypatch)
     assert collection.document["partner_visibility"]["deactivated_at"] is not None
 
 
-def test_partner_routes_and_admin_ui_are_registered():
+def test_partner_routes_and_active_admin_ui_are_registered():
     route_methods = {
         (route.path, method)
         for route in partner_routes.router.routes
         for method in (getattr(route, "methods", None) or set())
     }
-    assert ("/admin/properties", "GET") in route_methods
     assert ("/api/admin/properties/{slug}/partner", "PATCH") in route_methods
 
-    edit_template = Path("app/templates/admin/products/edit.html").read_text(encoding="utf-8")
-    list_template = Path("app/templates/admin/products/list.html").read_text(encoding="utf-8")
+    active_edit_template = Path("app/templates/admin/destinations/edit.html").read_text(encoding="utf-8")
+    partner_script = Path("static/js/admin_property_partner.js").read_text(encoding="utf-8")
     routes_init = Path("app/routes/__init__.py").read_text(encoding="utf-8")
 
-    assert 'id="partner-toggle"' in edit_template
-    assert "/static/js/admin_property_partner.js" in edit_template
-    assert "current_partner" in list_template
-    assert "item.is_partner" in list_template
+    assert 'id="partner-toggle"' in active_edit_template
+    assert "Kemitraan Bro Dewata" in active_edit_template
+    assert "/static/js/admin_property_partner.js" in active_edit_template
+    assert "/api/admin/properties/${encodeURIComponent(slug)}/partner" in partner_script
     assert "_admin_property_partner_routes.router.routes" in routes_init
