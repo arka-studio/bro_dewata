@@ -16,6 +16,7 @@
   <input type="hidden" id="google_types_json" name="google_types_json" value="{{ form.get('google_types_json', '[]') }}">
   <input type="hidden" id="google_type_label" name="google_type_label" value="{{ form.get('google_type_label', '') }}">
   <input type="hidden" id="category_mapping_status" name="category_mapping_status" value="{{ form.get('category_mapping_status', '') }}">
+  <input type="hidden" id="google_place_imported" name="google_place_imported" value="{{ form.get('google_place_imported', '') }}">
 
   <div class="row g-3">
     <div class="col-lg-8">
@@ -273,6 +274,15 @@ function setField(id, value) {
   field.value = String(value);
 }
 
+function escapeHtml(value) {
+  return String(value || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
 function errorMessage(payload, fallback) {
   const detail = payload?.detail;
   if (typeof detail === "string") return detail;
@@ -335,7 +345,7 @@ document.getElementById("fetch-google-place")?.addEventListener("click", async (
     if (!response.ok) {
       const existing = payload?.detail?.existing_property;
       if (existing?.edit_url) {
-        status.innerHTML = `${errorMessage(payload, "Fetch gagal.")} <a href="${existing.edit_url}" class="fw-semibold">Buka ${existing.name || "property"}</a>`;
+        status.innerHTML = `${escapeHtml(errorMessage(payload, "Fetch gagal."))} <a href="${escapeHtml(existing.edit_url)}" class="fw-semibold">Buka ${escapeHtml(existing.name || "property")}</a>`;
       } else {
         status.textContent = errorMessage(payload, "Fetch Google Place gagal.");
       }
@@ -353,7 +363,7 @@ document.getElementById("fetch-google-place")?.addEventListener("click", async (
 
     const warnings = Array.isArray(fetchedGooglePlace.warnings) ? fetchedGooglePlace.warnings : [];
     document.getElementById("google-place-warnings").innerHTML = warnings.length
-      ? `<div class="alert alert-warning mb-0"><ul class="mb-0 ps-3">${warnings.map(item => `<li>${String(item).replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</li>`).join("")}</ul></div>`
+      ? `<div class="alert alert-warning mb-0"><ul class="mb-0 ps-3">${warnings.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>`
       : "";
     preview.classList.remove("d-none");
     applyButton.disabled = false;
@@ -408,6 +418,7 @@ document.getElementById("apply-google-place")?.addEventListener("click", () => {
   setField("google_types_json", JSON.stringify(fetchedGooglePlace.google_types || []));
   setField("google_type_label", fetchedGooglePlace.google_type_label);
   setField("category_mapping_status", fetchedGooglePlace.category_mapping_status);
+  setField("google_place_imported", "1");
 
   googlePlaceModal?.hide();
 });
