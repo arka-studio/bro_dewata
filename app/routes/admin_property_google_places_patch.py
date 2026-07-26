@@ -216,10 +216,14 @@ def _install_create_property_wrapper() -> None:
                     )
 
             response = await original_call(request=request, admin=admin)
+            imported_from_google = admin_products._clean_text(
+                form.get("google_place_imported")
+            ) == "1"
             if not (
                 isinstance(response, RedirectResponse)
                 and response.status_code == 303
                 and place_id
+                and imported_from_google
             ):
                 return response
 
