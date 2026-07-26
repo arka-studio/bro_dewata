@@ -4,6 +4,10 @@
 {% block page_title %}Edit Destination{% endblock %}
 
 {% block content %}
+{% set partner = item.partner_visibility or {} %}
+{% set source_data = item.source or {} %}
+{% set has_coordinates = (item.location and item.location.coordinates) or item.coordinates or (item.koordinat and item.koordinat.coordinates) %}
+{% set has_google_place = source_data.place_id or source_data.google_maps_url %}
 <div class="row g-3">
   <div class="col-lg-8">
     <div class="card card-outline card-primary">
@@ -85,11 +89,62 @@
       <div class="card-body">
         <h5 class="mb-1">{{ item.name }}</h5>
         <p class="text-muted small mb-3">{{ item.slug }}</p>
-        {% if item.is_listing_published %}
-        <span id="status-badge" class="badge text-bg-success">Published</span>
-        {% else %}
-        <span id="status-badge" class="badge text-bg-secondary">Hidden</span>
+        <div class="d-flex flex-wrap gap-2">
+          {% if item.is_listing_published %}
+          <span id="status-badge" class="badge text-bg-success">Published</span>
+          {% else %}
+          <span id="status-badge" class="badge text-bg-secondary">Hidden</span>
+          {% endif %}
+          <span id="partner-header-badge" class="badge text-bg-success {{ '' if partner.is_partner else 'd-none' }}">Mitra</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-outline card-success">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-0">Kemitraan Bro Dewata</h3>
+        <div class="form-check form-switch mb-0">
+          <input
+            id="partner-toggle"
+            class="form-check-input"
+            type="checkbox"
+            role="switch"
+            data-slug="{{ item.slug }}"
+            data-is-partner="{{ 'true' if partner.is_partner else 'false' }}"
+            aria-label="Aktifkan sebagai Mitra Bro Dewata"
+            {% if partner.is_partner %}checked{% endif %}
+          >
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <span class="text-muted small">Status</span>
+          <span id="partner-toggle-label" class="badge {{ 'text-bg-success' if partner.is_partner else 'text-bg-secondary' }}">
+            {{ 'Mitra aktif' if partner.is_partner else 'Bukan mitra' }}
+          </span>
+        </div>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small">Koordinat</span>
+          <span class="badge {{ 'text-bg-success' if has_coordinates else 'text-bg-danger' }}">
+            {{ 'Tersedia' if has_coordinates else 'Belum tersedia' }}
+          </span>
+        </div>
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <span class="text-muted small">Google Place</span>
+          <span class="badge {{ 'text-bg-success' if has_google_place else 'text-bg-secondary' }}">
+            {{ 'Terhubung' if has_google_place else 'Belum terhubung' }}
+          </span>
+        </div>
+        {% if not has_coordinates %}
+        <div class="alert alert-danger py-2 small mb-3">
+          Koordinat wajib tersedia sebelum destination dapat diaktifkan sebagai mitra.
+        </div>
+        {% elif not has_google_place %}
+        <div class="alert alert-light border py-2 small mb-3">
+          Google Place ID atau Google Maps URL disarankan, tetapi belum diwajibkan.
+        </div>
         {% endif %}
+        <div id="partner-status" class="small text-muted"></div>
       </div>
     </div>
 
@@ -160,4 +215,5 @@ document.getElementById('save-destination').addEventListener('click', async () =
   }
 });
 </script>
+<script src="/static/js/admin_property_partner.js"></script>
 {% endblock %}
