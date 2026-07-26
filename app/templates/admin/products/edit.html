@@ -15,8 +15,16 @@
             <p class="text-body-sm text-on-surface-variant mt-1">
                 {{ item.name if source == "products" else item.nama_tempat }} / {{ item.slug }}
             </p>
-            <div id="listing-status-badge" class="mt-3 inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {{ 'bg-primary/10 text-primary' if item.is_listing_published else 'bg-error/10 text-error' }}">
-                {{ "Published" if item.is_listing_published else "Hidden" }}
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <div id="listing-status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest {{ 'bg-primary/10 text-primary' if item.is_listing_published else 'bg-error/10 text-error' }}">
+                    {{ "Published" if item.is_listing_published else "Hidden" }}
+                </div>
+                {% if source == "properties" %}
+                {% set property_partner = item.partner_visibility or {} %}
+                <div id="partner-header-badge" class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-emerald-500/10 text-emerald-400 {{ '' if property_partner.is_partner else 'hidden' }}">
+                    Mitra
+                </div>
+                {% endif %}
             </div>
         </div>
         <a href="/products?category_id=all"
@@ -166,6 +174,66 @@
         </div>
 
         <aside class="lg:col-span-1 space-y-6">
+            {% if source == "properties" %}
+            {% set property_partner = item.partner_visibility or {} %}
+            {% set has_coordinates = (item.location and item.location.coordinates) or item.coordinates or (item.koordinat and item.koordinat.coordinates) %}
+            {% set has_google_place = item.source and (item.source.place_id or item.source.google_maps_url) %}
+            <section class="card space-y-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-label-xs text-primary uppercase tracking-widest">Commercial status</p>
+                        <h2 class="text-title-medium font-bold text-on-surface mt-1">Kemitraan Bro Dewata</h2>
+                        <p class="text-label-sm text-on-surface-variant mt-2">
+                            Aktifkan property agar terdaftar sebagai mitra komersial Bro Dewata.
+                        </p>
+                    </div>
+                    <button type="button"
+                            id="partner-toggle"
+                            data-slug="{{ item.slug }}"
+                            data-is-partner="{{ 'true' if property_partner.is_partner else 'false' }}"
+                            role="switch"
+                            aria-checked="{{ 'true' if property_partner.is_partner else 'false' }}"
+                            aria-label="Aktifkan sebagai Mitra Bro Dewata"
+                            class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 {{ 'bg-primary' if property_partner.is_partner else 'bg-surface-container-highest' }}">
+                        <span id="partner-toggle-knob"
+                              class="inline-block h-5 w-5 rounded-full bg-on-primary shadow transition-transform {{ 'translate-x-6' if property_partner.is_partner else 'translate-x-1' }}"></span>
+                    </button>
+                </div>
+
+                <div class="rounded-lg border border-outline-variant/30 bg-surface-container-low p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-label-sm text-on-surface-variant">Status</span>
+                        <span id="partner-toggle-label" class="text-label-sm font-bold text-on-surface">
+                            {{ "Mitra aktif" if property_partner.is_partner else "Bukan mitra" }}
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-label-sm text-on-surface-variant">Koordinat</span>
+                        <span class="text-label-sm font-bold {{ 'text-primary' if has_coordinates else 'text-error' }}">
+                            {{ "Tersedia" if has_coordinates else "Belum tersedia" }}
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-label-sm text-on-surface-variant">Google Place</span>
+                        <span class="text-label-sm font-bold {{ 'text-primary' if has_google_place else 'text-on-surface-variant' }}">
+                            {{ "Terhubung" if has_google_place else "Belum terhubung" }}
+                        </span>
+                    </div>
+                </div>
+
+                {% if not has_coordinates %}
+                <div class="rounded-lg bg-error/10 px-4 py-3 text-label-sm text-error">
+                    Koordinat wajib tersedia sebelum property dapat diaktifkan sebagai mitra.
+                </div>
+                {% elif not has_google_place %}
+                <div class="rounded-lg bg-surface-container px-4 py-3 text-label-sm text-on-surface-variant">
+                    Google Place ID atau Google Maps URL disarankan, tetapi belum diwajibkan.
+                </div>
+                {% endif %}
+                <p id="partner-status" class="text-label-sm text-on-surface-variant min-h-5"></p>
+            </section>
+            {% endif %}
+
             <section class="card space-y-5 sticky top-24">
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="text-title-medium font-bold text-on-surface">Management</h2>
@@ -353,7 +421,7 @@ function updateListingControls() {
     const showButton = document.getElementById("show-listing-btn");
     if (badge) {
         badge.textContent = isListingPublished ? "Published" : "Hidden";
-        badge.className = `mt-3 inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${isListingPublished ? "bg-primary/10 text-primary" : "bg-error/10 text-error"}`;
+        badge.className = `inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${isListingPublished ? "bg-primary/10 text-primary" : "bg-error/10 text-error"}`;
     }
     hideButton?.classList.toggle("hidden", !isListingPublished);
     showButton?.classList.toggle("hidden", isListingPublished);
@@ -449,5 +517,7 @@ document.getElementById("admin-product-form").addEventListener("submit", async (
 </script>
 {% if source == "products" %}
 <script src="/static/js/admin_product_rental_settings.js"></script>
+{% else %}
+<script src="/static/js/admin_property_partner.js"></script>
 {% endif %}
 {% endblock %}
