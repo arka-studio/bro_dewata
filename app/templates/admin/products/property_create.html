@@ -12,6 +12,11 @@
 {% endif %}
 
 <form action="/admin/properties/create" method="POST" enctype="multipart/form-data">
+  <input type="hidden" id="google_primary_type" name="google_primary_type" value="{{ form.get('google_primary_type', '') }}">
+  <input type="hidden" id="google_types_json" name="google_types_json" value="{{ form.get('google_types_json', '[]') }}">
+  <input type="hidden" id="google_type_label" name="google_type_label" value="{{ form.get('google_type_label', '') }}">
+  <input type="hidden" id="category_mapping_status" name="category_mapping_status" value="{{ form.get('category_mapping_status', '') }}">
+
   <div class="row g-3">
     <div class="col-lg-8">
       <div class="card card-outline card-primary">
@@ -135,8 +140,15 @@
 
     <div class="col-lg-4">
       <div class="card card-outline card-secondary">
-        <div class="card-header"><h3 class="card-title">Source</h3></div>
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <h3 class="card-title mb-0">Source</h3>
+          <span class="badge text-bg-light">Google Places</span>
+        </div>
         <div class="card-body">
+          <button type="button" id="open-google-place-modal" class="btn btn-outline-primary w-100 mb-3">
+            <i class="bi bi-geo-alt me-1"></i>Fetch from Google Maps
+          </button>
+          <div class="form-text mb-3">Mengisi data property tanpa menyentuh gambar dan card SEO.</div>
           <div class="mb-3">
             <label class="form-label" for="place_id">Google Place ID</label>
             <input id="place_id" name="place_id" value="{{ form.get('place_id', '') }}" class="form-control">
@@ -175,6 +187,64 @@
     </div>
   </div>
 </form>
+
+<div class="modal fade" id="google-place-modal" tabindex="-1" aria-labelledby="google-place-modal-label" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="google-place-modal-label">Fetch Property from Google Maps</h5>
+          <div class="text-muted small">Masukkan Google Place ID. Gambar dan SEO tidak akan diambil.</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label" for="modal-place-id">Google Place ID</label>
+        <div class="input-group">
+          <input id="modal-place-id" class="form-control" placeholder="ChIJ...">
+          <button type="button" id="fetch-google-place" class="btn btn-primary">Fetch Place</button>
+        </div>
+        <div id="google-place-status" class="small mt-3"></div>
+
+        <div id="google-place-preview" class="mt-4 d-none">
+          <div class="border rounded p-3">
+            <div class="row g-3">
+              <div class="col-md-8">
+                <div class="text-muted small">Nama</div>
+                <div id="preview-name" class="fw-semibold"></div>
+              </div>
+              <div class="col-md-4">
+                <div class="text-muted small">Tipe Bro Dewata</div>
+                <div id="preview-type" class="fw-semibold"></div>
+              </div>
+              <div class="col-12">
+                <div class="text-muted small">Alamat</div>
+                <div id="preview-address"></div>
+              </div>
+              <div class="col-md-4">
+                <div class="text-muted small">Kategori Google</div>
+                <div id="preview-google-type"></div>
+              </div>
+              <div class="col-md-4">
+                <div class="text-muted small">Rating</div>
+                <div id="preview-rating"></div>
+              </div>
+              <div class="col-md-4">
+                <div class="text-muted small">Reviews</div>
+                <div id="preview-reviews"></div>
+              </div>
+            </div>
+          </div>
+          <div id="google-place-warnings" class="mt-3"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="apply-google-place" class="btn btn-primary" disabled>Apply to Form</button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -183,6 +253,11 @@ const nameInput = document.getElementById("nama_tempat");
 const slugInput = document.getElementById("slug");
 const fileInput = document.getElementById("image_files");
 const fileCount = document.getElementById("image-file-count");
+const googlePlaceModalElement = document.getElementById("google-place-modal");
+const googlePlaceModal = googlePlaceModalElement && window.bootstrap
+  ? new bootstrap.Modal(googlePlaceModalElement)
+  : null;
+let fetchedGooglePlace = null;
 
 function slugify(value) {
   return String(value || "")
@@ -190,6 +265,19 @@ function slugify(value) {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function setField(id, value) {
+  const field = document.getElementById(id);
+  if (!field || value === undefined || value === null) return;
+  field.value = String(value);
+}
+
+function errorMessage(payload, fallback) {
+  const detail = payload?.detail;
+  if (typeof detail === "string") return detail;
+  if (detail?.message) return detail.message;
+  return fallback;
 }
 
 nameInput?.addEventListener("input", () => {
@@ -205,6 +293,123 @@ slugInput?.addEventListener("input", () => {
 fileInput?.addEventListener("change", () => {
   const count = fileInput.files ? fileInput.files.length : 0;
   fileCount.textContent = count ? `${count} file${count > 1 ? "s" : ""} selected.` : "No files selected.";
+});
+
+document.getElementById("open-google-place-modal")?.addEventListener("click", () => {
+  const modalPlaceId = document.getElementById("modal-place-id");
+  modalPlaceId.value = document.getElementById("place_id")?.value || "";
+  fetchedGooglePlace = null;
+  document.getElementById("apply-google-place").disabled = true;
+  document.getElementById("google-place-preview").classList.add("d-none");
+  document.getElementById("google-place-status").textContent = "";
+  googlePlaceModal?.show();
+  setTimeout(() => modalPlaceId.focus(), 150);
+});
+
+document.getElementById("fetch-google-place")?.addEventListener("click", async () => {
+  const button = document.getElementById("fetch-google-place");
+  const placeId = document.getElementById("modal-place-id").value.trim();
+  const status = document.getElementById("google-place-status");
+  const preview = document.getElementById("google-place-preview");
+  const applyButton = document.getElementById("apply-google-place");
+
+  if (!placeId) {
+    status.className = "small mt-3 text-danger";
+    status.textContent = "Google Place ID wajib diisi.";
+    return;
+  }
+
+  button.disabled = true;
+  applyButton.disabled = true;
+  preview.classList.add("d-none");
+  status.className = "small mt-3 text-muted";
+  status.textContent = "Mengambil data dari Google Places...";
+
+  try {
+    const response = await fetch("/api/admin/google-places/details", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({place_id: placeId})
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const existing = payload?.detail?.existing_property;
+      if (existing?.edit_url) {
+        status.innerHTML = `${errorMessage(payload, "Fetch gagal.")} <a href="${existing.edit_url}" class="fw-semibold">Buka ${existing.name || "property"}</a>`;
+      } else {
+        status.textContent = errorMessage(payload, "Fetch Google Place gagal.");
+      }
+      status.className = "small mt-3 text-danger";
+      return;
+    }
+
+    fetchedGooglePlace = payload.data;
+    document.getElementById("preview-name").textContent = fetchedGooglePlace.nama_tempat || "-";
+    document.getElementById("preview-type").textContent = (fetchedGooglePlace.tipe_produk || "point_of_interest").replaceAll("_", " ");
+    document.getElementById("preview-address").textContent = fetchedGooglePlace.alamat_lengkap || "-";
+    document.getElementById("preview-google-type").textContent = fetchedGooglePlace.google_type_label || fetchedGooglePlace.google_primary_type || "-";
+    document.getElementById("preview-rating").textContent = fetchedGooglePlace.rating ?? "-";
+    document.getElementById("preview-reviews").textContent = fetchedGooglePlace.user_ratings_total ?? "-";
+
+    const warnings = Array.isArray(fetchedGooglePlace.warnings) ? fetchedGooglePlace.warnings : [];
+    document.getElementById("google-place-warnings").innerHTML = warnings.length
+      ? `<div class="alert alert-warning mb-0"><ul class="mb-0 ps-3">${warnings.map(item => `<li>${String(item).replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</li>`).join("")}</ul></div>`
+      : "";
+    preview.classList.remove("d-none");
+    applyButton.disabled = false;
+    status.className = "small mt-3 text-success";
+    status.textContent = "Data ditemukan. Review lalu Apply to Form.";
+  } catch (error) {
+    status.className = "small mt-3 text-danger";
+    status.textContent = "Network error saat mengambil Google Place.";
+    console.error(error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("apply-google-place")?.addEventListener("click", () => {
+  if (!fetchedGooglePlace) return;
+
+  const targetIds = [
+    "nama_tempat", "slug", "tipe_produk", "no_telp", "url_website",
+    "alamat_lengkap", "detail_jalan", "kecamatan", "kabupaten", "provinsi",
+    "kode_pos", "longitude", "latitude", "place_id", "google_maps_url",
+    "business_status", "rating", "user_ratings_total"
+  ];
+  const hasExistingValues = targetIds.some(id => {
+    const field = document.getElementById(id);
+    return field && String(field.value || "").trim() && id !== "provinsi";
+  });
+  if (hasExistingValues && !window.confirm("Beberapa field sudah terisi. Ganti field non-SEO dengan data Google Places?")) {
+    return;
+  }
+
+  setField("nama_tempat", fetchedGooglePlace.nama_tempat);
+  setField("slug", slugify(fetchedGooglePlace.nama_tempat));
+  if (slugInput) slugInput.dataset.touched = "true";
+  setField("tipe_produk", fetchedGooglePlace.tipe_produk);
+  setField("no_telp", fetchedGooglePlace.no_telp);
+  setField("url_website", fetchedGooglePlace.url_website);
+  setField("alamat_lengkap", fetchedGooglePlace.alamat_lengkap);
+  setField("detail_jalan", fetchedGooglePlace.detail_jalan);
+  setField("kecamatan", fetchedGooglePlace.kecamatan);
+  setField("kabupaten", fetchedGooglePlace.kabupaten);
+  setField("provinsi", fetchedGooglePlace.provinsi || "Bali");
+  setField("kode_pos", fetchedGooglePlace.kode_pos);
+  setField("longitude", fetchedGooglePlace.longitude);
+  setField("latitude", fetchedGooglePlace.latitude);
+  setField("place_id", fetchedGooglePlace.place_id);
+  setField("google_maps_url", fetchedGooglePlace.google_maps_url);
+  setField("business_status", fetchedGooglePlace.business_status);
+  setField("rating", fetchedGooglePlace.rating);
+  setField("user_ratings_total", fetchedGooglePlace.user_ratings_total);
+  setField("google_primary_type", fetchedGooglePlace.google_primary_type);
+  setField("google_types_json", JSON.stringify(fetchedGooglePlace.google_types || []));
+  setField("google_type_label", fetchedGooglePlace.google_type_label);
+  setField("category_mapping_status", fetchedGooglePlace.category_mapping_status);
+
+  googlePlaceModal?.hide();
 });
 </script>
 {% endblock %}
