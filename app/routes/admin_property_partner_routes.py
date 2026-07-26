@@ -8,14 +8,12 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 
 from app.core.auth import require_admin
 from app.core.database import get_collection
 
 
 router = APIRouter()
-templates = Jinja2Templates(directory="app/templates")
 VALID_PARTNER_FILTERS = {"all", "partner", "non_partner"}
 CLOSED_BUSINESS_STATUSES = {"CLOSED", "CLOSED_PERMANENTLY"}
 
@@ -187,7 +185,7 @@ async def admin_properties_list_with_partner_filter(
         "page_items": admin_products_routes.get_pagination_items(current_page, total_pages),
     }
 
-    return templates.TemplateResponse(
+    return admin_products_routes.templates.TemplateResponse(
         "admin/products/list.html",
         {
             "request": request,
