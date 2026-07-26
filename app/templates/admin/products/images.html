@@ -13,6 +13,52 @@
     <a href="{{ '/admin/products/' + item.slug + '/edit' if source == 'products' else '/admin/properties/' + item.slug + '/edit' }}" class="btn-secondary !h-10 !px-5 !text-[11px]">Back to Edit</a>
   </div>
 
+  {% if source == "properties" %}
+  {% set image_enrichment = item.enrichment or {} %}
+  {% set has_property_images = item.images or item.cover_url %}
+  <section class="card space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="text-label-xs text-primary uppercase tracking-widest">Google Maps image worker</p>
+        <h2 class="text-title-medium font-bold text-on-surface mt-1">Request Images</h2>
+        <p class="text-label-sm text-on-surface-variant mt-2">
+          Tombol ini hanya meminta gambar untuk property ini. Data property dan SEO tidak diubah.
+        </p>
+      </div>
+      <button type="button"
+              id="request-property-images-btn"
+              class="btn-primary !h-11 !px-5 self-start sm:self-auto"
+              {% if has_property_images or image_enrichment.image_status in ['pending', 'processing'] %}disabled{% endif %}>
+        <span class="material-symbols-outlined text-[18px]">download</span>
+        <span id="request-property-images-label">
+          {% if has_property_images %}
+          Images Available
+          {% elif image_enrichment.image_status == 'processing' %}
+          Processing Images
+          {% elif image_enrichment.image_status == 'pending' %}
+          Waiting for Worker
+          {% elif image_enrichment.image_status in ['failed', 'failed_permanent'] %}
+          Retry Images
+          {% else %}
+          Request Images
+          {% endif %}
+        </span>
+      </button>
+    </div>
+    <div class="rounded-lg border border-outline-variant/30 bg-surface-container-low p-4">
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-label-sm text-on-surface-variant">Worker status</span>
+        <span id="property-image-worker-status" class="text-label-sm font-bold text-on-surface">
+          {{ image_enrichment.image_status or ('completed' if has_property_images else 'idle') }}
+        </span>
+      </div>
+      <p id="property-image-worker-message" class="text-label-sm text-on-surface-variant mt-2 min-h-5">
+        {% if image_enrichment.image_error %}{{ image_enrichment.image_error }}{% endif %}
+      </p>
+    </div>
+  </section>
+  {% endif %}
+
   <section class="card space-y-5">
     {% if source == "products" %}
     <div class="grid md:grid-cols-3" style="gap: 24px;">
@@ -60,6 +106,10 @@ const SLUG = "{{ item.slug }}";
 const ITEM = {{ item_json | safe }};
 let propertyImages = Array.isArray(ITEM.images) ? [...ITEM.images] : [];
 const apiUrl = SOURCE === "products" ? `/api/admin/products/${SLUG}/images` : `/api/admin/properties/${SLUG}/images`;
+const imageRequestUrl = `/api/admin/properties/${SLUG}/request-images`;
+const imageStatusUrl = `/api/admin/properties/${SLUG}/image-status`;
+let imageStatusTimer = null;
+
 function clean(v){return (v||"").trim();}
 function src(v){v=clean(v); return (!v || v.startsWith("http") || v.startsWith("/")) ? v : `/${v}`;}
 function escapeHtml(v){return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");}
@@ -68,10 +118,105 @@ document.querySelectorAll("[data-clear]").forEach(btn=>btn.addEventListener("cli
 document.querySelectorAll("[data-set-cover]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelector('[name="cover_url"]').value=document.querySelector(`[name="${btn.dataset.setCover}"]`).value; refreshPreview("cover_url");}));
 document.querySelectorAll("[data-preview]").forEach(img=>refreshPreview(img.dataset.preview));
 document.querySelectorAll("input[name]").forEach(input=>input.addEventListener("input",()=>refreshPreview(input.name)));
-function renderPropertyImages(){const c=document.getElementById("property-images"); if(!c)return; c.innerHTML=""; propertyImages.forEach((url,i)=>{const row=document.createElement("div"); row.className="rounded-lg border border-outline-variant/30 bg-surface-container-low overflow-hidden"; row.innerHTML=`<div class="relative w-full aspect-[4/3] bg-surface-container-highest overflow-hidden" style="aspect-ratio:4/3"><div class="absolute inset-0 flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant/20 text-[40px]">image</span></div><img src="${escapeHtml(src(url))}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.style.display='none';"></div><div class="p-3 space-y-3"><p class="text-label-xs text-on-surface-variant break-all">${escapeHtml(url)}</p><div class="flex flex-wrap gap-2"><button type="button" data-action="thumb" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">${i===0?"Thumbnail":"Set thumbnail"}</button><button type="button" data-action="up" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Up</button><button type="button" data-action="down" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Down</button><button type="button" data-action="remove" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Remove</button></div></div>`; c.appendChild(row);});}
+function renderPropertyImages(){const c=document.getElementById("property-images"); if(!c)return; c.innerHTML=""; if(!propertyImages.length){c.innerHTML='<div class="rounded-lg bg-surface-container p-4 text-label-sm text-on-surface-variant">No images yet.</div>'; return;} propertyImages.forEach((url,i)=>{const row=document.createElement("div"); row.className="rounded-lg border border-outline-variant/30 bg-surface-container-low overflow-hidden"; row.innerHTML=`<div class="relative w-full aspect-[4/3] bg-surface-container-highest overflow-hidden" style="aspect-ratio:4/3"><div class="absolute inset-0 flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant/20 text-[40px]">image</span></div><img src="${escapeHtml(src(url))}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.style.display='none';"></div><div class="p-3 space-y-3"><p class="text-label-xs text-on-surface-variant break-all">${escapeHtml(url)}</p><div class="flex flex-wrap gap-2"><button type="button" data-action="thumb" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">${i===0?"Thumbnail":"Set thumbnail"}</button><button type="button" data-action="up" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Up</button><button type="button" data-action="down" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Down</button><button type="button" data-action="remove" data-index="${i}" class="btn-secondary !h-9 !px-3 !text-[10px]">Remove</button></div></div>`; c.appendChild(row);});}
 document.getElementById("add-image-btn")?.addEventListener("click",()=>{const input=document.getElementById("new-image-url"); const url=clean(input.value); if(url&&!propertyImages.includes(url)){propertyImages.push(url); input.value=""; renderPropertyImages();}});
 document.getElementById("property-images")?.addEventListener("click",(e)=>{const b=e.target.closest("button[data-action]"); if(!b)return; const i=Number(b.dataset.index); if(b.dataset.action==="remove")propertyImages.splice(i,1); if(b.dataset.action==="thumb"&&i>0){const [x]=propertyImages.splice(i,1); propertyImages.unshift(x);} if(b.dataset.action==="up"&&i>0)[propertyImages[i-1],propertyImages[i]]=[propertyImages[i],propertyImages[i-1]]; if(b.dataset.action==="down"&&i<propertyImages.length-1)[propertyImages[i+1],propertyImages[i]]=[propertyImages[i],propertyImages[i+1]]; renderPropertyImages();});
 renderPropertyImages();
 document.getElementById("save-images-btn").addEventListener("click",async()=>{const status=document.getElementById("image-status"); status.textContent="Saving..."; let payload; if(SOURCE==="products"){payload={cover_url:document.querySelector('[name="cover_url"]').value,transport:{exterior_photo_url:document.querySelector('[name="transport.exterior_photo_url"]').value,interior_photo_url:document.querySelector('[name="transport.interior_photo_url"]').value}};}else{payload={images:propertyImages};} const res=await fetch(apiUrl,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}); status.textContent=res.ok?"Images saved.":"Save failed.";});
+
+function imageRequestError(payload, fallback) {
+  const detail = payload?.detail;
+  if (typeof detail === "string") return detail;
+  if (detail?.message) return detail.message;
+  return fallback;
+}
+
+function renderImageWorkerStatus(payload) {
+  const button = document.getElementById("request-property-images-btn");
+  const label = document.getElementById("request-property-images-label");
+  const status = document.getElementById("property-image-worker-status");
+  const message = document.getElementById("property-image-worker-message");
+  if (!button || !label || !status || !message) return;
+
+  const state = payload.status || "idle";
+  status.textContent = state;
+  message.textContent = payload.error || "";
+
+  if (payload.has_images || state === "completed") {
+    button.disabled = true;
+    label.textContent = "Images Available";
+    if (!payload.error) message.textContent = `${payload.image_count || 0} images uploaded.`;
+    if (imageStatusTimer) clearInterval(imageStatusTimer);
+    if (!propertyImages.length) window.location.reload();
+    return;
+  }
+
+  if (state === "pending") {
+    button.disabled = true;
+    label.textContent = "Waiting for Worker";
+    if (!payload.error) message.textContent = "Permintaan masuk antrean image worker.";
+    return;
+  }
+
+  if (state === "processing") {
+    button.disabled = true;
+    label.textContent = "Processing Images";
+    if (!payload.error) message.textContent = "Playwright sedang mengambil gambar property ini.";
+    return;
+  }
+
+  if (payload.mandatory_lock) {
+    button.disabled = true;
+    label.textContent = "Property Locked";
+    message.textContent = "Mandatory Lock aktif.";
+    return;
+  }
+
+  button.disabled = false;
+  label.textContent = ["failed", "failed_permanent"].includes(state) ? "Retry Images" : "Request Images";
+}
+
+async function refreshImageWorkerStatus() {
+  if (SOURCE !== "properties") return;
+  try {
+    const response = await fetch(imageStatusUrl);
+    const payload = await response.json();
+    if (response.ok) renderImageWorkerStatus(payload);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+document.getElementById("request-property-images-btn")?.addEventListener("click", async () => {
+  const button = document.getElementById("request-property-images-btn");
+  const message = document.getElementById("property-image-worker-message");
+  if (!window.confirm("Request gambar Google Maps hanya untuk property ini?")) return;
+
+  button.disabled = true;
+  message.textContent = "Mengirim permintaan...";
+  try {
+    const response = await fetch(imageRequestUrl, {method: "POST"});
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      message.textContent = imageRequestError(payload, "Permintaan gambar gagal.");
+      button.disabled = false;
+      return;
+    }
+    renderImageWorkerStatus({status: "pending", requested: true, has_images: false, image_count: 0});
+    if (!imageStatusTimer) imageStatusTimer = setInterval(refreshImageWorkerStatus, 5000);
+  } catch (error) {
+    message.textContent = "Network error saat mengirim permintaan gambar.";
+    button.disabled = false;
+    console.error(error);
+  }
+});
+
+if (SOURCE === "properties") {
+  refreshImageWorkerStatus();
+  const initialState = (ITEM.enrichment || {}).image_status;
+  if (["pending", "processing"].includes(initialState)) {
+    imageStatusTimer = setInterval(refreshImageWorkerStatus, 5000);
+  }
+}
 </script>
 {% endblock %}
