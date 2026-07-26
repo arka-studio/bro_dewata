@@ -7,35 +7,63 @@
     const label = document.getElementById("partner-toggle-label");
     const status = document.getElementById("partner-status");
     const headerBadge = document.getElementById("partner-header-badge");
+    const isCheckbox = toggle.matches('input[type="checkbox"]');
     let isPartner = toggle.dataset.isPartner === "true";
 
     function renderToggle() {
         toggle.setAttribute("aria-checked", isPartner ? "true" : "false");
         toggle.dataset.isPartner = isPartner ? "true" : "false";
-        toggle.classList.toggle("bg-primary", isPartner);
-        toggle.classList.toggle("bg-surface-container-highest", !isPartner);
-        knob?.classList.toggle("translate-x-6", isPartner);
-        knob?.classList.toggle("translate-x-1", !isPartner);
-        if (label) label.textContent = isPartner ? "Mitra aktif" : "Bukan mitra";
-        headerBadge?.classList.toggle("hidden", !isPartner);
+
+        if (isCheckbox) {
+            toggle.checked = isPartner;
+        } else {
+            toggle.classList.toggle("bg-primary", isPartner);
+            toggle.classList.toggle("bg-surface-container-highest", !isPartner);
+            knob?.classList.toggle("translate-x-6", isPartner);
+            knob?.classList.toggle("translate-x-1", !isPartner);
+        }
+
+        if (label) {
+            label.textContent = isPartner ? "Mitra aktif" : "Bukan mitra";
+            label.classList.toggle("text-bg-success", isPartner);
+            label.classList.toggle("text-bg-secondary", !isPartner);
+        }
+
+        if (headerBadge) {
+            headerBadge.classList.toggle("d-none", !isPartner);
+            headerBadge.classList.toggle("hidden", !isPartner);
+        }
     }
 
     function setStatus(message, type = "muted") {
         if (!status) return;
         status.textContent = message;
-        status.className = "text-label-sm min-h-5";
-        if (type === "success") status.classList.add("text-primary");
-        else if (type === "error") status.classList.add("text-error");
-        else status.classList.add("text-on-surface-variant");
+        status.classList.remove(
+            "text-success",
+            "text-danger",
+            "text-muted",
+            "text-primary",
+            "text-error",
+            "text-on-surface-variant"
+        );
+        if (type === "success") {
+            status.classList.add("text-success", "text-primary");
+        } else if (type === "error") {
+            status.classList.add("text-danger", "text-error");
+        } else {
+            status.classList.add("text-muted", "text-on-surface-variant");
+        }
     }
 
-    toggle.addEventListener("click", async () => {
-        const nextValue = !isPartner;
+    async function updatePartnerStatus(nextValue) {
         if (!nextValue) {
             const confirmed = window.confirm(
                 "Nonaktifkan property ini sebagai Mitra Bro Dewata? Status listing publik tidak akan berubah."
             );
-            if (!confirmed) return;
+            if (!confirmed) {
+                renderToggle();
+                return;
+            }
         }
 
         toggle.disabled = true;
@@ -65,7 +93,13 @@
         } finally {
             toggle.disabled = false;
         }
-    });
+    }
+
+    if (isCheckbox) {
+        toggle.addEventListener("change", () => updatePartnerStatus(toggle.checked));
+    } else {
+        toggle.addEventListener("click", () => updatePartnerStatus(!isPartner));
+    }
 
     renderToggle();
 })();
