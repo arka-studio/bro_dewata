@@ -80,6 +80,7 @@ from app.routes import admin_destination_area_ai  # noqa: F401
 from app.routes import admin_destination_area_assignment  # noqa: F401
 from app.routes import admin_destination_areas  # noqa: F401
 from app.routes import admin_property_partner_routes  # noqa: F401
+from app.routes import admin_property_airport_transfer_partner_routes  # noqa: F401
 from app.routes import admin_property_publication_sync_patch  # noqa: F401
 from app.routes import user_auth_mount_patch  # noqa: F401
 
@@ -98,6 +99,7 @@ def _prepend_adminlte_admin_routes() -> None:
         from app.routes import admin_destination_area_assignment as _admin_destination_area_assignment
         from app.routes import admin_destination_areas as _admin_destination_areas
         from app.routes import admin_property_partner_routes as _admin_property_partner_routes
+        from app.routes import admin_property_airport_transfer_partner_routes as _admin_property_airport_transfer_partner_routes
     except Exception:
         return
 
@@ -112,6 +114,7 @@ def _prepend_adminlte_admin_routes() -> None:
         *_admin_payment_methods.router.routes,
         *_admin_bookings.router.routes,
         *_admin_vendor_products.router.routes,
+        *_admin_property_airport_transfer_partner_routes.router.routes,
         *_admin_property_partner_routes.router.routes,
         *_admin_products.router.routes,
     ]:
