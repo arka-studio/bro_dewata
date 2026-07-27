@@ -39,6 +39,13 @@
         }
     }
 
+    function applyConfig(config) {
+        enabledInput.checked = config?.enabled !== false;
+        tierOneInput.checked = Number(config?.tier) !== 2;
+        tierTwoInput.checked = Number(config?.tier) === 2;
+        priorityInput.value = String(Number(config?.priority) || 0);
+    }
+
     function render() {
         const controls = [enabledInput, tierOneInput, tierTwoInput, priorityInput, saveButton];
         controls.forEach((control) => {
@@ -53,6 +60,25 @@
             setStatus("Aktifkan Kemitraan Bro Dewata terlebih dahulu.", "warning");
         } else if (status?.dataset.autoMessage === "true") {
             setStatus("");
+        }
+    }
+
+    async function loadSettings() {
+        try {
+            const response = await fetch(
+                `/api/admin/properties/${encodeURIComponent(slug)}/partner/airport-transfer`,
+                { headers: { "Accept": "application/json" } }
+            );
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.detail || "Gagal memuat pengaturan Airport Transfer.");
+            }
+            applyConfig(data.airport_transfer || {});
+            render();
+        } catch (error) {
+            render();
+            setStatus(error.message || "Gagal memuat pengaturan Airport Transfer.", "error");
+            console.error(error);
         }
     }
 
@@ -99,10 +125,7 @@
             }
 
             const config = data.airport_transfer || {};
-            enabledInput.checked = config.enabled !== false;
-            tierOneInput.checked = Number(config.tier) !== 2;
-            tierTwoInput.checked = Number(config.tier) === 2;
-            priorityInput.value = String(Number(config.priority) || 0);
+            applyConfig(config);
             render();
             setStatus(
                 Number(config.tier) === 2 && config.enabled !== false
@@ -122,8 +145,13 @@
     tierTwoInput.addEventListener("change", render);
     saveButton.addEventListener("click", saveSettings);
 
-    window.addEventListener("brodewata:partner-status-changed", (event) => {
+    window.addEventListener("brodewata:partner-status-changed", async (event) => {
+        const wasPartner = isPartner;
         isPartner = event.detail?.isPartner === true;
+        if (!wasPartner && isPartner) {
+            await loadSettings();
+            return;
+        }
         render();
     });
 
