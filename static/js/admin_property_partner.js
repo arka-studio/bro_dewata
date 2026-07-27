@@ -33,6 +33,10 @@
             headerBadge.classList.toggle("d-none", !isPartner);
             headerBadge.classList.toggle("hidden", !isPartner);
         }
+
+        window.dispatchEvent(new CustomEvent("brodewata:partner-status-changed", {
+            detail: { isPartner }
+        }));
     }
 
     function setStatus(message, type = "muted") {
