@@ -74,7 +74,11 @@ async def find_takeover_partner_for_route(
         key=lambda item: (
             -int(item.get("partner_priority") or 0),
             int(item.get("detour_minutes") or 0),
-            float(item.get("distance_from_route_m") or float("inf")),
+            (
+                float(item["distance_from_route_m"])
+                if item.get("distance_from_route_m") is not None
+                else float("inf")
+            ),
             -float(item.get("rating") or 0.0),
             -int(item.get("user_ratings_total") or 0),
             str(item.get("partner_slug") or ""),
