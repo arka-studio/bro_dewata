@@ -109,6 +109,35 @@ async def test_restaurant_partner_is_returned_for_matching_route_and_category(mo
 
 
 @pytest.mark.asyncio
+async def test_explicitly_published_partner_ignores_stale_legacy_draft_status(monkeypatch):
+    collection = FakeCollection([_partner_document(status="draft", is_published=True)])
+    monkeypatch.setattr(partner_stops, "get_collection", lambda name: collection)
+
+    result = await partner_stops.find_partner_stops_for_route(
+        encoded_polyline=_route_polyline(),
+        category="restaurant",
+    )
+
+    assert len(result) == 1
+    assert result[0]["partner_slug"] == "uc-restaurant-bali"
+
+
+@pytest.mark.asyncio
+async def test_legacy_draft_without_explicit_publication_is_rejected(monkeypatch):
+    document = _partner_document(status="draft")
+    document.pop("is_published")
+    collection = FakeCollection([document])
+    monkeypatch.setattr(partner_stops, "get_collection", lambda name: collection)
+
+    result = await partner_stops.find_partner_stops_for_route(
+        encoded_polyline=_route_polyline(),
+        category="restaurant",
+    )
+
+    assert result == []
+
+
+@pytest.mark.asyncio
 async def test_partner_does_not_leak_into_another_stop_category(monkeypatch):
     collection = FakeCollection([_partner_document()])
     monkeypatch.setattr(partner_stops, "get_collection", lambda name: collection)
