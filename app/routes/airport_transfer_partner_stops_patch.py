@@ -12,7 +12,31 @@ from app.services.airport_transfer_search import AirportTransferSearchService
 logger = logging.getLogger(__name__)
 
 
+def _preserve_partner_stops_in_existing_filters() -> None:
+    """Keep partner cards eligible if another existing stop filter runs later."""
+    try:
+        from app.services import airport_transfer_stop_state_patch as stop_state_patch
+    except Exception:
+        return
+
+    current = getattr(stop_state_patch, "_place_allowed", None)
+    if not callable(current) or getattr(current, "_brodewata_partner_passthrough", False):
+        return
+
+    original = current
+
+    def place_allowed_with_partner_passthrough(place, category, keep_place_ids):
+        if isinstance(place, dict) and place.get("is_partner") is True:
+            return True
+        return original(place, category, keep_place_ids)
+
+    setattr(place_allowed_with_partner_passthrough, "_brodewata_partner_passthrough", True)
+    stop_state_patch._place_allowed = place_allowed_with_partner_passthrough
+
+
 def _install_partner_stop_overlay() -> None:
+    _preserve_partner_stops_in_existing_filters()
+
     current = AirportTransferSearchService.perform_search
     if getattr(current, "_brodewata_partner_stop_overlay", False):
         return
