@@ -154,11 +154,18 @@ def _candidate_from_property(
     property_type = _normalized_type(doc.get("tipe_produk") or doc.get("category_id"))
     if not allowed_types or property_type not in allowed_types:
         return None
-    if not _partner_enabled(doc) or doc.get("is_published") is False:
+    if not _partner_enabled(doc):
+        return None
+
+    # `is_published` is the canonical visibility flag used by the public site.
+    # Older records can still carry a stale legacy `status` value such as
+    # `draft`, so only fall back to `status` when `is_published` is absent.
+    is_published = doc.get("is_published")
+    if is_published is False:
         return None
 
     property_status = str(doc.get("status") or "").strip().lower()
-    if property_status in INACTIVE_PROPERTY_STATUSES:
+    if is_published is not True and property_status in INACTIVE_PROPERTY_STATUSES:
         return None
 
     source = doc.get("source") or {}
