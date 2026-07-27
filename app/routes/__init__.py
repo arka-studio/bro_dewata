@@ -80,6 +80,7 @@ from app.routes import admin_destination_area_ai  # noqa: F401
 from app.routes import admin_destination_area_assignment  # noqa: F401
 from app.routes import admin_destination_areas  # noqa: F401
 from app.routes import admin_property_partner_routes  # noqa: F401
+from app.routes import admin_property_publication_sync_patch  # noqa: F401
 from app.routes import user_auth_mount_patch  # noqa: F401
 
 
