@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from app.services.airport_transfer_partner_stops import (
@@ -10,6 +11,39 @@ from app.services.airport_transfer_partner_stops import (
 from app.services.airport_transfer_search import AirportTransferSearchService
 
 logger = logging.getLogger(__name__)
+
+PARTNER_DESTINATION_CATEGORY_BY_STOP_CATEGORY = {
+    "restaurant": "restaurant",
+    "coffee_shop": "cafe",
+    "convenience_store": "convenience-store",
+    "pharmacy": "pharmacy",
+    "atm": "atm",
+    "mini_market": "mini-market",
+}
+_SAFE_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _build_partner_detail_url(category: str, slug: str) -> str | None:
+    """Build an internal partner URL without accepting arbitrary redirects."""
+    destination_category = PARTNER_DESTINATION_CATEGORY_BY_STOP_CATEGORY.get(
+        str(category or "").strip().lower()
+    )
+    normalized_slug = str(slug or "").strip().lower()
+    if not destination_category or not _SAFE_SLUG_RE.fullmatch(normalized_slug):
+        return None
+    return f"/destinations/{destination_category}/{normalized_slug}"
+
+
+def _attach_partner_detail_urls(partner_stops: list[dict[str, Any]], category: str) -> None:
+    for partner in partner_stops:
+        if not isinstance(partner, dict) or partner.get("is_partner") is not True:
+            continue
+        partner_url = _build_partner_detail_url(
+            category,
+            str(partner.get("partner_slug") or ""),
+        )
+        if partner_url:
+            partner["partner_url"] = partner_url
 
 
 def _preserve_partner_stops_in_existing_filters() -> None:
@@ -74,6 +108,7 @@ def _install_partner_stop_overlay() -> None:
             if not partner_stops:
                 continue
 
+            _attach_partner_detail_urls(partner_stops, str(category))
             optional_stops[category] = merge_partner_and_google_stops(
                 partner_stops,
                 google_stops,
