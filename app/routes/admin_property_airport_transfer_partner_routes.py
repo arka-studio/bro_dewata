@@ -108,11 +108,31 @@ def _validate_airport_transfer_activation(property_doc: dict[str, Any]) -> None:
 
 def _serialize_config(config: dict[str, Any]) -> dict[str, Any]:
     result = dict(config)
-    for key in ("updated_at",):
-        value = result.get(key)
-        if isinstance(value, datetime):
-            result[key] = value.isoformat()
+    value = result.get("updated_at")
+    if isinstance(value, datetime):
+        result["updated_at"] = value.isoformat()
     return result
+
+
+def _settings_response(property_doc: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "slug": property_doc.get("slug"),
+        "is_partner": (property_doc.get("partner_visibility") or {}).get("is_partner") is True,
+        "airport_transfer": _serialize_config(
+            _normalized_airport_transfer_config(property_doc)
+        ),
+    }
+
+
+@router.get("/api/admin/properties/{slug}/partner/airport-transfer")
+async def get_property_airport_transfer_partner(
+    slug: str,
+    admin: dict = Depends(require_admin),
+):
+    property_doc = await get_collection("properties").find_one({"slug": slug})
+    if not property_doc:
+        raise HTTPException(status_code=404, detail="Property not found.")
+    return _settings_response(property_doc)
 
 
 @router.patch("/api/admin/properties/{slug}/partner/airport-transfer")
@@ -174,10 +194,4 @@ async def update_property_airport_transfer_partner(
     if not updated:
         raise HTTPException(status_code=404, detail="Property not found after update.")
 
-    return {
-        "slug": slug,
-        "is_partner": (updated.get("partner_visibility") or {}).get("is_partner") is True,
-        "airport_transfer": _serialize_config(
-            _normalized_airport_transfer_config(updated)
-        ),
-    }
+    return _settings_response(updated)
