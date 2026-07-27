@@ -8,6 +8,9 @@ from app.services.airport_transfer_partner_stops import (
     find_partner_stops_for_route,
     merge_partner_and_google_stops,
 )
+from app.services.airport_transfer_partner_takeover import (
+    find_takeover_partner_for_route,
+)
 from app.services.airport_transfer_search import AirportTransferSearchService
 
 logger = logging.getLogger(__name__)
@@ -93,6 +96,25 @@ def _install_partner_stop_overlay() -> None:
         for category, google_stops in list(optional_stops.items()):
             if not isinstance(google_stops, list):
                 continue
+
+            try:
+                takeover_partner = await find_takeover_partner_for_route(
+                    encoded_polyline=encoded_polyline,
+                    category=str(category),
+                )
+            except Exception:
+                logger.exception(
+                    "Airport transfer Tier 2 lookup failed for category=%s; preserving Google results.",
+                    category,
+                )
+                continue
+
+            if takeover_partner:
+                _attach_partner_detail_urls([takeover_partner], str(category))
+                optional_stops[category] = [takeover_partner]
+                search_failures[category] = False
+                continue
+
             try:
                 partner_stops = await find_partner_stops_for_route(
                     encoded_polyline=encoded_polyline,
