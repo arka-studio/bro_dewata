@@ -31,7 +31,8 @@
          style="min-width: 240px; max-width: 300px;"
          data-place-id="{{ item.place_id }}"
          data-place-name="{{ item.name | e }}"
-         data-category="{{ item.category or category }}">
+         data-category="{{ item.category or category }}"
+         {% if item.is_partner and item.partner_url %}data-partner-url="{{ item.partner_url }}"{% endif %}>
       {% if is_selected %}
         <div class="absolute top-3.5 right-3.5 bg-primary text-on-primary rounded-full p-1 flex items-center justify-center shadow-sm stop-check-icon">
           <span class="material-symbols-outlined text-[15px] font-bold">check</span>
@@ -43,11 +44,11 @@
       {% endif %}
 
       <div class="flex-grow">
-        {% if item.is_partner and item.partner_slug %}
-        <a href="/destinations/{{ (item.category or category) | replace('_', '-') }}/{{ item.partner_slug }}"
+        {% if item.is_partner and item.partner_url %}
+        <a href="{{ item.partner_url }}"
            target="_blank"
            rel="noopener noreferrer"
-           class="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+           class="group block h-full -m-2 p-2 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
            aria-label="View details for {{ item.name | e }} in a new tab">
           <div class="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider mb-3 transition-colors group-hover:bg-primary/15">
             <span class="material-symbols-outlined text-[13px]">handshake</span>
@@ -59,7 +60,11 @@
           </div>
           <p class="font-caption text-caption text-on-surface-variant flex items-center gap-1 mb-1 font-medium"><span class="material-symbols-outlined text-sm">schedule</span>Detour: {{ item.detour_minutes }} min ({{ "%.1f"|format(item.detour_km) }} km)</p>
           <p class="font-caption text-caption text-on-surface-variant flex items-center gap-1 mb-2 font-medium"><span class="material-symbols-outlined text-sm">navigation</span>{{ item.distance_from_route_m | int }} m from route</p>
-          <div class="flex items-center gap-1 mb-6"><span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">star</span><span class="font-caption text-caption text-on-surface font-bold">{{ item.rating or 4.5 }}</span><span class="font-caption text-caption text-on-surface-variant">({{ item.user_ratings_total or item.user_rating_count or 10 }})</span></div>
+          <div class="flex items-center gap-1 mb-3"><span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">star</span><span class="font-caption text-caption text-on-surface font-bold">{{ item.rating or 4.5 }}</span><span class="font-caption text-caption text-on-surface-variant">({{ item.user_ratings_total or item.user_rating_count or 10 }})</span></div>
+          <span class="inline-flex items-center gap-1 text-primary font-label-sm text-label-sm font-bold mb-5 transition-all group-hover:gap-1.5">
+            View partner details
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+          </span>
         </a>
         {% else %}
           <h3 class="font-label-md text-label-md text-on-surface font-extrabold mb-1 pr-6">{{ item.name }}</h3>
@@ -70,9 +75,9 @@
       </div>
 
       {% if is_selected %}
-        <button class="stop-action-btn w-full py-2.5 bg-primary/10 text-primary rounded-xl font-label-md text-label-md font-bold transition-all hover:bg-primary/20 active:scale-95 duration-100" data-action="remove" data-place-id="{{ item.place_id }}" onclick="window.handleStopToggle(this)">Remove Stop</button>
+        <button class="stop-action-btn relative z-10 w-full py-2.5 bg-primary/10 text-primary rounded-xl font-label-md text-label-md font-bold transition-all hover:bg-primary/20 active:scale-95 duration-100" data-action="remove" data-place-id="{{ item.place_id }}" onclick="event.stopPropagation(); window.handleStopToggle(this)">Remove Stop</button>
       {% else %}
-        <button class="stop-action-btn w-full py-2.5 border border-outline/20 text-primary hover:border-primary hover:bg-surface rounded-xl font-label-md text-label-md font-bold transition-all active:scale-95 duration-100" data-action="add" data-place-id="{{ item.place_id }}" onclick="window.handleStopToggle(this)">Add Stop</button>
+        <button class="stop-action-btn relative z-10 w-full py-2.5 border border-outline/20 text-primary hover:border-primary hover:bg-surface rounded-xl font-label-md text-label-md font-bold transition-all active:scale-95 duration-100" data-action="add" data-place-id="{{ item.place_id }}" onclick="event.stopPropagation(); window.handleStopToggle(this)">Add Stop</button>
       {% endif %}
     </div>
     {% endif %}
