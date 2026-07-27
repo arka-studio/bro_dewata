@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from app.services.airport_transfer_partner_stops import (
+    find_partner_stops_for_route,
+    merge_partner_and_google_stops,
+)
+from app.services.airport_transfer_search import AirportTransferSearchService
+
+logger = logging.getLogger(__name__)
+
+
+def _install_partner_stop_overlay() -> None:
+    current = AirportTransferSearchService.perform_search
+    if getattr(current, "_brodewata_partner_stop_overlay", False):
+        return
+
+    original = current
+
+    async def perform_search_with_partner_stops(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        result = await original(*args, **kwargs)
+        route = result.get("route") or {}
+        encoded_polyline = str(route.get("encoded_polyline") or "").strip()
+        optional_stops = result.get("optional_stops")
+        if not encoded_polyline or not isinstance(optional_stops, dict):
+            return result
+
+        search_failures = result.get("search_failures")
+        if not isinstance(search_failures, dict):
+            search_failures = {}
+            result["search_failures"] = search_failures
+
+        for category, google_stops in list(optional_stops.items()):
+            if not isinstance(google_stops, list):
+                continue
+            try:
+                partner_stops = await find_partner_stops_for_route(
+                    encoded_polyline=encoded_polyline,
+                    category=str(category),
+                )
+            except Exception:
+                logger.exception(
+                    "Airport transfer partner lookup failed for category=%s; preserving Google results.",
+                    category,
+                )
+                continue
+
+            if not partner_stops:
+                continue
+
+            optional_stops[category] = merge_partner_and_google_stops(
+                partner_stops,
+                google_stops,
+            )
+            # A valid partner result is enough to render the category even when
+            # the organic Google lookup failed. With no partner, the old failure
+            # behavior remains untouched.
+            search_failures[category] = False
+
+        return result
+
+    setattr(perform_search_with_partner_stops, "_brodewata_partner_stop_overlay", True)
+    AirportTransferSearchService.perform_search = staticmethod(perform_search_with_partner_stops)
+
+
+_install_partner_stop_overlay()
