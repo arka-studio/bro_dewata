@@ -5,6 +5,10 @@
 
 {% block content %}
 {% set partner = item.partner_visibility or {} %}
+{% set airport_partner = partner.airport_transfer or {} %}
+{% set airport_enabled = partner.is_partner and airport_partner.get('enabled', true) %}
+{% set airport_tier = 2 if airport_partner.tier == 2 or airport_partner.tier == '2' else 1 %}
+{% set airport_priority = airport_partner.priority or 0 %}
 {% set source_data = item.source or {} %}
 {% set has_coordinates = (item.location and item.location.coordinates) or item.coordinates or (item.koordinat and item.koordinat.coordinates) %}
 {% set has_google_place = source_data.place_id or source_data.google_maps_url %}
@@ -148,6 +152,98 @@
       </div>
     </div>
 
+    <div id="airport-transfer-partner-card" class="card card-outline card-info" data-slug="{{ item.slug }}">
+      <div class="card-header">
+        <h3 class="card-title mb-0">Airport Transfer Partnership</h3>
+      </div>
+      <div class="card-body">
+        <div id="airport-transfer-disabled-notice" class="alert alert-warning py-2 small {{ 'd-none' if partner.is_partner else '' }}">
+          Aktifkan Kemitraan Bro Dewata terlebih dahulu.
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div>
+            <div class="fw-semibold">Aktif di Airport Transfer</div>
+            <div class="small text-muted">Tampilkan partner pada kategori yang mengikuti Tipe Produk.</div>
+          </div>
+          <div class="form-check form-switch mb-0 ms-3">
+            <input
+              id="airport-transfer-enabled"
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              {% if airport_enabled %}checked{% endif %}
+              {% if not partner.is_partner %}disabled{% endif %}
+            >
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold mb-2">Partner Tier</label>
+          <div class="form-check mb-2">
+            <input
+              id="airport-transfer-tier-1"
+              class="form-check-input"
+              type="radio"
+              name="airport-transfer-tier"
+              value="1"
+              {% if airport_tier == 1 %}checked{% endif %}
+              {% if not partner.is_partner %}disabled{% endif %}
+            >
+            <label class="form-check-label" for="airport-transfer-tier-1">
+              Tier 1 — Priority
+            </label>
+          </div>
+          <div class="form-check">
+            <input
+              id="airport-transfer-tier-2"
+              class="form-check-input"
+              type="radio"
+              name="airport-transfer-tier"
+              value="2"
+              {% if airport_tier == 2 %}checked{% endif %}
+              {% if not partner.is_partner %}disabled{% endif %}
+            >
+            <label class="form-check-label" for="airport-transfer-tier-2">
+              Tier 2 — Exclusive Takeover
+            </label>
+          </div>
+        </div>
+
+        <div id="airport-transfer-tier-1-help" class="alert alert-light border py-2 small {{ 'd-none' if airport_tier != 1 else '' }}">
+          Partner tampil sebelum hasil Google. Partner dan hasil lain tetap ditampilkan.
+        </div>
+        <div id="airport-transfer-tier-2-help" class="alert alert-warning py-2 small {{ 'd-none' if airport_tier != 2 else '' }}">
+          <strong>Exclusive Category Takeover.</strong> Pada rute yang eligible, hanya property ini yang tampil dalam kategorinya. Partner lain dan hasil Google disembunyikan.
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="airport-transfer-priority">Priority</label>
+          <input
+            id="airport-transfer-priority"
+            type="number"
+            min="0"
+            max="10000"
+            step="1"
+            class="form-control"
+            value="{{ airport_priority }}"
+            {% if not partner.is_partner %}disabled{% endif %}
+          >
+          <div class="form-text">Dipakai saat beberapa Tier 2 sama-sama eligible pada rute yang sama.</div>
+        </div>
+
+        <button
+          id="save-airport-transfer-partner"
+          type="button"
+          class="btn btn-outline-info w-100"
+          {% if not partner.is_partner %}disabled{% endif %}
+        >
+          <i class="bi bi-save me-1"></i>Save Airport Transfer Settings
+        </button>
+        <div id="airport-transfer-partner-status" data-auto-message="true" class="small text-muted mt-2"></div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-header"><h3 class="card-title">Management</h3></div>
       <div class="card-body d-grid gap-2">
@@ -216,4 +312,5 @@ document.getElementById('save-destination').addEventListener('click', async () =
 });
 </script>
 <script src="/static/js/admin_property_partner.js"></script>
+<script src="/static/js/admin_property_airport_transfer_partner.js"></script>
 {% endblock %}
