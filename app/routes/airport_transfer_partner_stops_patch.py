@@ -97,17 +97,19 @@ def _install_partner_stop_overlay() -> None:
             if not isinstance(google_stops, list):
                 continue
 
+            takeover_partner = None
             try:
                 takeover_partner = await find_takeover_partner_for_route(
                     encoded_polyline=encoded_polyline,
                     category=str(category),
                 )
             except Exception:
+                # Tier 2 is additive. A failure here must not remove the existing
+                # Tier 1 overlay or organic Google stop behavior.
                 logger.exception(
-                    "Airport transfer Tier 2 lookup failed for category=%s; preserving Google results.",
+                    "Airport transfer Tier 2 lookup failed for category=%s; falling back to Tier 1 and Google results.",
                     category,
                 )
-                continue
 
             if takeover_partner:
                 _attach_partner_detail_urls([takeover_partner], str(category))
