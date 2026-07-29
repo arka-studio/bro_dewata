@@ -36,6 +36,7 @@
           <tr>
             <th>Tier</th>
             <th>ID</th>
+            <th>Capacity</th>
             <th>Distance Pricing</th>
             <th>Hourly Pricing</th>
             <th>Status</th>
@@ -44,12 +45,21 @@
         </thead>
         <tbody>
           {% for tier in tiers %}
+          {% set tier_capacity = tier.capacity if tier.capacity else {} %}
+          {% set tier_key = tier.id|lower %}
+          {% set fallback_max_pax = 6 if tier_key == 'premium' else 4 %}
+          {% set fallback_max_luggage = 4 if tier_key == 'premium' else (3 if tier_key == 'luxury' else 2) %}
           <tr>
             <td>
               <div class="fw-semibold">{{ tier.label }}</div>
               <div class="small text-muted">{{ tier.description or '-' }}</div>
             </td>
             <td><code>{{ tier.id }}</code></td>
+            <td>
+              <div class="small"><i class="bi bi-people me-1"></i>{{ tier_capacity.get('max_pax', fallback_max_pax) }} passengers</div>
+              <div class="small text-muted"><i class="bi bi-suitcase-lg me-1"></i>{{ tier_capacity.get('max_luggage', fallback_max_luggage) }} luggage</div>
+              {% if not tier.capacity %}<span class="badge text-bg-warning mt-1">Not saved</span>{% endif %}
+            </td>
             <td>
               {% if tier.pricing and tier.pricing.distance %}
               <div class="small">Base: {{ tier.pricing.distance.base_price | format_currency(tier.pricing.currency or 'IDR') }}</div>
@@ -77,7 +87,7 @@
             </td>
           </tr>
           {% else %}
-          <tr><td colspan="6" class="text-center py-5 text-muted">No tiers found.</td></tr>
+          <tr><td colspan="7" class="text-center py-5 text-muted">No tiers found.</td></tr>
           {% endfor %}
         </tbody>
       </table>
