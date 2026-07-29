@@ -80,6 +80,8 @@ def _tier_key(tier: dict) -> str:
 def resolve_tier_capacity(tier: dict) -> tuple[dict, str]:
     """Return normalized capacity and its source: stored, legacy, or default."""
     capacity = tier.get("capacity") or {}
+    if not isinstance(capacity, dict):
+        capacity = {}
     try:
         max_pax = int(capacity.get("max_pax"))
         max_luggage = int(capacity.get("max_luggage"))
@@ -138,6 +140,8 @@ class AirportTransferPricingService:
                         )
 
                     pricing = tier.get("pricing") or {}
+                    if not isinstance(pricing, dict):
+                        pricing = {}
                     if not pricing.get("distance"):
                         match = next(
                             (fallback for fallback in FALLBACK_TIERS if fallback["id"] == tier_id),
