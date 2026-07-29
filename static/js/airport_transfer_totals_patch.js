@@ -10,6 +10,40 @@
     return Math.ceil((value || 0) / ROUNDING_UNIT) * ROUNDING_UNIT;
   }
 
+  function toNonNegativeInteger(value, fallback) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(0, Math.trunc(parsed));
+  }
+
+  function getRequestedCapacity() {
+    const payload = window.searchPayload || {};
+    const paxInput = document.getElementById("form-adults");
+    const luggageInput = document.getElementById("form-luggage");
+
+    const adults = Math.max(
+      1,
+      toNonNegativeInteger(
+        payload.adults !== undefined ? payload.adults : (paxInput ? paxInput.value : 1),
+        1
+      )
+    );
+    const luggage = toNonNegativeInteger(
+      payload.luggage !== undefined ? payload.luggage : (luggageInput ? luggageInput.value : 0),
+      0
+    );
+
+    return { adults, luggage };
+  }
+
+  function tierFitsRequest(tier) {
+    if (!tier) return false;
+    const request = getRequestedCapacity();
+    const maxPax = toNonNegativeInteger(tier.max_pax, 0);
+    const maxLuggage = toNonNegativeInteger(tier.max_luggage, 0);
+    return maxPax >= request.adults && maxLuggage >= request.luggage;
+  }
+
   function getSelectedStopIds() {
     const input = document.getElementById("form-selected-stop-place-ids");
     return input && input.value ? input.value.split(",").map(s => s.trim()).filter(Boolean) : [];
@@ -26,8 +60,25 @@
   }
 
   function getChosenTier() {
-    if (!window.searchResponse || !window.searchResponse.vehicle_options) return null;
-    return window.searchResponse.vehicle_options.find(v => v.id === window.activeVehicleTierId) || window.searchResponse.vehicle_options[0];
+    if (!window.searchResponse || !Array.isArray(window.searchResponse.vehicle_options)) return null;
+
+    const options = window.searchResponse.vehicle_options;
+    const active = options.find(v => v.id === window.activeVehicleTierId);
+    if (active && tierFitsRequest(active)) return active;
+
+    const recommended = window.searchResponse.recommended_tier;
+    if (recommended && tierFitsRequest(recommended)) {
+      return options.find(v => v.id === recommended.id) || recommended;
+    }
+
+    return options.find(tierFitsRequest) || active || recommended || options[0] || null;
+  }
+
+  function syncActiveTier(tier) {
+    if (!tier || !tier.id) return;
+    window.activeVehicleTierId = tier.id;
+    const tierInput = document.getElementById("form-active-vehicle-tier-id");
+    if (tierInput) tierInput.value = tier.id;
   }
 
   function getRecommendedTierId() {
@@ -58,11 +109,18 @@
   function setMainVehicleBadge(chosenTier) {
     const badge = getMainVehicleBadge();
     if (!badge || !chosenTier) return;
+
+    if (!tierFitsRequest(chosenTier)) {
+      badge.textContent = "No vehicle fits your group";
+      return;
+    }
+
     const recommendedTierId = getRecommendedTierId();
-    const firstTierId = window.searchResponse && window.searchResponse.vehicle_options && window.searchResponse.vehicle_options[0]
-      ? window.searchResponse.vehicle_options[0].id
+    const firstFittingTier = window.searchResponse
+      && Array.isArray(window.searchResponse.vehicle_options)
+      ? window.searchResponse.vehicle_options.find(tierFitsRequest)
       : null;
-    const effectiveRecommendedId = recommendedTierId || firstTierId;
+    const effectiveRecommendedId = recommendedTierId || (firstFittingTier ? firstFittingTier.id : null);
     const isRecommended = effectiveRecommendedId && chosenTier.id === effectiveRecommendedId;
     badge.textContent = isRecommended ? "Recommended for your group" : "Selected vehicle";
   }
@@ -108,12 +166,15 @@
     const chosenTier = getChosenTier();
     if (!chosenTier || !window.searchResponse) return;
 
+    syncActiveTier(chosenTier);
+
     const title = document.getElementById("recommended-title");
     const image = document.getElementById("recommended-img");
     const pax = document.getElementById("recommended-pax");
     const luggage = document.getElementById("recommended-luggage");
     const price = document.getElementById("recommended-price");
     const mainButton = document.getElementById("btn-select-main-car");
+    const fitsRequest = tierFitsRequest(chosenTier);
 
     setMainVehicleBadge(chosenTier);
     setTimeout(function () { setMainVehicleBadge(chosenTier); }, 50);
@@ -128,9 +189,11 @@
     if (luggage) luggage.textContent = (chosenTier.max_luggage || "-") + " bags";
     if (price) price.textContent = formatCurrency(getTierBasePrice(chosenTier));
     if (mainButton) {
-      mainButton.textContent = "Selected car";
+      mainButton.textContent = fitsRequest ? "Selected car" : "Unavailable for this group";
       mainButton.disabled = true;
-      mainButton.className = "w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full shadow-sm duration-100 transition-all font-bold uppercase tracking-wider opacity-90 cursor-default";
+      mainButton.className = fitsRequest
+        ? "w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full shadow-sm duration-100 transition-all font-bold uppercase tracking-wider opacity-90 cursor-default"
+        : "w-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md py-3.5 rounded-full duration-100 transition-all font-bold uppercase tracking-wider opacity-60 cursor-not-allowed";
     }
 
     renderVehicleSwitcher(chosenTier.id);
@@ -144,23 +207,35 @@
     const altContainer = document.getElementById("alt-vehicles-list");
     if (!altContainer || !window.searchResponse || !Array.isArray(window.searchResponse.vehicle_options)) return;
 
+    const request = getRequestedCapacity();
     altContainer.innerHTML = "";
 
     window.searchResponse.vehicle_options.forEach(function (tier) {
       const isActive = tier.id === activeTierId;
       if (isActive) return;
 
+      const fitsRequest = tierFitsRequest(tier);
       const option = document.createElement("button");
       option.type = "button";
-      option.className = "w-full text-left bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-4 flex justify-between items-center hover:border-primary hover:shadow-sm cursor-pointer transition-all duration-300 active:scale-[0.99]";
-      option.onclick = function () {
-        window.selectVehicleTier(tier.id);
-      };
+      option.disabled = !fitsRequest;
+      option.setAttribute("aria-disabled", fitsRequest ? "false" : "true");
+
+      if (fitsRequest) {
+        option.className = "w-full text-left bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-4 flex justify-between items-center hover:border-primary hover:shadow-sm cursor-pointer transition-all duration-300 active:scale-[0.99]";
+        option.onclick = function () {
+          window.selectVehicleTier(tier.id);
+        };
+      } else {
+        option.className = "w-full text-left bg-surface-container-low rounded-xl border border-outline-variant/20 p-4 flex justify-between items-center cursor-not-allowed opacity-55";
+      }
+
       option.innerHTML = `
         <div>
           <h4 class="font-label-md text-label-md text-on-surface font-extrabold">${tier.label}</h4>
           <p class="font-caption text-caption text-on-surface-variant font-medium">Max ${tier.max_pax} pax · ${tier.max_luggage} bags</p>
-          <p class="font-caption text-caption text-primary font-bold mt-1">Tap to switch</p>
+          <p class="font-caption text-caption ${fitsRequest ? "text-primary" : "text-error"} font-bold mt-1">
+            ${fitsRequest ? "Tap to switch" : `Too small for ${request.adults} pax · ${request.luggage} bags`}
+          </p>
         </div>
         <span class="font-label-md text-label-md font-black text-on-surface">${formatCurrency(getTierBasePrice(tier))}</span>
       `;
@@ -171,12 +246,9 @@
   window.selectVehicleTier = function selectVehicleTierPatched(tierId) {
     if (!window.searchResponse || !Array.isArray(window.searchResponse.vehicle_options)) return;
     const tier = window.searchResponse.vehicle_options.find(v => v.id === tierId);
-    if (!tier) return;
+    if (!tier || !tierFitsRequest(tier)) return;
 
-    window.activeVehicleTierId = tierId;
-
-    const tierInput = document.getElementById("form-active-vehicle-tier-id");
-    if (tierInput) tierInput.value = tierId;
+    syncActiveTier(tier);
 
     setMainVehicleBadge(tier);
     window.updateVehicleDisplayVisuals();
@@ -190,6 +262,8 @@
     if (!container || !estimate) return;
 
     const { chosenTier, selectedStops, basePrice, total } = estimate;
+    const fitsRequest = tierFitsRequest(chosenTier);
+    const request = getRequestedCapacity();
     let stopsHTML = "";
 
     selectedStops.forEach(stop => {
@@ -203,6 +277,14 @@
         </div>
       `;
     });
+
+    const capacityWarning = fitsRequest
+      ? ""
+      : `
+        <p class="font-caption text-caption text-error mb-4 bg-error-container p-3 rounded-xl border border-error/20 leading-relaxed font-bold">
+          This vehicle cannot carry ${request.adults} passengers and ${request.luggage} bags. Edit the search or contact Bro Dewata.
+        </p>
+      `;
 
     container.innerHTML = `
       <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-ambient">
@@ -218,12 +300,16 @@
             <span id="recap-total-price" class="font-extrabold text-primary">${formatCurrency(total)}</span>
           </div>
         </div>
+        ${capacityWarning}
         <p class="font-caption text-caption text-on-surface-variant mb-6 bg-surface-container-low p-3 rounded-xl border border-outline-variant/10 leading-relaxed font-medium">
           Note: Final price may be confirmed by Bro Dewata team via WhatsApp depending on selected stops and driver coordination.
         </p>
         <div class="space-y-3">
-          <button onclick="handleContinueBooking()" class="w-full bg-primary text-on-primary font-label-md text-label-md py-3.5 rounded-full hover:bg-green-dark shadow-sm active:scale-95 duration-100 transition-all font-bold uppercase tracking-wider">
-            Continue Booking
+          <button
+            onclick="handleContinueBooking()"
+            ${fitsRequest ? "" : "disabled"}
+            class="w-full ${fitsRequest ? "bg-primary text-on-primary hover:bg-green-dark shadow-sm active:scale-95" : "bg-surface-container-high text-on-surface-variant opacity-60 cursor-not-allowed"} font-label-md text-label-md py-3.5 rounded-full duration-100 transition-all font-bold uppercase tracking-wider">
+            ${fitsRequest ? "Continue Booking" : "No suitable vehicle"}
           </button>
           <button onclick="handleWhatsappSupport()" class="w-full bg-surface-container-lowest border border-outline/30 text-on-surface font-label-md text-label-md py-3.5 rounded-full hover:bg-surface-container transition-all flex justify-center items-center gap-2 font-bold uppercase tracking-wider">
             <span class="material-symbols-outlined text-[18px]">chat</span>
@@ -233,6 +319,24 @@
       </div>
     `;
   };
+
+  if (!window.__airportTransferCapacityGuardApplied && typeof window.handleContinueBooking === "function") {
+    const originalContinueBooking = window.handleContinueBooking;
+    window.handleContinueBooking = function () {
+      const chosenTier = getChosenTier();
+      if (!chosenTier || !tierFitsRequest(chosenTier)) {
+        const request = getRequestedCapacity();
+        window.alert(
+          `No available vehicle can carry ${request.adults} passengers and ${request.luggage} bags. Please edit your search or contact Bro Dewata via WhatsApp.`
+        );
+        return;
+      }
+
+      syncActiveTier(chosenTier);
+      return originalContinueBooking.apply(this, arguments);
+    };
+    window.__airportTransferCapacityGuardApplied = true;
+  }
 
   if (!window.__airportTransferWhatsappEstimatePatchApplied && typeof window.handleWhatsappSupport === "function") {
     const originalWhatsappSupport = window.handleWhatsappSupport;
@@ -248,9 +352,13 @@
 
   if (window.searchResponse) {
     if (!window.activeVehicleTierId) {
-      window.activeVehicleTierId = window.searchResponse.recommended_tier
-        ? window.searchResponse.recommended_tier.id
-        : (window.searchResponse.vehicle_options && window.searchResponse.vehicle_options[0] ? window.searchResponse.vehicle_options[0].id : null);
+      const recommended = window.searchResponse.recommended_tier;
+      const firstFitting = Array.isArray(window.searchResponse.vehicle_options)
+        ? window.searchResponse.vehicle_options.find(tierFitsRequest)
+        : null;
+      window.activeVehicleTierId = recommended && tierFitsRequest(recommended)
+        ? recommended.id
+        : (firstFitting ? firstFitting.id : null);
     }
     window.updateVehicleDisplayVisuals();
   }
