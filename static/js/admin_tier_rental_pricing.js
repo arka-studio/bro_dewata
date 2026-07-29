@@ -3,11 +3,6 @@
     return window.location.pathname === '/admin/master-data/tiers';
   }
 
-  function fieldValue(form, name) {
-    const field = form.querySelector(`[name="${name}"]`);
-    return field ? field.value : '';
-  }
-
   function setField(form, name, value) {
     const field = form.querySelector(`[name="${name}"]`);
     if (field) field.value = value ?? '';
@@ -53,13 +48,16 @@
       form.setAttribute('hx-post', action.replace('/register', '/register-with-rental'));
       return null;
     }
+    if (action.endsWith('/register-with-rental')) return null;
 
-    const match = action.match(/\/tiers\/([^/]+)\/update$/);
-    if (match) {
+    const updateMatch = action.match(/\/tiers\/([^/]+)\/update$/);
+    if (updateMatch) {
       form.setAttribute('hx-post', action.replace('/update', '/update-with-rental'));
-      return decodeURIComponent(match[1]);
+      return decodeURIComponent(updateMatch[1]);
     }
-    return null;
+
+    const rentalUpdateMatch = action.match(/\/tiers\/([^/]+)\/update-with-rental$/);
+    return rentalUpdateMatch ? decodeURIComponent(rentalUpdateMatch[1]) : null;
   }
 
   async function fillExistingRental(form, tierId) {
