@@ -1,3 +1,7 @@
+{% set tier_capacity = tier.capacity if tier and tier.capacity else {} %}
+{% set tier_key = (tier.id|lower) if tier else '' %}
+{% set fallback_max_pax = 6 if tier_key == 'premium' else 4 %}
+{% set fallback_max_luggage = 4 if tier_key == 'premium' else (3 if tier_key == 'luxury' else 2) %}
 <div class="modal fade" id="tier-modal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
@@ -5,7 +9,7 @@
         <h5 class="modal-title">{{ "Edit Service Tier" if tier else "Add Service Tier" }}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <form hx-post="{{ '/admin/master-data/tiers/' + tier.id + '/update' if tier else '/admin/master-data/tiers/register' }}" hx-encoding="multipart/form-data" hx-swap="none" hx-on::after-request="if(event.detail.successful) { bootstrap.Modal.getOrCreateInstance(document.getElementById('tier-modal')).hide(); window.location.reload(); }">
+      <form hx-post="{{ '/admin/master-data/tiers/' + tier.id + '/update-with-rental' if tier else '/admin/master-data/tiers/register-with-rental' }}" hx-encoding="multipart/form-data" hx-swap="none" hx-on::after-request="if(event.detail.successful) { bootstrap.Modal.getOrCreateInstance(document.getElementById('tier-modal')).hide(); window.location.reload(); }">
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-md-4">
@@ -32,6 +36,28 @@
               <input type="file" id="cover" name="cover" accept="image/*" class="form-control">
               {% if tier and tier.cover_url %}<div class="form-text">Current: {{ tier.cover_url.split('/')[-1] }}</div>{% endif %}
             </div>
+          </div>
+
+          <hr>
+          <h6 class="fw-bold mb-3">Vehicle Capacity</h6>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="max_pax" class="form-label">Maximum Passengers</label>
+              <input type="number" step="1" min="1" max="50" id="max_pax" name="max_pax" required value="{{ tier_capacity.get('max_pax', fallback_max_pax) }}" class="form-control">
+              <div class="form-text">Passengers only; driver is not included.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="max_luggage" class="form-label">Maximum Luggage</label>
+              <input type="number" step="1" min="0" max="50" id="max_luggage" name="max_luggage" required value="{{ tier_capacity.get('max_luggage', fallback_max_luggage) }}" class="form-control">
+              <div class="form-text">Standard check-in bags carried together with the passenger limit.</div>
+            </div>
+            {% if tier and not tier.capacity %}
+            <div class="col-12">
+              <div class="alert alert-warning py-2 mb-0 small">
+                Legacy fallback values are shown. Save this tier to persist its capacity in MongoDB.
+              </div>
+            </div>
+            {% endif %}
           </div>
 
           <hr>
