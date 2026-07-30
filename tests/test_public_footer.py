@@ -41,6 +41,7 @@ def test_full_footer_replaces_legacy_footer():
     assert "+62 823-4062-3108" in rendered
     assert 'href="https://askgde.com"' in rendered
     assert '>Bro Dewata</a> is a brand operated by' in rendered
+    assert 'href="/terms-and-conditions"' in rendered
     assert "/admin/login" not in rendered
     assert "/static/css/site-footer.css?v=1" in rendered
 
@@ -106,6 +107,7 @@ def test_payment_page_gets_minimal_footer():
 
     assert rendered.count("data-site-footer") == 1
     assert 'data-footer-variant="minimal"' in rendered
+    assert 'href="/terms-and-conditions"' in rendered
 
 
 def test_auth_footer_is_embedded_in_auth_card():
@@ -122,11 +124,13 @@ def test_auth_footer_is_embedded_in_auth_card():
     assert rendered.count("data-site-footer") == 1
     assert 'data-footer-variant="auth"' in rendered
     assert 'href="https://askgde.com"' in rendered
+    assert 'href="/terms-and-conditions"' in rendered
     assert rendered.index("auth-footer") < rendered.index("data-site-footer")
 
 
 def test_footer_variant_selection():
     assert _footer_variant("/") == "full"
+    assert _footer_variant("/terms-and-conditions") == "full"
     assert _footer_variant("/packages/custom") == "full"
     assert _footer_variant("/packages/uluwatu-sunset") == "compact"
     assert _footer_variant("/transportation/rental/avanza") == "compact"
