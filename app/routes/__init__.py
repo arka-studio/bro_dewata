@@ -83,6 +83,7 @@ from app.routes import admin_property_partner_routes  # noqa: F401
 from app.routes import admin_property_airport_transfer_partner_routes  # noqa: F401
 from app.routes import admin_property_publication_sync_patch  # noqa: F401
 from app.routes import user_auth_mount_patch  # noqa: F401
+from app.routes import public_legal_mount_patch  # noqa: F401
 
 
 def _prepend_adminlte_admin_routes() -> None:
