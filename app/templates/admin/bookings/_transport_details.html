@@ -1,0 +1,27 @@
+{% if booking.is_transport_booking %}
+<div class="card card-outline card-info">
+  <div class="card-header"><h3 class="card-title">Transportation Details</h3></div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <tbody>
+          <tr><th style="width:210px">Service</th><td>{{ booking.transport.service_label }} · {{ booking.transport.transfer_type }}</td></tr>
+          <tr><th>Pickup schedule</th><td>{{ booking.transport.date }} {{ booking.transport.time }}</td></tr>
+          <tr><th>Pickup</th><td>{{ booking.transport.pickup }}</td></tr>
+          <tr><th>Destination</th><td>{{ booking.transport.destination }}</td></tr>
+          <tr><th>Route</th><td>{{ booking.transport.distance }} · {{ booking.transport.duration }}</td></tr>
+          <tr><th>Passengers & luggage</th><td>{{ booking.transport.adults }} adults{% if booking.transport.children %}, {{ booking.transport.children }} children{% endif %} · {{ booking.transport.luggage }} luggage</td></tr>
+          <tr><th>Vehicle</th><td><div class="fw-semibold">{{ booking.transport.vehicle_label }}</div><div class="small text-muted">{{ booking.transport.vehicle_description }} · Max {{ booking.transport.vehicle_capacity or '-' }} pax / {{ booking.transport.vehicle_luggage or '-' }} luggage</div></td></tr>
+          <tr><th>Price</th><td class="fw-semibold">{{ booking.transport.total_text }}</td></tr>
+          <tr><th>Payment</th><td><span class="badge text-bg-{{ 'success' if booking.transport.payment_status == 'paid' else 'warning' }}">{{ booking.transport.payment_status|replace('_', ' ')|title }}</span> · {{ booking.transport.payment_method|replace('_', ' ')|upper }} · {{ booking.transport.payment_code }}{% if booking.transport.paid_at %}<div class="small text-muted">Paid at {{ booking.transport.paid_at }}</div>{% endif %}</td></tr>
+          {% if booking.transport.flight %}<tr><th>Flight</th><td>{{ booking.transport.flight.airline or '-' }} {{ booking.transport.flight.flight_number or '' }}{% if booking.transport.flight.arrival_time %} · Arrival {{ booking.transport.flight.arrival_time }}{% endif %}{% if booking.transport.flight.departure_time %} · Departure {{ booking.transport.flight.departure_time }}{% endif %}</td></tr>{% endif %}
+          {% if booking.transport.operational %}<tr><th>Operational details</th><td>Building: {{ booking.transport.operational.hotel_or_building or '-' }} · Meeting point: {{ booking.transport.operational.meeting_point or '-' }} · Name sign: {{ booking.transport.operational.name_sign or '-' }}<div class="small text-muted">Pickup: {{ booking.transport.operational.pickup_detail or '-' }} · Drop-off: {{ booking.transport.operational.dropoff_detail or '-' }}</div></td></tr>{% endif %}
+          {% if booking.transport.assistance %}<tr><th>Assistance</th><td>Baby seat: {{ 'Yes' if booking.transport.assistance.baby_seat else 'No' }} · Elderly: {{ 'Yes' if booking.transport.assistance.elderly_passenger else 'No' }} · Wheelchair: {{ 'Yes' if booking.transport.assistance.wheelchair else 'No' }} · Extra luggage: {{ 'Yes' if booking.transport.assistance.extra_luggage else 'No' }}</td></tr>{% endif %}
+          <tr><th>Driver assignment</th><td><span class="badge text-bg-light border text-body">{{ (booking.transport.assignment.status or booking.status)|replace('_', ' ')|title }}</span>{% if booking.transport.assignment.reason %} · {{ booking.transport.assignment.reason|replace('_', ' ') }}{% endif %}{% if booking.transport.driver.name %}<div class="small text-muted">{{ booking.transport.driver.name }} · {{ booking.transport.driver.phone or '-' }}</div>{% endif %}</td></tr>
+          {% if booking.notes %}<tr><th>Customer notes</th><td style="white-space:pre-wrap">{{ booking.notes }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}

@@ -147,6 +147,13 @@ async def get_dashboard(date: Optional[str] = Query(None), driver: dict = Depend
     return {"ok": True, "data": dashboard}
 
 
+@router.get("/earnings")
+async def get_earnings(driver: dict = Depends(require_driver)):
+    driver_id = driver.get("driver_id")
+    earnings = await BookingService.get_driver_earnings(driver_id)
+    return {"ok": True, "data": earnings}
+
+
 @router.get("/jobs")
 async def get_jobs(
     status: Optional[str] = Query(None),

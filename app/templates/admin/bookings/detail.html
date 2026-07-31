@@ -4,6 +4,18 @@
 {% block page_title %}{{ booking.booking_code or 'Booking Detail' }}{% endblock %}
 
 {% block content %}
+{% if request.query_params.get('driver_search') %}
+  {% set search_result = request.query_params.get('driver_search') %}
+  <div class="alert {{ 'alert-success' if search_result in ['offered', 'active_offer_exists'] else 'alert-warning' }}">
+    <i class="bi {{ 'bi-check-circle' if search_result in ['offered', 'active_offer_exists'] else 'bi-exclamation-triangle' }} me-1"></i>
+    {% if search_result == 'offered' %}Job offer sent{% if request.query_params.get('driver') %} to {{ request.query_params.get('driver') }}{% endif %}.
+    {% elif search_result == 'active_offer_exists' %}A driver offer is already active.
+    {% elif search_result == 'no_driver_available' %}Search completed, but no eligible driver is currently available.
+    {% elif search_result == 'pickup_time_passed' %}Driver search cannot be restarted because the pickup time has passed.
+    {% elif search_result == 'driver_search_already_restarted' %}Driver search was already restarted by another request.
+    {% else %}Driver search result: {{ search_result|replace('_', ' ') }}.{% endif %}
+  </div>
+{% endif %}
 <div class="row g-3">
   <div class="col-lg-4">
     <div class="card card-outline card-primary">
@@ -18,6 +30,33 @@
         </div>
       </div>
     </div>
+
+    {% if booking.can_admin_complete or booking.can_admin_cancel %}
+    <div class="card card-outline card-warning">
+      <div class="card-header"><h3 class="card-title">Driver Job Actions</h3></div>
+      <div class="card-body d-grid gap-2">
+        {% if booking.can_search_driver_again %}
+        <form method="post" action="/admin/bookings/{{ booking.booking_code or booking._id }}/search-driver-again" onsubmit="const button=this.querySelector('button');button.disabled=true;button.innerHTML='<span class=&quot;spinner-border spinner-border-sm me-1&quot;></span>Searching...';">
+          <button type="submit" class="btn btn-warning w-100"><i class="bi bi-arrow-repeat me-1"></i>Search Driver Again</button>
+        </form>
+        {% endif %}
+        {% if booking.can_admin_complete %}
+        <form method="post" action="/admin/bookings/{{ booking.booking_code or booking._id }}/status" onsubmit="return confirm('Mark this driver job as completed?');">
+          <input type="hidden" name="status" value="completed">
+          <input type="hidden" name="admin_notes" value="Driver job manually completed by admin">
+          <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-circle me-1"></i>Mark Completed</button>
+        </form>
+        {% endif %}
+        {% if booking.can_admin_cancel %}
+        <form method="post" action="/admin/bookings/{{ booking.booking_code or booking._id }}/status" onsubmit="return confirm('Cancel this booking? This action releases the assigned driver.');">
+          <input type="hidden" name="status" value="cancelled">
+          <input type="hidden" name="admin_notes" value="Booking manually cancelled by admin">
+          <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-x-circle me-1"></i>Cancel Booking</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
 
     <div class="card">
       <div class="card-header"><h3 class="card-title">Quick Status Update</h3></div>
@@ -41,6 +80,7 @@
   </div>
 
   <div class="col-lg-8">
+    {% include "admin/bookings/_transport_details.html" %}
     <div class="card"><div class="card-header"><h3 class="card-title">Customer</h3></div><div class="card-body p-0"><table class="table mb-0"><tbody>
       <tr><th style="width:180px;">Name</th><td>{{ booking.customer_name }}</td></tr>
       <tr><th>WhatsApp</th><td>{% if booking.customer_whatsapp %}<a href="https://wa.me/{{ booking.customer_whatsapp }}" target="_blank" rel="noopener">{{ booking.customer_whatsapp }}</a>{% else %}-{% endif %}</td></tr>

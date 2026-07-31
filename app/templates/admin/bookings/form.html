@@ -8,30 +8,35 @@
 {% if error %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>{% endif %}
 
 <form method="post" action="{{ '/admin/bookings/' ~ (booking.booking_code or booking._id) ~ '/edit' if is_edit else '/admin/bookings/create' }}">
+  {% if booking.is_transport_booking %}<div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>Transportation order data is shown read-only. This form only updates status and internal notes.</div>{% endif %}
   <div class="row g-3">
     <div class="col-lg-8">
       <div class="card card-outline card-primary">
         <div class="card-header"><h3 class="card-title">Customer</h3></div>
         <div class="card-body">
           <div class="row g-3">
-            <div class="col-md-6"><label class="form-label" for="customer_name">Customer Name <span class="text-danger">*</span></label><input id="customer_name" name="customer_name" type="text" required class="form-control" value="{{ booking.customer_name or '' }}" placeholder="Guest name"></div>
-            <div class="col-md-6"><label class="form-label" for="customer_whatsapp">WhatsApp</label><input id="customer_whatsapp" name="customer_whatsapp" type="text" class="form-control" value="{{ booking.customer_whatsapp or '' }}" placeholder="628xxxx"></div>
-            <div class="col-md-6"><label class="form-label" for="customer_email">Email</label><input id="customer_email" name="customer_email" type="email" class="form-control" value="{{ booking.customer_email or '' }}" placeholder="guest@example.com"></div>
-            <div class="col-md-6"><label class="form-label" for="guest_count">Guest Count</label><input id="guest_count" name="guest_count" type="number" min="1" class="form-control" value="{{ booking.guest_count or 1 }}"></div>
+            <div class="col-md-6"><label class="form-label" for="customer_name">Customer Name <span class="text-danger">*</span></label><input id="customer_name" name="customer_name" type="text" required class="form-control" value="{{ booking.customer_name or '' }}" placeholder="Guest name" {% if booking.is_transport_booking %}readonly{% endif %}></div>
+            <div class="col-md-6"><label class="form-label" for="customer_whatsapp">WhatsApp</label><input id="customer_whatsapp" name="customer_whatsapp" type="text" class="form-control" value="{{ booking.customer_whatsapp or '' }}" placeholder="628xxxx" {% if booking.is_transport_booking %}readonly{% endif %}></div>
+            <div class="col-md-6"><label class="form-label" for="customer_email">Email</label><input id="customer_email" name="customer_email" type="email" class="form-control" value="{{ booking.customer_email or '' }}" placeholder="guest@example.com" {% if booking.is_transport_booking %}readonly{% endif %}></div>
+            <div class="col-md-6"><label class="form-label" for="guest_count">Guest Count</label><input id="guest_count" name="guest_count" type="number" min="1" class="form-control" value="{{ booking.guest_count or 1 }}" {% if booking.is_transport_booking %}readonly{% endif %}></div>
           </div>
         </div>
       </div>
+
+      {% include "admin/bookings/_transport_details.html" %}
 
       <div class="card">
         <div class="card-header"><h3 class="card-title">Booking Item</h3></div>
         <div class="card-body">
           <div class="row g-3">
-            <div class="col-md-4"><label class="form-label" for="booking_type">Type</label><select id="booking_type" name="booking_type" class="form-select">{% for item in booking_types %}<option value="{{ item }}" {% if (booking.booking_type or 'custom') == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}</select></div>
+            <div class="col-md-4"><label class="form-label" for="booking_type">Type</label><select id="booking_type" name="booking_type" class="form-select" {% if booking.is_transport_booking %}disabled{% endif %}>{% for item in booking_types %}<option value="{{ item }}" {% if (booking.booking_type or 'custom') == item %}selected{% endif %}>{{ item|title }}</option>{% endfor %}</select>{% if booking.is_transport_booking %}<input type="hidden" name="booking_type" value="transportation">{% endif %}</div>
             <div class="col-md-4"><label class="form-label" for="status">Status</label><select id="status" name="status" class="form-select">{% for item in booking_statuses %}<option value="{{ item }}" {% if (booking.status or 'new') == item %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
-            <div class="col-md-4"><label class="form-label" for="travel_date">Travel Date</label><input id="travel_date" name="travel_date" type="date" class="form-control" value="{{ booking.travel_date or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="travel_date">Travel Date</label><input id="travel_date" name="travel_date" type="date" class="form-control" value="{{ booking.travel_date or '' }}" {% if booking.is_transport_booking %}readonly{% endif %}></div>
+            {% if not booking.is_transport_booking %}
             <div class="col-md-6"><label class="form-label" for="product_slug">Vendor Product</label><select id="product_slug" name="product_slug" class="form-select"><option value="">None / Custom</option>{% for product in products %}<option value="{{ product.slug }}" data-vendor="{{ product.vendor_slug or '' }}" {% if booking.product_slug == product.slug %}selected{% endif %}>{{ product.name }}</option>{% endfor %}</select></div>
             <div class="col-md-6"><label class="form-label" for="vendor_slug">Vendor</label><select id="vendor_slug" name="vendor_slug" class="form-select"><option value="">None</option>{% for vendor in vendors %}<option value="{{ vendor.slug }}" {% if booking.vendor_slug == vendor.slug %}selected{% endif %}>{{ vendor.name }}</option>{% endfor %}</select></div>
             <div class="col-md-6"><label class="form-label" for="package_slug">Package Slug</label><input id="package_slug" name="package_slug" type="text" class="form-control" value="{{ booking.package_slug or '' }}" placeholder="optional"></div>
+            {% endif %}
           </div>
         </div>
       </div>
@@ -39,9 +44,9 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">Trip Details</h3></div>
         <div class="card-body"><div class="row g-3">
-          <div class="col-md-6"><label class="form-label" for="pickup_location">Pickup Location</label><textarea id="pickup_location" name="pickup_location" rows="2" class="form-control">{{ booking.pickup_location or '' }}</textarea></div>
-          <div class="col-md-6"><label class="form-label" for="dropoff_location">Dropoff Location</label><textarea id="dropoff_location" name="dropoff_location" rows="2" class="form-control">{{ booking.dropoff_location or '' }}</textarea></div>
-          <div class="col-12"><label class="form-label" for="notes">Customer Notes</label><textarea id="notes" name="notes" rows="4" class="form-control">{{ booking.notes or '' }}</textarea></div>
+          <div class="col-md-6"><label class="form-label" for="pickup_location">Pickup Location</label><textarea id="pickup_location" name="pickup_location" rows="2" class="form-control" {% if booking.is_transport_booking %}readonly{% endif %}>{{ booking.pickup_location or '' }}</textarea></div>
+          <div class="col-md-6"><label class="form-label" for="dropoff_location">Dropoff Location</label><textarea id="dropoff_location" name="dropoff_location" rows="2" class="form-control" {% if booking.is_transport_booking %}readonly{% endif %}>{{ booking.dropoff_location or '' }}</textarea></div>
+          <div class="col-12"><label class="form-label" for="notes">Customer Notes</label><textarea id="notes" name="notes" rows="4" class="form-control" {% if booking.is_transport_booking %}readonly{% endif %}>{{ booking.notes or '' }}</textarea></div>
         </div></div>
       </div>
     </div>
@@ -57,6 +62,6 @@
 {% block scripts %}
 <script>
 const productSelect=document.getElementById('product_slug');const vendorSelect=document.getElementById('vendor_slug');
-productSelect.addEventListener('change',function(){const selected=productSelect.options[productSelect.selectedIndex];const vendor=selected.dataset.vendor;if(vendor) vendorSelect.value=vendor;});
+if(productSelect&&vendorSelect) productSelect.addEventListener('change',function(){const selected=productSelect.options[productSelect.selectedIndex];const vendor=selected.dataset.vendor;if(vendor) vendorSelect.value=vendor;});
 </script>
 {% endblock %}

@@ -465,6 +465,61 @@ class BookingService:
         }
 
     @staticmethod
+    async def get_driver_earnings(driver_id: str) -> dict:
+        """Return today's and the current week's completed-job earnings in Bali time."""
+        try:
+            driver_obj_id = ObjectId(driver_id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid driver id")
+
+        driver = await get_collection("driver_users").find_one({"_id": driver_obj_id}, {"_id": 1})
+        if not driver:
+            raise HTTPException(status_code=404, detail="Driver not found")
+
+        now_bali = datetime.now(BALI_TZ)
+        today = now_bali.date()
+        week_start_date = today - timedelta(days=today.weekday())
+        day_start_bali = datetime.combine(today, datetime.min.time(), tzinfo=BALI_TZ)
+        day_end_bali = day_start_bali + timedelta(days=1)
+        week_start_bali = datetime.combine(week_start_date, datetime.min.time(), tzinfo=BALI_TZ)
+        week_end_bali = week_start_bali + timedelta(days=7)
+
+        completed_jobs = await get_collection("bookings").find({
+            "driver_id": driver_obj_id,
+            "status": "completed",
+            "completed_at": {
+                "$gte": week_start_bali.astimezone(timezone.utc),
+                "$lt": week_end_bali.astimezone(timezone.utc),
+            },
+        }).to_list(length=1000)
+
+        daily_jobs = []
+        for job in completed_jobs:
+            completed_at = BookingService._ensure_bali_datetime(job.get("completed_at"))
+            if completed_at and day_start_bali <= completed_at < day_end_bali:
+                daily_jobs.append(job)
+
+        currency = next(
+            (BookingService._job_currency(job) for job in completed_jobs if BookingService._job_currency(job)),
+            "IDR",
+        )
+        return {
+            "timezone": "Asia/Makassar",
+            "currency": currency,
+            "daily": {
+                "date": today.isoformat(),
+                "completed_jobs": len(daily_jobs),
+                "amount": sum(BookingService._job_amount(job) for job in daily_jobs),
+            },
+            "weekly": {
+                "start_date": week_start_date.isoformat(),
+                "end_date": (week_start_date + timedelta(days=6)).isoformat(),
+                "completed_jobs": len(completed_jobs),
+                "amount": sum(BookingService._job_amount(job) for job in completed_jobs),
+            },
+        }
+
+    @staticmethod
     async def get_driver_jobs(driver_id: str, status_filter: str = None, date_filter: str = None) -> dict:
         try:
             driver_obj_id = ObjectId(driver_id)

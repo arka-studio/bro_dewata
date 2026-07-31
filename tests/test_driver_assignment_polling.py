@@ -242,6 +242,119 @@ async def test_poll_returns_active_offer_when_booking_is_really_offerable(seed):
 
 
 @pytest.mark.asyncio
+async def test_driver_with_future_job_more_than_12_hours_away_remains_available(seed):
+    now = seed["now"]
+    seed["db"]["bookings"].docs = [{
+        "_id": ObjectId(),
+        "driver_id": seed["driver_id"],
+        "status": "assigned",
+        "schedule": {"pickup_datetime": now + timedelta(hours=13)},
+    }]
+
+    available, reason, available_at = await svc._driver_assignment_availability(seed["driver_id"], now)
+
+    assert available is True
+    assert reason == "available"
+    assert available_at is None
+
+
+@pytest.mark.asyncio
+async def test_driver_is_blocked_12_hours_before_scheduled_job(seed):
+    now = seed["now"]
+    pickup_at = now + timedelta(hours=12)
+    seed["db"]["bookings"].docs = [{
+        "_id": ObjectId(),
+        "driver_id": seed["driver_id"],
+        "status": "assigned",
+        "schedule": {"pickup_datetime": pickup_at},
+    }]
+
+    available, reason, available_at = await svc._driver_assignment_availability(seed["driver_id"], now)
+
+    assert available is False
+    assert reason == "scheduled_job_within_12_hours"
+    assert available_at == pickup_at
+
+
+@pytest.mark.asyncio
+async def test_driver_is_blocked_during_ride_and_for_two_hours_after_actual_completion(seed):
+    now = seed["now"]
+    seed["db"]["bookings"].docs = [{
+        "_id": ObjectId(),
+        "driver_id": seed["driver_id"],
+        "status": "on_trip",
+        "started_at": now - timedelta(minutes=30),
+    }]
+    available, reason, _ = await svc._driver_assignment_availability(seed["driver_id"], now)
+    assert available is False
+    assert reason == "ride_in_progress"
+
+    completed_at = now - timedelta(hours=1)
+    seed["db"]["bookings"].docs[0].update({"status": "completed", "completed_at": completed_at})
+    available, reason, available_at = await svc._driver_assignment_availability(seed["driver_id"], now)
+    assert available is False
+    assert reason == "post_job_cooldown"
+    assert available_at == completed_at + timedelta(hours=2)
+
+    available, reason, _ = await svc._driver_assignment_availability(
+        seed["driver_id"], completed_at + timedelta(hours=2)
+    )
+    assert available is True
+    assert reason == "available"
+
+
+@pytest.mark.asyncio
+async def test_offer_from_previous_search_cycle_does_not_block_driver(seed):
+    already_offered = await svc._driver_already_offered(seed["booking_id"], seed["driver_id"], search_cycle=2)
+
+    assert already_offered is False
+
+
+@pytest.mark.asyncio
+async def test_admin_restart_opens_new_search_cycle_and_is_not_repeatable_while_searching(seed):
+    booking = seed["db"]["bookings"].docs[0]
+    booking["status"] = "no_driver_available"
+    booking["payment_status"] = "paid"
+    booking["assignment"] = {
+        "status": "no_driver_available",
+        "search_stopped": True,
+        "search_cycle": 1,
+        "excluded_driver_ids": [seed["driver_id"]],
+    }
+
+    first = await svc.restart_driver_search(seed["booking_id"], requested_by="admin-test")
+    second = await svc.restart_driver_search(seed["booking_id"], requested_by="admin-test")
+
+    assert first["reason"] == "noop"
+    assert first["search_cycle"] == 2
+    assert booking["status"] == "awaiting_driver"
+    assert booking["assignment"]["search_cycle"] == 2
+    assert "search_stopped" not in booking["assignment"]
+    assert "excluded_driver_ids" not in booking["assignment"]
+    assert second["ok"] is False
+    assert second["reason"] == "booking_not_waiting_for_retry"
+
+
+@pytest.mark.asyncio
+async def test_admin_cannot_restart_driver_search_after_pickup_time(seed):
+    booking = seed["db"]["bookings"].docs[0]
+    booking["status"] = "no_driver_available"
+    booking["payment_status"] = "paid"
+    booking["schedule"] = {"pickup_datetime": datetime.now(timezone.utc) - timedelta(minutes=1)}
+    booking["assignment"] = {
+        "status": "no_driver_available",
+        "search_stopped": True,
+        "search_cycle": 1,
+    }
+
+    result = await svc.restart_driver_search(seed["booking_id"], requested_by="admin-test")
+
+    assert result == {"ok": False, "reason": "pickup_time_passed"}
+    assert booking["status"] == "no_driver_available"
+    assert booking["assignment"]["search_cycle"] == 1
+
+
+@pytest.mark.asyncio
 async def test_accept_success_and_poll_after_accept_returns_no_offer(seed):
     accepted = await svc.accept_job(str(seed["driver_id"]), str(seed["booking_id"]))
     after_poll = await svc.poll_driver_job(str(seed["driver_id"]))
