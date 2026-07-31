@@ -10,6 +10,10 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import settings
 from app.routes import admin_products
 from app.services.private_drop_off_search import PrivateDropOffSearchService
+from app.services.passenger_luggage_validation import (
+    PassengerLuggageValidationError,
+    validate_passenger_luggage,
+)
 from app.services.private_drop_off_structured_data_service import (
     build_private_drop_off_structured_data,
 )
@@ -103,6 +107,14 @@ async def private_dropoff_search(request: Request):
         if not payload.get(key):
             raise HTTPException(status_code=422, detail=f"{key} is required")
 
+    try:
+        adults, luggage = validate_passenger_luggage(
+            payload.get("adults", 1),
+            payload.get("luggage", 0),
+        )
+    except PassengerLuggageValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     result = await PrivateDropOffSearchService.perform_search(
         pickup_place_id=payload["pickup_place_id"],
         pickup_name=payload["pickup_name"],
@@ -110,7 +122,7 @@ async def private_dropoff_search(request: Request):
         destination_name=payload["destination_name"],
         date=payload["date"],
         time=payload["time"],
-        adults=int(payload.get("adults") or 1),
-        luggage=int(payload.get("luggage") or 0),
+        adults=adults,
+        luggage=luggage,
     )
     return JSONResponse(result)

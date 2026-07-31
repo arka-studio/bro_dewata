@@ -23,6 +23,10 @@ from app.services.customer_profile_service import (
     customer_snapshot,
     load_customer_profile,
 )
+from app.services.passenger_luggage_validation import (
+    PassengerLuggageValidationError,
+    validate_passenger_luggage,
+)
 
 router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
@@ -105,6 +109,16 @@ async def create_airport_transfer_booking(
         raise HTTPException(status_code=422, detail="Trip request details are missing")
     if not selected_vehicle:
         raise HTTPException(status_code=422, detail="Selected vehicle is missing")
+
+    try:
+        adults, luggage = validate_passenger_luggage(
+            request_details.get("adults", 1),
+            request_details.get("luggage", 0),
+        )
+    except PassengerLuggageValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    request_details["adults"] = adults
+    request_details["luggage"] = luggage
 
     now = datetime.now(timezone.utc)
     booking_code = await _generate_booking_code(now, service_type)

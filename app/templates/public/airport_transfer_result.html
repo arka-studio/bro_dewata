@@ -1185,7 +1185,12 @@
       document.getElementById("form-active-vehicle-tier-id").value = window.activeVehicleTierId || "";
       document.getElementById("form-transfer-type").value = window.searchPayload.transfer_type || "Arrival";
       
-      const initialStops = window.searchPayload.selected_stop_place_ids || [];
+      const initialStops = Array.from(new Set([
+        ...(window.searchPayload.selected_stop_place_ids || []),
+        ...(window.searchResponse.auto_selected_stop_place_ids || [])
+      ]));
+      window.searchPayload.selected_stop_place_ids = initialStops;
+      sessionStorage.setItem("last_search_payload", JSON.stringify(window.searchPayload));
       document.getElementById("form-selected-stop-place-ids").value = initialStops.join(",");
 
       // Set map route distance and duration label

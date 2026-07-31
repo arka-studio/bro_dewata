@@ -88,8 +88,26 @@
     if (dateInput) dateInput.min = today;
     const form = byId('dropoff-form');
     if (!form) return;
+    const adultsInput = byId('adults');
+    const luggageInput = byId('luggage');
+
+    function syncPassengerLuggageLimits() {
+      const adults = Math.max(1, Math.trunc(Number(adultsInput.value) || 1));
+      const luggage = Math.min(adults, Math.max(0, Math.trunc(Number(luggageInput.value) || 0)));
+      adultsInput.value = String(adults);
+      luggageInput.max = String(adults);
+      luggageInput.value = String(luggage);
+    }
+
+    adultsInput.addEventListener('input', syncPassengerLuggageLimits);
+    adultsInput.addEventListener('change', syncPassengerLuggageLimits);
+    luggageInput.addEventListener('input', syncPassengerLuggageLimits);
+    luggageInput.addEventListener('change', syncPassengerLuggageLimits);
+    syncPassengerLuggageLimits();
+
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      syncPassengerLuggageLimits();
       hideLocationError();
       if (!byId('pickup_place_id').value || !byId('destination_place_id').value) {
         showLocationError();

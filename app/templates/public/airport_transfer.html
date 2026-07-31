@@ -557,10 +557,13 @@
         const addBtn = document.getElementById(addBtnId);
         const label = document.getElementById(labelId);
         const hiddenInput = document.getElementById(hiddenInputId);
-        let count = initialVal;
-
+        function currentCount() {
+          const parsed = parseInt(hiddenInput.value, 10);
+          return Number.isInteger(parsed) ? parsed : initialVal;
+        }
         if (subBtn && addBtn && label && hiddenInput) {
           subBtn.addEventListener("click", function() {
+            let count = currentCount();
             if (count > minVal) {
               count--;
               label.textContent = count;
@@ -568,6 +571,7 @@
             }
           });
           addBtn.addEventListener("click", function() {
+            let count = currentCount();
             if (count < maxVal) {
               count++;
               label.textContent = count;
@@ -576,6 +580,26 @@
           });
         }
       }
+
+      function syncPassengerLuggageLimits() {
+        const adultsInput = document.getElementById("adults_count");
+        const luggageInput = document.getElementById("luggage_count");
+        const luggageLabel = document.getElementById("label-luggage");
+        const luggageAdd = document.getElementById("btn-luggage-add");
+        if (!adultsInput || !luggageInput || !luggageLabel || !luggageAdd) return;
+        const adults = Math.max(1, parseInt(adultsInput.value, 10) || 1);
+        const luggage = Math.min(adults, Math.max(0, parseInt(luggageInput.value, 10) || 0));
+        luggageInput.value = String(luggage);
+        luggageLabel.textContent = String(luggage);
+        luggageAdd.disabled = luggage >= adults;
+        luggageAdd.classList.toggle("opacity-40", luggage >= adults);
+        luggageAdd.classList.toggle("cursor-not-allowed", luggage >= adults);
+      }
+
+      ["btn-adults-sub", "btn-adults-add", "btn-luggage-sub", "btn-luggage-add"].forEach(function(id) {
+        document.getElementById(id)?.addEventListener("click", syncPassengerLuggageLimits);
+      });
+      syncPassengerLuggageLimits();
 
       const errorDiv = document.getElementById("location-error");
       function showLocationError() {
@@ -831,9 +855,15 @@
             date: document.getElementById("date-input").value,
             time: document.getElementById("time-input").value,
             adults: parseInt(document.getElementById("adults_count").value, 10) || 2,
-            luggage: parseInt(document.getElementById("luggage_count").value, 10) || 2,
+            luggage: Number(document.getElementById("luggage_count").value),
             selected_stop_place_ids: []
           };
+
+          if (payload.luggage > payload.adults) {
+            alert("Luggage cannot exceed the number of passengers.");
+            syncPassengerLuggageLimits();
+            return;
+          }
 
           // Disable submit button and show loading spinner
           const submitBtn = document.getElementById("submit-btn");

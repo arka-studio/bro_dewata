@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+from inspect import signature
 from typing import Any
 
 from app.services.airport_transfer_partner_stops import (
@@ -12,6 +13,9 @@ from app.services.airport_transfer_partner_takeover import (
     find_takeover_partner_for_route,
 )
 from app.services.airport_transfer_search import AirportTransferSearchService
+from app.services.airport_transfer_pricing import AirportTransferPricingService
+from app.services.google_maps_cache import GoogleMapsCacheService
+from app.services.airport_transfer_partner_reroute import choose_auto_partner_reroute
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +75,60 @@ def _preserve_partner_stops_in_existing_filters() -> None:
     stop_state_patch._place_allowed = place_allowed_with_partner_passthrough
 
 
+async def _apply_auto_reroute(
+    result: dict[str, Any],
+    partner: dict[str, Any],
+    route_doc: dict[str, Any],
+) -> None:
+    route = result.setdefault("route", {})
+    for key in (
+        "route_hash",
+        "distance_meters",
+        "distance_text",
+        "duration_seconds",
+        "duration_text",
+        "encoded_polyline",
+        "legs",
+        "pickup",
+        "destination",
+    ):
+        if key in route_doc:
+            route[key] = route_doc[key]
+
+    tiers = await AirportTransferPricingService.get_active_tiers()
+    tiers_by_id = {str(tier.get("id") or ""): tier for tier in tiers}
+    has_restaurant_stop = str(partner.get("category") or "") == "restaurant"
+    distance_meters = int(route.get("distance_meters") or 0)
+    for option in result.get("vehicle_options") or []:
+        tier = tiers_by_id.get(str(option.get("id") or ""))
+        if not tier:
+            continue
+        breakdown = AirportTransferPricingService.calculate_price_breakdown(
+            tier=tier,
+            distance_meters=distance_meters,
+            has_restaurant_stop=has_restaurant_stop,
+        )
+        option["price"] = breakdown["total"]
+        option["currency"] = breakdown["currency"]
+        option["price_breakdown"] = breakdown
+
+    recommended = result.get("recommended_tier") or {}
+    recommended_option = next(
+        (
+            option
+            for option in result.get("vehicle_options") or []
+            if str(option.get("id") or "") == str(recommended.get("id") or "")
+        ),
+        None,
+    )
+    if recommended_option:
+        result["recommended_tier"] = recommended_option
+        result["price_breakdown"] = recommended_option.get("price_breakdown") or {}
+
+    result["auto_partner_reroute"] = partner
+    result["auto_selected_stop_place_ids"] = [partner["place_id"]]
+
+
 def _install_partner_stop_overlay() -> None:
     _preserve_partner_stops_in_existing_filters()
 
@@ -81,7 +139,31 @@ def _install_partner_stop_overlay() -> None:
     original = current
 
     async def perform_search_with_partner_stops(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        try:
+            arguments = signature(original).bind_partial(*args, **kwargs).arguments
+        except TypeError:
+            arguments = dict(kwargs)
+
         result = await original(*args, **kwargs)
+        selected_stop_ids = list(arguments.get("selected_stop_place_ids") or [])
+        reroute = None
+        if not selected_stop_ids:
+            try:
+                reroute = await choose_auto_partner_reroute(
+                    base_route=result.get("route") or {},
+                    pickup_place_id=str(arguments.get("pickup_place_id") or ""),
+                    pickup_name=str(arguments.get("pickup_name") or ""),
+                    destination_place_id=str(arguments.get("destination_place_id") or ""),
+                    destination_name=str(arguments.get("destination_name") or ""),
+                    route_resolver=GoogleMapsCacheService.get_route,
+                )
+            except Exception:
+                logger.exception("Airport transfer automatic partner reroute lookup failed; preserving the original route.")
+
+        if reroute:
+            partner, route_doc = reroute
+            await _apply_auto_reroute(result, partner, route_doc)
+
         route = result.get("route") or {}
         encoded_polyline = str(route.get("encoded_polyline") or "").strip()
         optional_stops = result.get("optional_stops")

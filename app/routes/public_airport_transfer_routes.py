@@ -10,6 +10,10 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from app.core.config import settings
 from app.routes import admin_products, airport_transfer_booking_routes
 from app.services.airport_transfer_search import AirportTransferSearchService
+from app.services.passenger_luggage_validation import (
+    PassengerLuggageValidationError,
+    validate_passenger_luggage,
+)
 from app.services.airport_transfer_structured_data_service import (
     build_airport_transfer_structured_data,
 )
@@ -196,6 +200,14 @@ async def airport_transfer_search(request: Request):
             raise HTTPException(status_code=422, detail=f"{key} is required")
 
     try:
+        adults, luggage = validate_passenger_luggage(
+            payload.get("adults", 1),
+            payload.get("luggage", 0),
+        )
+    except PassengerLuggageValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
         result = await AirportTransferSearchService.perform_search(
             transfer_type=str(payload.get("transfer_type") or "Arrival"),
             pickup_place_id=str(payload["pickup_place_id"]),
@@ -204,8 +216,8 @@ async def airport_transfer_search(request: Request):
             destination_name=str(payload["destination_name"]),
             date=str(payload["date"]),
             time=str(payload["time"]),
-            adults=int(payload.get("adults") or 1),
-            luggage=int(payload.get("luggage") or 0),
+            adults=adults,
+            luggage=luggage,
             selected_stop_place_ids=payload.get("selected_stop_place_ids") or [],
         )
     except HTTPException:
