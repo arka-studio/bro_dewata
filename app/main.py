@@ -6,6 +6,7 @@ Main application entry point.
 import html
 import json
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from urllib.parse import quote
@@ -78,6 +79,7 @@ app.add_middleware(
 )
 
 # Static files (uploads, css, js, …)
+mimetypes.add_type("image/webp", ".webp")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Jinja2 templates
