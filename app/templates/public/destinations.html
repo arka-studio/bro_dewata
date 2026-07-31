@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+{% set destinations_base_url = BASE_URL|default('https://brodewata.com', true)|trim %}
+<link rel="canonical" href="{{ destinations_base_url.rstrip('/') }}/destinations/">
+{% include "public/partials/_destinations_hub_json_ld.html" %}
+<link rel="icon" type="image/webp" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+<link rel="apple-touch-icon" href="/static/uploads/logos/LOGO%20VERTIKAL.webp">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {background: "#f8f9fa", "surface-container-lowest": "#ffffff", "on-surface": "#191c1d", "outline-variant": "#bccbb9", "primary-container": "#00b14f", "on-primary-container": "#003a15", "surface-container": "#edeeef", "surface-container-high": "#e7e8e9", "surface": "#f8f9fa", "outline": "#6d7b6c", "secondary": "#575e70", "primary": "#006e2e", "on-primary": "#ffffff"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {"margin-mobile": "20px", "margin-desktop": "64px", "gutter": "24px", "container-max": "1280px", "unit": "8px"}, fontFamily: {caption: ["Inter"], "body-lg": ["Inter"], "display-lg": ["Inter"], "label-md": ["Inter"], "headline-lg-mobile": ["Inter"], "headline-lg": ["Inter"], "body-md": ["Inter"], "headline-md": ["Inter"]}, fontSize: {caption: ["12px", {lineHeight: "16px", fontWeight: "500"}], "body-lg": ["18px", {lineHeight: "28px", fontWeight: "400"}], "display-lg": ["48px", {lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700"}], "label-md": ["14px", {lineHeight: "20px", letterSpacing: "0.05em", fontWeight: "600"}], "headline-lg-mobile": ["28px", {lineHeight: "36px", fontWeight: "700"}], "headline-lg": ["32px", {lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "700"}], "body-md": ["16px", {lineHeight: "24px", fontWeight: "400"}], "headline-md": ["24px", {lineHeight: "32px", fontWeight: "600"}]}}}};</script>
+<style>.hide-scrollbar::-webkit-scrollbar{display:none}.hide-scrollbar{-ms-overflow-style:none;scrollbar-width:none}.glass-card{background:rgba(255,255,255,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.5)}.soft-shadow{box-shadow:0 10px 15px -3px rgba(0,0,0,.05)}</style>
+</head><body class="bg-background text-on-background font-body-md text-body-md antialiased">
+<nav class="bg-surface/90 backdrop-blur-xl sticky top-0 w-full z-50 border-b border-outline-variant/30 shadow-sm">
+  <div class="flex items-center justify-between px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
+    <a class="flex items-center text-primary tracking-tight" href="/" aria-label="Bro Dewata home">
+      <img class="h-[50px] w-auto max-w-[178px] object-contain" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata">
+    </a>
+    <div class="hidden md:flex items-center space-x-8">
+      <a class="text-secondary hover:text-primary transition-colors font-label-md text-label-md" href="/">Home</a>
+      <a class="text-secondary hover:text-primary transition-colors font-label-md text-label-md" href="/transportation">Transportation</a>
+      <a class="text-secondary hover:text-primary transition-colors font-label-md text-label-md" href="/packages">Packages</a>
+    </div>
+    <a href="https://wa.me/" class="hidden md:block bg-primary text-on-primary px-6 py-2 rounded-full font-label-md text-label-md hover:bg-primary-container active:scale-95 duration-200 transition-all">Contact</a>
+  </div>
+</nav>
+<main class="w-full">
+  <section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-16 pb-8 md:pt-24 md:pb-12">
+    <div class="max-w-3xl">
+      <span class="block font-label-md text-label-md text-primary mb-4 tracking-widest uppercase">Destinations</span>
+      <h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-display-lg md:text-display-lg text-on-surface mb-6">{{ hero_title }}</h1>
+      <div class="w-20 h-1 bg-primary rounded-full mb-6"></div>
+      <p class="font-body-lg text-body-lg text-secondary">{{ hero_subtitle }}</p>
+    </div>
+  </section>
+  <section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-24">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+      {% for area in areas %}
+      <a href="{{ area.href }}" class="group block rounded-3xl border border-outline-variant/50 overflow-hidden bg-surface-container-lowest shadow-sm hover:shadow-lg transition-all duration-300">
+        <div class="relative h-64 overflow-hidden bg-surface-container">
+          {% if area.image_url %}
+          <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="{{ area.image_url }}" alt="{{ area.name }}">
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center text-primary/40">
+            <span class="material-symbols-outlined text-6xl">image</span>
+          </div>
+          {% endif %}
+        </div>
+        <div class="p-6">
+          <h2 class="font-headline-md text-headline-md text-on-surface mb-3">{{ area.name }}</h2>
+          <p class="font-body-md text-body-md text-secondary mb-6">{{ area.short_description }}</p>
+          <div class="flex items-center justify-between gap-4 text-secondary text-sm">
+            <span>{{ area.property_count }} destinations</span>
+            <span class="font-label-md text-label-md text-primary">Explore <span class="material-symbols-outlined text-[18px]">arrow_forward</span></span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+</body></html>

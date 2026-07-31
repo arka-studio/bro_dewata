@@ -326,3 +326,16 @@ if len(router.routes) >= 2:
     category_route = router.routes.pop()
     router.routes.insert(0, category_route)
     router.routes.insert(1, data_route)
+
+    # Ensure literal area routes win over the generic category wildcard routes.
+    area_route_index = next(
+        (idx for idx, route in enumerate(router.routes) if getattr(route, "path", "") == "/areas/{area_slug}"),
+        None,
+    )
+    if area_route_index is not None:
+        area_route = router.routes.pop(area_route_index)
+        generic_index = next(
+            (idx for idx, route in enumerate(router.routes) if getattr(route, "path", "").startswith("/{category_slug}")),
+            0,
+        )
+        router.routes.insert(generic_index, area_route)

@@ -76,6 +76,64 @@ def _rating_from_property(prop: dict) -> str | None:
 
     return f"{rating:.1f}"
 
+
+def _build_destination_card(prop: dict, fallback_type: str) -> dict:
+    address = prop.get("alamat") or {}
+    images = prop.get("images") or []
+    location = ", ".join(part for part in [address.get("kabupaten"), address.get("provinsi")] if part) or "Bali"
+
+    description = prop.get("meta_data", {}).get("description")
+    if not description:
+        html_content = prop.get("konten_halaman_website") or ""
+        text_content = html_content.replace("<p>", "").replace("</p>", "").replace("<b>", "").replace("</b>", "").replace("<br>", " ").strip()
+        description = text_content[:150] + "..." if len(text_content) > 150 else text_content
+
+    prop_slug = prop.get("slug") or ""
+    prop_tipe = prop.get("tipe_produk") or fallback_type
+    prop_cat_slug = str(prop_tipe).replace("_", "-")
+    card_href = f"/destinations/{prop_cat_slug}/{prop_slug}" if prop_slug else f"/destinations/{prop_cat_slug}"
+
+    return {
+        "name": prop.get("nama_tempat") or prop_slug or "Untitled Destination",
+        "slug": prop_slug,
+        "category": _humanize_label(prop.get("tipe_produk")),
+        "location": location,
+        "description": description,
+        "image": _image_url(images[0] if images else None),
+        "href": card_href,
+        "rating": _rating_from_property(prop),
+    }
+
+
+async def _property_counts_by_area() -> dict[str, int]:
+    counts: dict[str, int] = {}
+    cursor = get_collection("properties").aggregate(
+        [
+            {
+                "$match": {
+                    "area_slug": {"$type": "string", "$ne": ""},
+                    "is_published": {"$ne": False},
+                    "hidden": {"$ne": True},
+                }
+            },
+            {"$group": {"_id": "$area_slug", "count": {"$sum": 1}}},
+        ]
+    )
+    for row in await cursor.to_list(length=5000):
+        slug = str(row.get("_id") or "").strip()
+        if slug:
+            counts[slug] = int(row.get("count") or 0)
+    return counts
+
+
+async def _load_destination_areas() -> list[dict]:
+    collection = get_collection("destination_areas")
+    docs = await collection.find(
+        {"is_published": True, "is_archived": {"$ne": True}}
+    ).sort([("display_order", 1), ("name", 1)]).to_list(length=1000)
+    return docs
+
+
 PAGE_SIZE = 9
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 
@@ -102,6 +160,87 @@ def _normalize_ai_html(value: str | None) -> str:
     html = re.sub(r"```$", "", html).strip()
     html = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html)
     return html
+
+
+@router.get("/", response_class=HTMLResponse)
+async def destinations_hub(request: Request):
+    areas = await _load_destination_areas()
+    property_counts = await _property_counts_by_area()
+
+    cards = []
+    for area in areas:
+        slug = str(area.get("slug") or "").strip()
+        if not slug:
+            continue
+        cards.append({
+            "name": str(area.get("name") or "Untitled Area"),
+            "slug": slug,
+            "short_description": str(area.get("short_description") or ""),
+            "image_url": str(area.get("image_url") or ""),
+            "property_count": property_counts.get(slug, 0),
+            "href": f"/destinations/areas/{slug}",
+        })
+
+    return templates.TemplateResponse(
+        "public/destinations.html",
+        {
+            "request": request,
+            "title": "Bali Destinations | Bro Dewata",
+            "description": "Browse Bali destination areas, curated places, and travel inspirations from Bro Dewata.",
+            "hero_title": "Bali Destination Areas",
+            "hero_subtitle": "Explore curated Bali destination areas and discover the best places across the island.",
+            "areas": cards,
+        },
+    )
+
+
+@router.get("/areas/{area_slug}", response_class=HTMLResponse)
+async def destination_area(request: Request, area_slug: str):
+    area = await get_collection("destination_areas").find_one(
+        {"slug": area_slug, "is_published": True, "is_archived": {"$ne": True}}
+    )
+    if not area:
+        return templates.TemplateResponse(
+            "public/404.html",
+            {
+                "request": request,
+                "title": "Destination area not found",
+                "message": "We couldn’t find this destination area.",
+            },
+            status_code=404,
+        )
+
+    properties_col = get_collection("properties")
+    query = {
+        "area_slug": area_slug,
+        "is_published": {"$ne": False},
+        "hidden": {"$ne": True},
+    }
+    docs = await properties_col.find(query).to_list(length=5000)
+    docs.sort(key=_home_sort_key, reverse=True)
+    destinations = [_build_destination_card(prop, "destination") for prop in docs]
+
+    area_name = str(area.get("name") or area_slug.replace("-", " ").title())
+    seo_title = str(area.get("seo_title") or f"{area_name} Destinations | Bro Dewata")
+    seo_description = str(area.get("seo_description") or area.get("short_description") or f"Discover curated destinations in {area_name} with Bro Dewata.")
+
+    context = {
+        "request": request,
+        "title": seo_title,
+        "description": seo_description,
+        "hero_title": area_name,
+        "hero_subtitle": str(area.get("short_description") or ""),
+        "area": {
+            "name": area_name,
+            "slug": area_slug,
+            "image_url": str(area.get("image_url") or ""),
+            "property_count": len(destinations),
+            "short_description": str(area.get("short_description") or ""),
+        },
+        "destinations": destinations,
+    }
+
+    return templates.TemplateResponse("public/destination_area.html", context)
 
 
 @router.get("/{category_slug}", response_class=HTMLResponse)

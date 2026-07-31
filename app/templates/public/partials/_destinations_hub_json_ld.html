@@ -1,0 +1,95 @@
+{% set base_url = BASE_URL|default('https://brodewata.com', true)|trim %}
+{% set base_url = base_url.rstrip('/') %}
+{% set home_url = base_url ~ '/' %}
+{% set page_url = base_url ~ '/destinations/' %}
+{% set organization_id = home_url ~ '#organization' %}
+{% set website_id = home_url ~ '#website' %}
+{% set webpage_id = page_url ~ '#webpage' %}
+{% set item_list_id = page_url ~ '#item-list' %}
+{% set breadcrumb_id = page_url ~ '#breadcrumb' %}
+<script id="destinations-hub-json-ld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TravelAgency",
+      "@id": {{ organization_id|tojson }},
+      "name": "Bro Dewata",
+      "legalName": "PT BERSAMA BISA ADA",
+      "url": {{ home_url|tojson }},
+      "logo": {
+        "@type": "ImageObject",
+        "url": {{ (base_url ~ '/static/uploads/logos/LOGO%20VERTIKAL.webp')|tojson }}
+      },
+      "areaServed": {
+        "@type": "AdministrativeArea",
+        "name": "Bali"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": {{ website_id|tojson }},
+      "url": {{ home_url|tojson }},
+      "name": "Bro Dewata",
+      "publisher": {"@id": {{ organization_id|tojson }}},
+      "inLanguage": "en"
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": {{ webpage_id|tojson }},
+      "url": {{ page_url|tojson }},
+      "name": {{ title|tojson }},
+      "description": {{ description|tojson }},
+      "isPartOf": {"@id": {{ website_id|tojson }}},
+      "publisher": {"@id": {{ organization_id|tojson }}},
+      "breadcrumb": {"@id": {{ breadcrumb_id|tojson }}},
+      "mainEntity": {"@id": {{ item_list_id|tojson }}},
+      "inLanguage": "en"
+    },
+    {
+      "@type": "ItemList",
+      "@id": {{ item_list_id|tojson }},
+      "name": "Bali destination areas",
+      "numberOfItems": {{ areas|length }},
+      "itemListOrder": "https://schema.org/ItemListOrderAscending",
+      "itemListElement": [
+        {% for area in areas %}
+        {% set area_url = base_url ~ area.href %}
+        {
+          "@type": "ListItem",
+          "position": {{ loop.index }},
+          "name": {{ area.name|tojson }},
+          "url": {{ area_url|tojson }},
+          "item": {
+            "@type": "CollectionPage",
+            "@id": {{ (area_url ~ '#webpage')|tojson }},
+            "url": {{ area_url|tojson }},
+            "name": {{ area.name|tojson }}{% if area.short_description %},
+            "description": {{ area.short_description|tojson }}{% endif %}{% if area.image_url %},
+            "image": {{ (area.image_url if area.image_url.startswith('http') else base_url ~ area.image_url)|tojson }}{% endif %}
+          }
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": {{ breadcrumb_id|tojson }},
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": {{ home_url|tojson }}
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Destinations",
+          "item": {{ page_url|tojson }}
+        }
+      ]
+    }
+  ]
+}
+</script>

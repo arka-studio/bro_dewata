@@ -18,6 +18,10 @@ from app.services.image_variant_service import (
     gallery_image_payloads,
     image_variant_enabled_for_slug,
 )
+from app.services.property_image_request_service import (
+    enqueue_missing_property_images,
+    property_needs_image_request,
+)
 
 router = public_destinations.router
 _original_detail_endpoint = detail_patch.destination_detail_gallery_refactor
@@ -221,9 +225,17 @@ async def destination_detail_with_image_variants(
 ):
     variant_state: str | None = None
     variants_pending = False
-    if image_variant_enabled_for_slug(property_slug):
-        doc = await get_collection("properties").find_one({"slug": property_slug})
-        if doc:
+    image_request_state: str | None = None
+    doc = await get_collection("properties").find_one({"slug": property_slug})
+    if doc:
+        if property_needs_image_request(doc):
+            image_request_state = (
+                "pending"
+                if await enqueue_missing_property_images(doc)
+                else "already-requested"
+            )
+
+        if image_variant_enabled_for_slug(property_slug):
             if destination_needs_image_variants(doc):
                 variants_pending = await enqueue_image_variant_job(doc)
                 variant_state = "pending" if variants_pending else "unavailable"
@@ -235,6 +247,8 @@ async def destination_detail_with_image_variants(
         response.headers["Cache-Control"] = "no-store, max-age=0"
     if variant_state:
         response.headers["X-Bro-Dewata-Image-Variants"] = variant_state
+    if image_request_state:
+        response.headers["X-Bro-Dewata-Image-Request"] = image_request_state
     return response
 
 
