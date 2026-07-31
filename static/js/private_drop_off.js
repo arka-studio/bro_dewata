@@ -90,19 +90,49 @@
     if (!form) return;
     const adultsInput = byId('adults');
     const luggageInput = byId('luggage');
+    const adultsLabel = byId('adults-label');
+    const luggageLabel = byId('luggage-label');
+    const adultsSub = byId('adults-sub');
+    const adultsAdd = byId('adults-add');
+    const luggageSub = byId('luggage-sub');
+    const luggageAdd = byId('luggage-add');
+    const MAX_ADULTS = 10;
 
-    function syncPassengerLuggageLimits() {
-      const adults = Math.max(1, Math.trunc(Number(adultsInput.value) || 1));
-      const luggage = Math.min(adults, Math.max(0, Math.trunc(Number(luggageInput.value) || 0)));
-      adultsInput.value = String(adults);
-      luggageInput.max = String(adults);
-      luggageInput.value = String(luggage);
+    function setButtonState(button, disabled) {
+      button.disabled = disabled;
+      button.classList.toggle('opacity-40', disabled);
+      button.classList.toggle('cursor-not-allowed', disabled);
     }
 
-    adultsInput.addEventListener('input', syncPassengerLuggageLimits);
-    adultsInput.addEventListener('change', syncPassengerLuggageLimits);
-    luggageInput.addEventListener('input', syncPassengerLuggageLimits);
-    luggageInput.addEventListener('change', syncPassengerLuggageLimits);
+    function syncPassengerLuggageLimits() {
+      const adults = Math.min(MAX_ADULTS, Math.max(1, Math.trunc(Number(adultsInput.value) || 1)));
+      const luggage = Math.min(adults, Math.max(0, Math.trunc(Number(luggageInput.value) || 0)));
+      adultsInput.value = String(adults);
+      luggageInput.value = String(luggage);
+      adultsLabel.textContent = String(adults);
+      luggageLabel.textContent = String(luggage);
+      setButtonState(adultsSub, adults <= 1);
+      setButtonState(adultsAdd, adults >= MAX_ADULTS);
+      setButtonState(luggageSub, luggage <= 0);
+      setButtonState(luggageAdd, luggage >= adults);
+    }
+
+    adultsSub.addEventListener('click', function () {
+      adultsInput.value = String(Number(adultsInput.value) - 1);
+      syncPassengerLuggageLimits();
+    });
+    adultsAdd.addEventListener('click', function () {
+      adultsInput.value = String(Number(adultsInput.value) + 1);
+      syncPassengerLuggageLimits();
+    });
+    luggageSub.addEventListener('click', function () {
+      luggageInput.value = String(Number(luggageInput.value) - 1);
+      syncPassengerLuggageLimits();
+    });
+    luggageAdd.addEventListener('click', function () {
+      luggageInput.value = String(Number(luggageInput.value) + 1);
+      syncPassengerLuggageLimits();
+    });
     syncPassengerLuggageLimits();
 
     form.addEventListener('submit', function (event) {
