@@ -1,20 +1,20 @@
 {% extends "admin/layouts/admin_base.html" %}
-{% block title %}Rental Units — Bro Dewata Admin{% endblock %}
-{% block page_title %}Rental Units{% endblock %}
+{% block title %}Rental Categories — Bro Dewata Admin{% endblock %}
+{% block page_title %}Rental Categories{% endblock %}
 {% block content %}
 <div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total }}</h3><p>Total Units</p></div><i class="small-box-icon bi bi-car-front"></i></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total }}</h3><p>Total Categories</p></div><i class="small-box-icon bi bi-car-front"></i></div></div>
   <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-success"><div class="inner"><h3>{{ stats.available }}</h3><p>Available</p></div><i class="small-box-icon bi bi-check-circle"></i></div></div>
   <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-info"><div class="inner"><h3>{{ stats.booked }}</h3><p>Booked</p></div><i class="small-box-icon bi bi-calendar-check"></i></div></div>
   <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-warning"><div class="inner"><h3>{{ stats.maintenance }}</h3><p>Maintenance</p></div><i class="small-box-icon bi bi-tools"></i></div></div>
 </div>
-{% if request.query_params.get('deleted') %}<div class="alert alert-success">Rental unit removed. R2 images removed: {{ request.query_params.get('deleted_images') or 0 }}.</div>{% endif %}
+{% if request.query_params.get('deleted') %}<div class="alert alert-success">Rental category removed. R2 images removed: {{ request.query_params.get('deleted_images') or 0 }}.</div>{% endif %}
 {% if not r2_configured %}<div class="alert alert-warning">R2 is not fully configured. Image upload/remove needs R2 env values.</div>{% endif %}
 <div class="card card-outline card-primary">
-  <div class="card-header"><h3 class="card-title">Unit Registry</h3><div class="card-tools"><a href="/admin/rental/units/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Unit</a></div></div>
-  <div class="card-body border-bottom"><form method="get" class="row g-2 align-items-end"><div class="col-md-5"><label class="form-label small text-muted">Search</label><input name="q" value="{{ current_q }}" class="form-control" placeholder="Unit, brand, vendor"></div><div class="col-md-3"><label class="form-label small text-muted">Status</label><select name="status" class="form-select"><option value="all">All</option>{% for item in unit_statuses %}<option value="{{ item }}" {% if current_status == item %}selected{% endif %}>{{ item|replace('_',' ')|title }}</option>{% endfor %}</select></div><div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit">Filter</button></div><div class="col-md-2 d-grid"><a class="btn btn-outline-secondary" href="/admin/rental/units">Reset</a></div></form></div>
+  <div class="card-header"><h3 class="card-title">Category Registry</h3><div class="card-tools"><a href="/admin/rental/units/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Category</a></div></div>
+  <div class="card-body border-bottom"><form method="get" class="row g-2 align-items-end"><div class="col-md-5"><label class="form-label small text-muted">Search</label><input name="q" value="{{ current_q }}" class="form-control" placeholder="Category, brand, vendor"></div><div class="col-md-3"><label class="form-label small text-muted">Status</label><select name="status" class="form-select"><option value="all">All</option>{% for item in unit_statuses %}<option value="{{ item }}" {% if current_status == item %}selected{% endif %}>{{ item|replace('_',' ')|title }}</option>{% endfor %}</select></div><div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit">Filter</button></div><div class="col-md-2 d-grid"><a class="btn btn-outline-secondary" href="/admin/rental/units">Reset</a></div></form></div>
   <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-    <thead><tr><th>Photo</th><th>Unit</th><th>Brand / Model</th><th>Type</th><th>Transmission</th><th>Seats</th><th>Price / Day</th><th>Deposit</th><th>Min Days</th><th>Status</th><th>Vendor</th><th class="text-end">Actions</th></tr></thead>
+    <thead><tr><th>Photo</th><th>Category</th><th>Brand / Model</th><th>Type</th><th>Transmission</th><th>Seats</th><th>Stock</th><th>Price / Day</th><th>Deposit</th><th>Min Days</th><th>Status</th><th>Vendor</th><th class="text-end">Actions</th></tr></thead>
     <tbody>
     {% for unit in units %}
       <tr>
@@ -24,6 +24,7 @@
         <td>{{ unit.unit_type|replace('_',' ')|title }}</td>
         <td>{{ unit.transmission|replace('_',' ')|title }}</td>
         <td>{{ unit.passenger_capacity or '-' }}</td>
+        <td><span class="badge text-bg-light border">{{ unit.fleet_quantity or 1 }} units</span></td>
         <td>{{ unit.daily_price_text }}</td>
         <td>{{ unit.deposit_amount_text }}</td>
         <td>{{ unit.min_days }}</td>
@@ -32,14 +33,14 @@
         <td class="text-end">
           <div class="d-flex justify-content-end gap-1">
             <a class="btn btn-sm btn-outline-primary" href="/admin/rental/units/{{ unit.slug }}/edit"><i class="bi bi-pencil"></i></a>
-            <form method="post" action="/admin/rental/units/{{ unit.slug }}/delete" onsubmit="return confirm('Remove this rental unit and its R2 images?');">
+            <form method="post" action="/admin/rental/units/{{ unit.slug }}/delete" onsubmit="return confirm('Remove this vehicle category and its R2 images?');">
               <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>
           </div>
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="12" class="text-center py-5 text-muted">No rental units found.</td></tr>
+      <tr><td colspan="12" class="text-center py-5 text-muted">No vehicle categories found.</td></tr>
     {% endfor %}
     </tbody>
   </table></div></div>

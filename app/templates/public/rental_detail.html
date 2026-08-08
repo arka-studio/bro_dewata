@@ -149,6 +149,19 @@
           </div>
         </article>
 
+        {% if unit.example_models %}
+        <article class="card">
+          <p class="eyebrow">Vehicle Category</p>
+          <h2>Models in This Category</h2>
+          <p class="prose" style="margin-bottom:12px">You are reserving a vehicle class/category. The vehicle delivered will be one of these models or a similar vehicle in the same category:</p>
+          <div class="chips">
+            {% for model_name in unit.example_models %}
+            <span class="chip"><span class="material-symbols-outlined">directions_car</span>{{ model_name }}</span>
+            {% endfor %}
+          </div>
+        </article>
+        {% endif %}
+
         <article class="card">
           <p class="eyebrow">Rental Terms</p>
           <h2>Before You Reserve</h2>

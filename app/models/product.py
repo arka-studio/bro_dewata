@@ -37,12 +37,15 @@ class TransportDetail(MongoBaseModel):
     """FR-10: Transport-specific unit details."""
     unit_type: str = Field(..., description="e.g., Luxury SUV, Minivan")
     tier: str = Field(default="STANDARD", description="STANDARD, PREMIUM, or LUXURY")
-    brand: str = Field(..., description="e.g., Toyota")
-    model: str = Field(..., description="e.g., Alphard")
-    plate_number: str = Field(...)
-    exterior_photo_url: str = Field(...)
-    interior_photo_url: str = Field(...)
+    brand: str = Field(default="", description="e.g., Toyota")
+    model: str = Field(default="", description="e.g., Alphard")
+    plate_number: Optional[str] = Field(default=None)
+    exterior_photo_url: Optional[str] = Field(default=None)
+    interior_photo_url: Optional[str] = Field(default=None)
     specifications: TransportSpecifications = Field(default_factory=TransportSpecifications)
+    example_models: List[str] = Field(default_factory=list, description="Models in this group, e.g., ['Avanza', 'Xenia', 'Ertiga']")
+    fleet_quantity: int = Field(default=1, ge=1, description="Total fleet stock for this vehicle group")
+    is_group_booking: bool = Field(default=True, description="True if booking a vehicle group/category ('or Similar')")
 
 
 class ActivityDetail(MongoBaseModel):

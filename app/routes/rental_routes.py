@@ -33,6 +33,7 @@ from app.services.rental_pricing_service import (
     calculate_rental_pricing,
     rental_payment_item_details,
 )
+from app.services.rental_delivery_zone_service import match_delivery_zone
 
 router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
@@ -98,14 +99,18 @@ def _rental_unit(product: dict, tier_by_id: dict) -> dict:
 
     daily_price = tier_rental_pricing.get("daily_price") or product_rental_pricing.get("daily_price") or 0
     min_days = tier_rental_pricing.get("min_days") or product_rental_pricing.get("min_days") or 1
-    deposit_amount = tier_rental_pricing.get("deposit_amount") or product_rental_pricing.get("deposit_amount") or 0
+    deposit_amount = tier_rental_pricing.get("deposit_amount") or product_rental_pricing.get("deposit_amount") or 100
     delivery_fee = tier_rental_pricing.get("delivery_fee") or product_rental_pricing.get("delivery_fee") or 0
 
-    name = product.get("name") or transport.get("model") or "Rental Unit"
+    raw_name = product.get("name") or transport.get("model") or "Rental Unit"
+    name = raw_name if raw_name.lower().endswith("or similar") else f"{raw_name} or Similar"
     exterior = transport.get("exterior_photo_url")
     interior = transport.get("interior_photo_url")
     cover = product.get("cover_url") or exterior or interior or tier.get("cover_url")
     gallery_urls = _gallery_urls(product)
+
+    example_models = transport.get("example_models") or product.get("example_models") or []
+    fleet_quantity = transport.get("fleet_quantity") or product.get("fleet_quantity") or 1
 
     return {
         "name": name,
@@ -117,6 +122,9 @@ def _rental_unit(product: dict, tier_by_id: dict) -> dict:
         "tier_label": tier.get("label") or _label(tier_id, "Tier"),
         "brand": transport.get("brand") or "",
         "model": transport.get("model") or "",
+        "example_models": example_models,
+        "fleet_quantity": fleet_quantity,
+        "is_group_booking": True,
         "cover_url": _image_url(cover),
         "exterior_photo_url": _image_url(exterior or cover),
         "interior_photo_url": _image_url(interior or cover),
@@ -128,13 +136,13 @@ def _rental_unit(product: dict, tier_by_id: dict) -> dict:
         "min_days": min_days,
         "deposit_amount": deposit_amount,
         "delivery_fee": delivery_fee,
-        "transmission": _label(rental.get("transmission"), "On request"),
-        "fuel": _label(rental.get("fuel"), "On request"),
-        "rental_type": _label(rental.get("rental_type"), "Self Drive"),
+        "transmission": _label(rental.get("transmission"), "Automatic"),
+        "fuel": _label(rental.get("fuel"), "Petrol"),
+        "rental_type": "Self Drive",
         "passenger_capacity": specs.get("passenger_capacity") or 0,
         "luggage_capacity": specs.get("luggage_capacity") or 0,
-        "documents_required": rental.get("documents_required") or ["SIM A", "KTP / Passport"],
-        "terms": rental.get("terms") or ["Price excludes fuel", "Unit availability will be confirmed via WhatsApp"],
+        "documents_required": rental.get("documents_required") or ["International Driving Permit (SIM International)", "Passport"],
+        "terms": rental.get("terms") or ["Price excludes fuel", "Self Drive (Lepas Kunci) rental", "Refundable Security Deposit: $100"],
         "is_available_on_request": rental.get("is_available_on_request", True),
         "amenities": product.get("amenities") or [],
         "whatsapp_url": _availability_url(name),
@@ -156,7 +164,7 @@ def _unit_is_rentable(product: dict) -> tuple[bool, str]:
     rental = product.get("rental") or {}
     unit_status = str(rental.get("unit_status") or product.get("unit_status") or "available").strip().lower()
     if unit_status not in {"available", ""}:
-        return False, f"This unit is currently {unit_status.replace('_', ' ')}."
+        return False, f"This vehicle group is currently {unit_status.replace('_', ' ')}."
     return True, ""
 
 
@@ -185,6 +193,7 @@ async def rental_page(request: Request):
             "rental_units": rental_units,
             "featured_unit": featured_unit,
             "whatsapp_number": _whatsapp_number(),
+            "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
         },
     )
 
@@ -203,6 +212,7 @@ async def rental_availability_api(request: Request, slug: str):
     if not doc:
         return JSONResponse({"ok": False, "message": "Rental unit not found."}, status_code=404)
 
+    fleet_quantity = (doc.get("transport") or {}).get("fleet_quantity") or doc.get("fleet_quantity") or 1
     start = request.query_params.get("start") or request.query_params.get("start_date")
     end = request.query_params.get("end") or request.query_params.get("end_date")
     if not start or not end:
@@ -211,7 +221,7 @@ async def rental_availability_api(request: Request, slug: str):
     try:
         period = parse_rental_period(start_date=start, end_date=end)
         requested_dates = rental_blocked_dates(period, include_return_day=RENTAL_INCLUDE_RETURN_DAY)
-        unavailable = await calendar_unavailable_dates(slug, period.start_date, period.end_date)
+        unavailable = await calendar_unavailable_dates(slug, period.start_date, period.end_date, fleet_quantity=fleet_quantity)
     except RentalAvailabilityError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 
@@ -246,7 +256,7 @@ async def rental_booking_page(request: Request, slug: str):
     unit = _rental_unit(doc, tier_by_id)
     images = _unit_images(unit)
 
-    return templates.TemplateResponse("public/rental_booking.html", {"request": request, "title": f"Book {unit.get('name')} | Bro Dewata", "description": f"Book your {unit.get('name')} rental in Bali online.", "unit": unit, "images": images, "whatsapp_number": _whatsapp_number(), "customer_user": customer_user, "customer_profile": profile, "customer_prefill": customer_prefill(customer_user, profile)})
+    return templates.TemplateResponse("public/rental_booking.html", {"request": request, "title": f"Book {unit.get('name')} | Bro Dewata", "description": f"Book your {unit.get('name')} rental in Bali online.", "unit": unit, "images": images, "whatsapp_number": _whatsapp_number(), "customer_user": customer_user, "customer_profile": profile, "customer_prefill": customer_prefill(customer_user, profile), "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY})
 
 
 @router.post("/transportation/rental/{slug}/book", tags=["Transportation"])
@@ -266,6 +276,7 @@ async def create_rental_booking(request: Request, slug: str):
     tiers = await get_collection("master_tiers").find({}).to_list(length=100)
     tier_by_id = {tier.get("id"): tier for tier in tiers if tier.get("id")}
     unit = _rental_unit(doc, tier_by_id)
+    fleet_quantity = (doc.get("transport") or {}).get("fleet_quantity") or doc.get("fleet_quantity") or 1
 
     payload = await request.json()
     customer = apply_customer_prefill({"full_name": str(payload.get("full_name") or "").strip(), "whatsapp": str(payload.get("whatsapp") or "").strip(), "email": str(payload.get("email") or "").strip(), "country": str(payload.get("country") or "").strip()}, prefill)
@@ -273,25 +284,46 @@ async def create_rental_booking(request: Request, slug: str):
     name = customer.get("full_name", "")
     whatsapp = customer.get("whatsapp", "")
     country = customer.get("country", "")
-    rental_type = str(payload.get("rental_type") or "Self Drive").strip()
+    rental_type = "Self Drive"
     start_date = str(payload.get("start_date") or "").strip()
-    start_time = str(payload.get("start_time") or "").strip()
+    start_time = str(payload.get("start_time") or "09:00").strip()
     end_date = str(payload.get("end_date") or "").strip()
-    end_time = str(payload.get("end_time") or "").strip()
+    end_time = str(payload.get("end_time") or "09:00").strip()
     pickup_location = str(payload.get("pickup_location") or "").strip()
     dropoff_location = str(payload.get("dropoff_location") or "").strip()
+    is_different_return = bool(payload.get("is_different_return")) or (dropoff_location and dropoff_location != pickup_location)
+    flight_airline = str(payload.get("flight_airline") or "").strip()
     flight_number = str(payload.get("flight_number") or "").strip()
     notes = str(payload.get("notes") or "").strip()
+    
+    # Avis Flow: Add-ons & Payment Choice
+    selected_add_ons = payload.get("add_ons") or []
+    payment_option = str(payload.get("payment_option") or "pay_now").strip().lower()
 
     if not name or not whatsapp or not start_date or not end_date:
         return JSONResponse({"ok": False, "message": "Required fields are missing."}, status_code=400)
 
     try:
         period = parse_rental_period(start_date=start_date, end_date=end_date, start_time=start_time, end_time=end_time)
-        pricing = calculate_rental_pricing(unit, period, policy=RentalPricingPolicy(include_return_day=RENTAL_INCLUDE_RETURN_DAY, deposit_payable_online=False))
+
+        pickup_match = await match_delivery_zone(pickup_location)
+        dropoff_match = await match_delivery_zone(dropoff_location) if dropoff_location else pickup_match
+        zone_fee = max(pickup_match["delivery_fee"], dropoff_match["delivery_fee"])
+        zone_min_days = max(pickup_match["minimum_rental_days"], dropoff_match["minimum_rental_days"])
+
+        pricing = calculate_rental_pricing(
+            unit,
+            period,
+            policy=RentalPricingPolicy(include_return_day=RENTAL_INCLUDE_RETURN_DAY, deposit_payable_online=False),
+            selected_add_ons=selected_add_ons,
+            payment_option=payment_option,
+            is_different_return=is_different_return,
+            delivery_fee=zone_fee,
+            override_min_days=zone_min_days,
+        )
         item_details = rental_payment_item_details(unit, pricing)
         blocked_dates = rental_blocked_dates(period, include_return_day=RENTAL_INCLUDE_RETURN_DAY)
-        lock_result = await hold_unit_dates(unit_slug=slug, unit_name=unit.get("name") or slug, dates=blocked_dates, customer_uid=customer_user.get("sub"), source="public_rental", metadata={"rental_type": rental_type, "payment_required": True})
+        lock_result = await hold_unit_dates(unit_slug=slug, unit_name=unit.get("name") or slug, dates=blocked_dates, fleet_quantity=fleet_quantity, customer_uid=customer_user.get("sub"), source="public_rental", metadata={"rental_type": rental_type, "payment_required": True})
     except RentalPricingError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=422)
     except RentalAvailabilityConflict as exc:
@@ -299,11 +331,20 @@ async def create_rental_booking(request: Request, slug: str):
     except RentalAvailabilityError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 
-    full_notes_lines = [f"Rental Option: {rental_type}", f"Period: {start_date} ({start_time}) to {end_date} ({end_time})", f"Pickup: {pickup_location}", f"Drop-off: {dropoff_location}", "Payment: pending customer payment"]
-    if flight_number:
-        full_notes_lines.append(f"Flight Number: {flight_number}")
+    full_notes_lines = [
+        f"Rental Option: {rental_type}",
+        f"Payment Option: {'Pay Now (Online Discount 5% OFF)' if payment_option == 'pay_now' else 'Pay at Delivery / Counter'}",
+        f"Period: {start_date} ({start_time}) to {end_date} ({end_time})",
+        f"Pickup: {pickup_location}",
+        f"Drop-off: {dropoff_location}",
+    ]
+    if flight_airline or flight_number:
+        full_notes_lines.append(f"Flight Info: {flight_airline} {flight_number}".strip())
     if country:
         full_notes_lines.append(f"Nationality: {country}")
+    if pricing.get("add_ons_breakdown"):
+        addon_names = ", ".join(item["name"] for item in pricing["add_ons_breakdown"])
+        full_notes_lines.append(f"Selected Add-ons: {addon_names}")
     if notes:
         full_notes_lines.append(f"Customer Notes: {notes}")
 
@@ -311,7 +352,7 @@ async def create_rental_booking(request: Request, slug: str):
 
     now_utc = datetime.now(timezone.utc)
     inserted_id = ObjectId()
-    booking_code = f"BD-{now_utc.strftime('%Y%m%d')}-{str(inserted_id)[-6:].upper()}"
+    booking_code = f"BD-RENT-{now_utc.strftime('%Y%m%d')}-{str(inserted_id)[-6:].upper()}"
     payment_method_url = f"/bookings/{inserted_id}/payment-method"
     unit_cover = unit.get("cover_url") or unit.get("exterior_photo_url") or unit.get("interior_photo_url")
 
@@ -321,7 +362,7 @@ async def create_rental_booking(request: Request, slug: str):
         "booking_type": "product",
         "service_type": "rental",
         "module": "rental",
-        "status": "pending_payment",
+        "status": "pending_payment" if payment_option == "pay_now" else "confirmed",
         "payment_status": "unpaid",
         **customer_snapshot(customer_user, customer, prefill),
         "product_slug": slug,
@@ -342,12 +383,24 @@ async def create_rental_booking(request: Request, slug: str):
         "payment_item_details": item_details,
         "payment_method_url": payment_method_url,
         "payment_status_url": payment_method_url,
-        "payment": {"status": "unpaid", "gross_amount": pricing.get("payable_amount"), "currency": pricing.get("currency") or "IDR", "payment_method_url": payment_method_url},
+        "payment": {"status": "unpaid", "gross_amount": pricing.get("payable_amount"), "currency": pricing.get("currency") or "USD", "payment_method_url": payment_method_url},
         "availability": lock_payload_for_booking(lock_result, period, include_return_day=RENTAL_INCLUDE_RETURN_DAY),
         "created_at": now_utc,
         "updated_at": now_utc,
-        "status_history": [{"status": "pending_payment", "at": now_utc, "by": "system", "note": "Rental booking submitted online, unit dates held, awaiting payment"}],
-        "rental_details": {"rental_type": rental_type, "start_date": start_date, "start_time": start_time, "end_date": end_date, "end_time": end_time, "flight_number": flight_number},
+        "status_history": [{"status": "pending_payment" if payment_option == "pay_now" else "confirmed", "at": now_utc, "by": "system", "note": "Rental booking submitted online, unit dates held"}],
+        "rental_details": {
+            "rental_type": rental_type,
+            "start_date": start_date,
+            "start_time": start_time,
+            "end_date": end_date,
+            "end_time": end_time,
+            "pickup_location": pickup_location,
+            "dropoff_location": dropoff_location,
+            "flight_airline": flight_airline,
+            "flight_number": flight_number,
+            "payment_option": payment_option,
+            "add_ons": pricing.get("add_ons_breakdown") or [],
+        },
     }
 
     try:
@@ -357,4 +410,59 @@ async def create_rental_booking(request: Request, slug: str):
         await release_request_locks(lock_result.get("request_id"), reason="booking_create_failed")
         raise
 
-    return JSONResponse({"ok": True, "booking_id": str(inserted_id), "booking_code": booking_code, "status": "pending_payment", "payment_status": "unpaid", "payment_method_url": payment_method_url, "payment_status_url": payment_method_url, "availability": booking_doc.get("availability"), "pricing": pricing, "message": "Your rental dates are held. Please complete payment to confirm your booking."})
+    return JSONResponse({"ok": True, "booking_id": str(inserted_id), "booking_code": booking_code, "status": booking_doc["status"], "payment_status": "unpaid", "payment_method_url": payment_method_url, "payment_status_url": payment_method_url, "availability": booking_doc.get("availability"), "pricing": pricing, "message": "Your rental booking has been reserved successfully."})
+
+
+@router.get("/transportation/rental/manage-booking", response_class=HTMLResponse, tags=["Transportation"])
+async def rental_manage_booking_page(request: Request):
+    return templates.TemplateResponse(
+        "public/rental_manage_booking.html",
+        {
+            "request": request,
+            "title": "Manage Rental Booking | Bro Dewata",
+            "description": "View, modify, or check your Bro Dewata car rental booking status online.",
+            "whatsapp_number": _whatsapp_number(),
+        },
+    )
+
+
+@router.post("/transportation/rental/manage-booking/search", tags=["Transportation"])
+async def rental_manage_booking_search(request: Request):
+    payload = await request.json()
+    booking_code = str(payload.get("booking_code") or "").strip().upper()
+    email_or_phone = str(payload.get("email_or_phone") or "").strip().lower()
+
+    if not booking_code or not email_or_phone:
+        return JSONResponse({"ok": False, "message": "Booking code and email/phone are required."}, status_code=400)
+
+    bookings_col = get_collection("bookings")
+    query = {
+        "booking_code": booking_code,
+        "$or": [
+            {"customer_email": {"$regex": f"^{email_or_phone}$", "$options": "i"}},
+            {"customer_phone": {"$regex": f"{email_or_phone}", "$options": "i"}},
+            {"whatsapp": {"$regex": f"{email_or_phone}", "$options": "i"}},
+        ],
+    }
+    booking = await bookings_col.find_one(query)
+    if not booking:
+        return JSONResponse({"ok": False, "message": "No reservation found matching the booking code and contact provided."}, status_code=404)
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "booking": {
+                "booking_code": booking.get("booking_code"),
+                "status": booking.get("status"),
+                "payment_status": booking.get("payment_status"),
+                "customer_name": booking.get("customer_name"),
+                "product_name": booking.get("product_name"),
+                "travel_date": booking.get("travel_date"),
+                "pickup_location": booking.get("pickup_location"),
+                "dropoff_location": booking.get("dropoff_location"),
+                "rental_details": booking.get("rental_details") or {},
+                "pricing": booking.get("pricing") or {},
+                "created_at": booking.get("created_at").isoformat() if isinstance(booking.get("created_at"), datetime) else str(booking.get("created_at")),
+            },
+        }
+    )

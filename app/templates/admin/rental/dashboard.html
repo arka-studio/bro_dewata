@@ -3,14 +3,14 @@
 {% block page_title %}Rental Dashboard{% endblock %}
 {% block content %}
 <div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total_units }}</h3><p>Total Units</p></div><i class="small-box-icon bi bi-car-front"></i></div></div>
-  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-success"><div class="inner"><h3>{{ stats.available_units }}</h3><p>Available Units</p></div><i class="small-box-icon bi bi-check2-circle"></i></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-primary"><div class="inner"><h3>{{ stats.total_units }}</h3><p>Total Categories</p></div><i class="small-box-icon bi bi-car-front"></i></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-success"><div class="inner"><h3>{{ stats.available_units }}</h3><p>Available Categories</p></div><i class="small-box-icon bi bi-check2-circle"></i></div></div>
   <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-warning"><div class="inner"><h3>{{ stats.maintenance_units }}</h3><p>Maintenance</p></div><i class="small-box-icon bi bi-tools"></i></div></div>
   <div class="col-sm-6 col-xl-3"><div class="small-box text-bg-info"><div class="inner"><h3>{{ stats.active_rentals }}</h3><p>Active Rentals</p></div><i class="small-box-icon bi bi-key"></i></div></div>
 </div>
 
 <div class="row g-3 mb-4">
-  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Booked Units</div><div class="fs-3 fw-bold">{{ stats.booked_units }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Booked Categories</div><div class="fs-3 fw-bold">{{ stats.booked_units }}</div></div></div></div>
   <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Awaiting Handover</div><div class="fs-3 fw-bold">{{ stats.awaiting_handover }}</div></div></div></div>
   <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Return Pending</div><div class="fs-3 fw-bold">{{ stats.return_pending }}</div></div></div></div>
   <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Rental Bookings</div><div class="fs-3 fw-bold">{{ stats.total_bookings }}</div></div></div></div>
@@ -19,8 +19,9 @@
 <div class="card card-outline card-primary mb-4">
   <div class="card-header"><h3 class="card-title">Rental Shortcuts</h3></div>
   <div class="card-body d-flex gap-2 flex-wrap">
-    <a href="/admin/rental/units" class="btn btn-outline-primary"><i class="bi bi-car-front me-1"></i>Units</a>
-    <a href="/admin/rental/units/create" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add Unit</a>
+    <a href="/admin/rental/units" class="btn btn-outline-primary"><i class="bi bi-car-front me-1"></i>Categories</a>
+    <a href="/admin/rental/units/create" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add Category</a>
+    <a href="/admin/rental/zones" class="btn btn-outline-success"><i class="bi bi-geo-alt me-1"></i>Delivery Zones</a>
     <a href="/admin/rental/bookings" class="btn btn-outline-secondary"><i class="bi bi-calendar-check me-1"></i>Bookings</a>
     <a href="/admin/rental/handover" class="btn btn-outline-dark"><i class="bi bi-shield-check me-1"></i>Handover OTP</a>
   </div>
@@ -28,11 +29,11 @@
 
 <div class="card card-outline card-primary mb-4">
   <div class="card-header">
-    <h3 class="card-title">Recent Rental Units</h3>
-    <div class="card-tools"><a href="/admin/rental/units" class="btn btn-sm btn-outline-primary">View All Units</a></div>
+    <h3 class="card-title">Recent Rental Categories</h3>
+    <div class="card-tools"><a href="/admin/rental/units" class="btn btn-sm btn-outline-primary">View All Categories</a></div>
   </div>
   <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-    <thead><tr><th>Photo</th><th>Unit</th><th>Type</th><th>Seats</th><th>Price / Day</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+    <thead><tr><th>Photo</th><th>Category</th><th>Type</th><th>Seats</th><th>Price / Day</th><th>Status</th><th class="text-end">Action</th></tr></thead>
     <tbody>
     {% for unit in recent_units %}
       <tr>
@@ -45,7 +46,7 @@
         <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/admin/rental/units/{{ unit.slug }}/edit">Edit</a></td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="text-center text-muted py-5">No rental units found.</td></tr>
+      <tr><td colspan="7" class="text-center text-muted py-5">No vehicle categories found.</td></tr>
     {% endfor %}
     </tbody>
   </table></div></div>

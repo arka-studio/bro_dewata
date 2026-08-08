@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .card-shadow { box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-between">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <a href="/transportation/rental" class="flex items-center gap-2 text-xl font-extrabold text-indigo-900">
+        <span class="material-symbols-outlined text-indigo-600">directions_car</span>
+        <span>Bro Dewata Rentals</span>
+      </a>
+      <div class="flex items-center gap-4">
+        <a href="/transportation/rental" class="text-sm font-semibold text-slate-600 hover:text-indigo-600">Categories</a>
+        <a href="https://wa.me/{{ whatsapp_number }}" target="_blank" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]">chat</span> Help
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Section -->
+  <main class="max-w-4xl mx-auto px-4 py-12 w-full flex-1">
+    
+    <div class="text-center mb-10">
+      <span class="bg-indigo-50 text-indigo-700 text-xs font-extrabold uppercase px-3 py-1 rounded-full tracking-wider">Self Service</span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold mt-3 text-slate-900">Manage Your Reservation</h1>
+      <p class="text-slate-500 text-sm mt-2">View, review details, or request changes to your car rental booking.</p>
+    </div>
+
+    <!-- Search Form -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 card-shadow border border-slate-200 mb-8">
+      <form id="manage-search-form" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Confirmation Code *</label>
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">confirmation_number</span>
+              <input type="text" id="input-booking-code" required placeholder="e.g. BD-RENT-2026-X892" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Email or Phone Number *</label>
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">mail</span>
+              <input type="text" id="input-email-phone" required placeholder="Your email or WhatsApp phone" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+          </div>
+        </div>
+        <button type="submit" id="btn-search-booking" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-md">
+          <span class="material-symbols-outlined text-[20px]">search</span> Find Reservation
+        </button>
+      </form>
+      <div id="search-alert" class="hidden mt-4 p-4 rounded-xl text-sm font-semibold"></div>
+    </div>
+
+    <!-- Booking Details Result Card -->
+    <div id="booking-result-card" class="hidden bg-white rounded-3xl p-6 sm:p-8 card-shadow border border-slate-200 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-2">
+        <div>
+          <span id="res-status-badge" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase">Confirmed</span>
+          <h2 id="res-product-name" class="text-2xl font-extrabold mt-2 text-slate-900">Standard 7-Seat (Avanza or Similar)</h2>
+          <p id="res-booking-code" class="text-slate-500 text-xs font-mono mt-0.5">Code: BD-RENT-2026-X892</p>
+        </div>
+        <div class="text-left sm:text-right">
+          <p class="text-xs text-slate-400 uppercase font-bold">Estimated Total</p>
+          <p id="res-total-price" class="text-2xl font-extrabold text-indigo-600">$138 USD</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
+        <div>
+          <h4 class="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-2 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[18px] text-indigo-600">event</span> Pickup Details
+          </h4>
+          <p id="res-pickup-date" class="font-bold text-slate-800 text-sm">2026-08-10 (09:00 AM)</p>
+          <p id="res-pickup-location" class="text-xs text-slate-500 mt-1">Ngurah Rai Airport (DPS)</p>
+        </div>
+        <div>
+          <h4 class="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-2 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[18px] text-indigo-600">event_available</span> Return Details
+          </h4>
+          <p id="res-return-date" class="font-bold text-slate-800 text-sm">2026-08-12 (09:00 AM)</p>
+          <p id="res-return-location" class="text-xs text-slate-500 mt-1">Ngurah Rai Airport (DPS)</p>
+        </div>
+      </div>
+
+      <!-- Add-ons & Notes -->
+      <div id="res-addons-container" class="border-t border-slate-100 pt-4">
+        <h4 class="text-xs font-extrabold uppercase text-slate-500 mb-2">Selected Add-ons & Coverage</h4>
+        <ul id="res-addons-list" class="space-y-1.5 text-xs font-semibold text-slate-700">
+          <li>• Loss Damage Waiver (LDW) Protection</li>
+          <li>• Child Safety Seat</li>
+        </ul>
+      </div>
+
+      <!-- Actions -->
+      <div class="border-t border-slate-100 pt-6 flex flex-col sm:flex-row gap-3">
+        <a id="res-wa-button" href="https://wa.me/{{ whatsapp_number }}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-center text-sm flex items-center justify-center gap-2 shadow">
+          <span class="material-symbols-outlined text-[18px]">chat</span> Request Changes via WhatsApp
+        </a>
+        <a href="/transportation/rental" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-3 px-6 rounded-xl text-center text-sm">
+          Back to Vehicles
+        </a>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+    <p>&copy; 2026 Bro Dewata Rentals. All rights reserved.</p>
+  </footer>
+
+  <script>
+    document.getElementById('manage-search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('input-booking-code').value.trim();
+      const contact = document.getElementById('input-email-phone').value.trim();
+      const alertEl = document.getElementById('search-alert');
+      const cardEl = document.getElementById('booking-result-card');
+      
+      alertEl.classList.add('hidden');
+      cardEl.classList.add('hidden');
+
+      try {
+        const res = await fetch('/transportation/rental/manage-booking/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ booking_code: code, email_or_phone: contact })
+        });
+        const data = await res.json();
+        
+        if (!data.ok) {
+          alertEl.className = 'mt-4 p-4 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+          alertEl.textContent = data.message || 'No reservation found.';
+          alertEl.classList.remove('hidden');
+          return;
+        }
+
+        const b = data.booking;
+        const details = b.rental_details || {};
+        const pricing = b.pricing || {};
+
+        document.getElementById('res-status-badge').textContent = (b.status || 'Confirmed').toUpperCase();
+        document.getElementById('res-product-name').textContent = b.product_name || 'Vehicle Rental';
+        document.getElementById('res-booking-code').textContent = `Code: ${b.booking_code}`;
+        document.getElementById('res-total-price').textContent = `$${pricing.payable_amount || pricing.total_estimate || 0} ${pricing.currency || 'USD'}`;
+        
+        document.getElementById('res-pickup-date').textContent = `${details.start_date || b.travel_date} (${details.start_time || '09:00'})`;
+        document.getElementById('res-pickup-location').textContent = b.pickup_location || 'Ngurah Rai Airport (DPS)';
+        document.getElementById('res-return-date').textContent = `${details.end_date || b.travel_date} (${details.end_time || '09:00'})`;
+        document.getElementById('res-return-location').textContent = b.dropoff_location || 'Ngurah Rai Airport (DPS)';
+
+        const addonsList = document.getElementById('res-addons-list');
+        addonsList.innerHTML = '';
+        const addons = details.add_ons || [];
+        if (addons.length > 0) {
+          addons.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = `• ${item.name || item.id} ($${item.unit_price || 0})`;
+            addonsList.appendChild(li);
+          });
+        } else {
+          const li = document.createElement('li');
+          li.textContent = '• Basic rental coverage included.';
+          addonsList.appendChild(li);
+        }
+
+        const waMsg = encodeURIComponent(`Hi Bro Dewata! I want to inquire about my booking ${b.booking_code} (${b.product_name}).`);
+        document.getElementById('res-wa-button').href = `https://wa.me/{{ whatsapp_number }}?text=${waMsg}`;
+
+        cardEl.classList.remove('hidden');
+      } catch (err) {
+        alertEl.className = 'mt-4 p-4 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        alertEl.textContent = 'Failed to search booking. Please check your network.';
+        alertEl.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

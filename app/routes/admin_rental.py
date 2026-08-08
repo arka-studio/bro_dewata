@@ -20,13 +20,13 @@ router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
 
 UNIT_STATUSES = ["available", "booked", "maintenance", "inactive"]
-RENTAL_TYPES = ["self_drive", "with_driver"]
+RENTAL_TYPES = ["self_drive"]
 TRANSMISSIONS = ["automatic", "manual"]
 FUELS = ["petrol", "diesel", "hybrid", "electric"]
 UNIT_TYPES = ["city_car", "mpv", "suv", "luxury", "van", "scooter", "motorcycle", "other"]
 BOOKING_STATUSES = ["pending_payment", "confirmed", "awaiting_handover", "rental_active", "return_pending", "completed", "cancelled"]
-DEFAULT_DOCUMENTS_REQUIRED = ["SIM A", "KTP / Passport"]
-DEFAULT_RENTAL_TERMS = ["Price excludes fuel", "Unit availability will be confirmed via WhatsApp"]
+DEFAULT_DOCUMENTS_REQUIRED = ["International Driving Permit (SIM International)", "Passport"]
+DEFAULT_RENTAL_TERMS = ["Price excludes fuel", "Self Drive (Lepas Kunci) rental", "Refundable Security Deposit: $100"]
 
 
 def _now() -> datetime:
@@ -204,8 +204,12 @@ def _prepare_unit(doc: dict[str, Any], vendors_by_slug: dict[str, dict[str, Any]
             "model": item.get("model") or transport.get("model"),
             "year": item.get("year") or transport.get("year"),
             "plate_number": item.get("plate_number") or transport.get("plate_number"),
+            "example_models": transport.get("example_models") or item.get("example_models") or [],
+            "example_models_text": "\n".join(transport.get("example_models") or item.get("example_models") or []),
+            "fleet_quantity": transport.get("fleet_quantity") or item.get("fleet_quantity") or 1,
+            "is_group_booking": True,
             "unit_type": rental.get("unit_type") or transport.get("unit_type") or "other",
-            "rental_type": rental.get("rental_type") or "self_drive",
+            "rental_type": "self_drive",
             "transmission": rental.get("transmission") or transport.get("transmission") or "automatic",
             "fuel": rental.get("fuel") or transport.get("fuel") or "petrol",
             "passenger_capacity": specs.get("passenger_capacity") or specs.get("passengers") or item.get("passengers"),
@@ -434,6 +438,9 @@ async def _build_unit_doc(existing: dict[str, Any] | None, form: dict[str, Any],
             "unit_type": _normal_choice(form.get("unit_type"), UNIT_TYPES, "other"),
             "exterior_photo_url": exterior_photo_url,
             "interior_photo_url": interior_photo_url,
+            "example_models": _split_lines(form.get("example_models")),
+            "fleet_quantity": _to_int(form.get("fleet_quantity"), 1) or 1,
+            "is_group_booking": True,
             "specifications": {
                 "passenger_capacity": passenger_capacity,
                 "luggage_capacity": luggage_capacity,

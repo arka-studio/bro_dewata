@@ -1,0 +1,228 @@
+{% extends "admin/layouts/admin_base.html" %}
+{% block title %}Delivery Zones & Pricing — Bro Dewata Admin{% endblock %}
+{% block page_title %}Delivery Zones & Pricing{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-4">
+    <div class="small-box text-bg-primary">
+      <div class="inner"><h3>{{ total_count }}</h3><p>Total Delivery Zones</p></div>
+      <i class="small-box-icon bi bi-geo-alt"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="small-box text-bg-success">
+      <div class="inner"><h3>{{ active_count }}</h3><p>Active Zones</p></div>
+      <i class="small-box-icon bi bi-check-circle"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="small-box text-bg-info">
+      <div class="inner"><h3>USD ($)</h3><p>Base Pricing Currency</p></div>
+      <i class="small-box-icon bi bi-currency-dollar"></i>
+    </div>
+  </div>
+</div>
+
+{% if request.query_params.get('created') %}<div class="alert alert-success alert-dismissible fade show">Delivery zone created successfully.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if request.query_params.get('updated') %}<div class="alert alert-success alert-dismissible fade show">Delivery zone updated successfully.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if request.query_params.get('toggled') %}<div class="alert alert-info alert-dismissible fade show">Delivery zone status updated.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if request.query_params.get('deleted') %}<div class="alert alert-warning alert-dismissible fade show">Delivery zone deleted.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if request.query_params.get('reseeded') %}<div class="alert alert-success alert-dismissible fade show">Default Bali delivery zones restored.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="card card-outline card-primary mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h3 class="card-title m-0"><i class="bi bi-map me-2"></i>Delivery Zones Registry</h3>
+    <div class="d-flex gap-2">
+      <form method="post" action="/admin/rental/zones/seed" onsubmit="return confirm('Restore default Bali delivery zones?');">
+        <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset Defaults</button>
+      </form>
+      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createZoneModal"><i class="bi bi-plus-circle me-1"></i>Add New Zone</button>
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Zone Name</th>
+            <th>Coverage Areas</th>
+            <th>Delivery Fee ($)</th>
+            <th>Min Days</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for zone in zones %}
+          <tr>
+            <td>
+              <div class="fw-bold text-dark">{{ zone.name }}</div>
+              <div class="small text-muted">Code: <code>{{ zone.zone_code or zone._id }}</code></div>
+            </td>
+            <td>
+              <div class="small text-secondary" style="max-width:380px;">{{ zone.coverage_areas }}</div>
+            </td>
+            <td>
+              {% if zone.delivery_fee == 0 %}
+                <span class="badge text-bg-success fs-6">FREE ($0)</span>
+              {% else %}
+                <span class="fw-bold text-primary">${{ "{:,.2f}".format(zone.delivery_fee) }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge text-bg-light border text-dark">{{ zone.minimum_rental_days }} day{% if zone.minimum_rental_days > 1 %}s{% endif %}</span>
+            </td>
+            <td>
+              {% if zone.is_active %}
+                <span class="badge text-bg-success">Active</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="d-flex justify-content-end gap-1">
+                <button type="button" class="btn btn-sm btn-outline-primary edit-zone-btn"
+                  data-id="{{ zone._id }}"
+                  data-name="{{ zone.name|e }}"
+                  data-coverage="{{ zone.coverage_areas|e }}"
+                  data-fee="{{ zone.delivery_fee }}"
+                  data-mindays="{{ zone.minimum_rental_days }}"
+                  data-active="{{ '1' if zone.is_active else '0' }}"
+                  data-bs-toggle="modal" data-bs-target="#editZoneModal">
+                  <i class="bi bi-pencil me-1"></i>Edit
+                </button>
+                <form method="post" action="/admin/rental/zones/{{ zone._id }}/toggle" class="d-inline">
+                  <button type="submit" class="btn btn-sm {{ 'btn-outline-warning' if zone.is_active else 'btn-outline-success' }}" title="Toggle status">
+                    <i class="bi {{ 'bi-pause-circle' if zone.is_active else 'bi-play-circle' }}"></i>
+                  </button>
+                </form>
+                <form method="post" action="/admin/rental/zones/{{ zone._id }}/delete" onsubmit="return confirm('Delete zone {{ zone.name }}?');" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete zone"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center py-5 text-muted">No delivery zones defined. Click "Reset Defaults" to seed standard Bali zones.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add New Zone -->
+<div class="modal fade" id="createZoneModal" tabindex="-1" aria-labelledby="createZoneModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="/admin/rental/zones/create">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="createZoneModalLabel"><i class="bi bi-plus-circle me-2"></i>Add New Delivery Zone</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body space-y-3">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Zone Name *</label>
+            <input type="text" name="name" class="form-control" required placeholder="e.g. Zone 6 - West Bali / Negara">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Zone Code (Optional)</label>
+            <input type="text" name="zone_code" class="form-control" placeholder="e.g. zone_west_bali">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Coverage Areas *</label>
+            <textarea name="coverage_areas" class="form-control" rows="3" required placeholder="Comma-separated areas e.g. Negara, Gilimanuk, Medewi"></textarea>
+            <div class="form-text">Sub-districts or area keywords used to match customer pickup/return locations.</div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-bold">Delivery Fee ($) *</label>
+              <input type="number" step="0.01" min="0" name="delivery_fee" class="form-control" value="0.00" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-bold">Min Rental Days *</label>
+              <input type="number" min="1" name="minimum_rental_days" class="form-control" value="1" required>
+            </div>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="is_active" value="true" id="createIsActive" checked>
+            <label class="form-check-label fw-semibold" for="createIsActive">Active (Enable for checkout fee calculation)</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i>Create Zone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Edit Zone -->
+<div class="modal fade" id="editZoneModal" tabindex="-1" aria-labelledby="editZoneModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="editZoneForm" method="post" action="">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="editZoneModalLabel"><i class="bi bi-pencil me-2"></i>Edit Delivery Zone</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Zone Name *</label>
+            <input type="text" id="editName" name="name" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Coverage Areas *</label>
+            <textarea id="editCoverage" name="coverage_areas" class="form-control" rows="3" required></textarea>
+            <div class="form-text">Comma-separated list of covered areas or locations.</div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-bold">Delivery Fee ($) *</label>
+              <input type="number" step="0.01" min="0" id="editFee" name="delivery_fee" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-bold">Min Rental Days *</label>
+              <input type="number" min="1" id="editMinDays" name="minimum_rental_days" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="is_active" value="true" id="editIsActive">
+            <label class="form-check-label fw-semibold" for="editIsActive">Active Zone</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const editButtons = document.querySelectorAll('.edit-zone-btn');
+    const editForm = document.getElementById('editZoneForm');
+    const editName = document.getElementById('editName');
+    const editCoverage = document.getElementById('editCoverage');
+    const editFee = document.getElementById('editFee');
+    const editMinDays = document.getElementById('editMinDays');
+    const editIsActive = document.getElementById('editIsActive');
+
+    editButtons.forEach(btn => {
+      btn.addEventListener('click', function() {
+        const id = this.dataset.id;
+        editForm.action = '/admin/rental/zones/' + id + '/edit';
+        editName.value = this.dataset.name || '';
+        editCoverage.value = this.dataset.coverage || '';
+        editFee.value = this.dataset.fee || '0';
+        editMinDays.value = this.dataset.mindays || '1';
+        editIsActive.checked = this.dataset.active === '1';
+      });
+    });
+  });
+</script>
+{% endblock %}

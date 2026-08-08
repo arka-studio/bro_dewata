@@ -90,12 +90,10 @@ def rental_days(period: RentalPeriod, *, include_return_day: bool = True) -> int
 async def initialize_rental_availability_indexes() -> None:
     global _INDEXES_INITIALIZED
     locks = get_collection(LOCK_COLLECTION)
-    await locks.create_index(
-        [("unit_slug", 1), ("date", 1)],
-        unique=True,
-        name="unique_active_rental_unit_date",
-        partialFilterExpression={"status": {"$in": ACTIVE_LOCK_STATUSES}},
-    )
+    try:
+        await locks.drop_index("unique_active_rental_unit_date")
+    except Exception:
+        pass
     await locks.create_index("unit_slug")
     await locks.create_index("booking_id")
     await locks.create_index("booking_code")
@@ -174,38 +172,68 @@ async def cleanup_expired_holds(*, reference_time: datetime | None = None) -> in
     return int(result.modified_count or 0)
 
 
-async def unavailable_dates(unit_slug: str, dates: list[str]) -> list[str]:
+async def unavailable_dates(unit_slug: str, dates: list[str], fleet_quantity: int = 1) -> list[str]:
     if not dates:
         return []
     await cleanup_expired_holds()
-    docs = await get_collection(LOCK_COLLECTION).find(
+    max_stock = max(1, int(fleet_quantity or 1))
+    pipeline = [
         {
-            "unit_slug": unit_slug,
-            "date": {"$in": dates},
-            "status": {"$in": ACTIVE_LOCK_STATUSES},
+            "$match": {
+                "unit_slug": unit_slug,
+                "date": {"$in": dates},
+                "status": {"$in": ACTIVE_LOCK_STATUSES},
+            }
         },
-        {"date": 1},
-    ).to_list(length=len(dates))
-    return sorted({str(doc.get("date")) for doc in docs if doc.get("date")})
+        {
+            "$group": {
+                "_id": "$date",
+                "count": {"$sum": 1},
+            }
+        },
+        {
+            "$match": {
+                "count": {"$gte": max_stock},
+            }
+        },
+    ]
+    cursor = get_collection(LOCK_COLLECTION).aggregate(pipeline)
+    docs = await cursor.to_list(length=len(dates))
+    return sorted({str(doc.get("_id")) for doc in docs if doc.get("_id")})
 
 
-async def calendar_unavailable_dates(unit_slug: str, start: date, end: date) -> list[str]:
+async def calendar_unavailable_dates(unit_slug: str, start: date, end: date, fleet_quantity: int = 1) -> list[str]:
     if end < start:
         raise RentalAvailabilityError("end must be after start")
     await cleanup_expired_holds()
-    docs = await get_collection(LOCK_COLLECTION).find(
+    max_stock = max(1, int(fleet_quantity or 1))
+    pipeline = [
         {
-            "unit_slug": unit_slug,
-            "date": {"$gte": start.isoformat(), "$lte": end.isoformat()},
-            "status": {"$in": ACTIVE_LOCK_STATUSES},
+            "$match": {
+                "unit_slug": unit_slug,
+                "date": {"$gte": start.isoformat(), "$lte": end.isoformat()},
+                "status": {"$in": ACTIVE_LOCK_STATUSES},
+            }
         },
-        {"date": 1},
-    ).sort("date", 1).to_list(length=500)
-    return sorted({str(doc.get("date")) for doc in docs if doc.get("date")})
+        {
+            "$group": {
+                "_id": "$date",
+                "count": {"$sum": 1},
+            }
+        },
+        {
+            "$match": {
+                "count": {"$gte": max_stock},
+            }
+        },
+    ]
+    cursor = get_collection(LOCK_COLLECTION).aggregate(pipeline)
+    docs = await cursor.to_list(length=500)
+    return sorted({str(doc.get("_id")) for doc in docs if doc.get("_id")})
 
 
-async def check_unit_available(unit_slug: str, dates: list[str]) -> bool:
-    return not bool(await unavailable_dates(unit_slug, dates))
+async def check_unit_available(unit_slug: str, dates: list[str], fleet_quantity: int = 1) -> bool:
+    return not bool(await unavailable_dates(unit_slug, dates, fleet_quantity=fleet_quantity))
 
 
 async def hold_unit_dates(
@@ -213,6 +241,7 @@ async def hold_unit_dates(
     unit_slug: str,
     unit_name: str,
     dates: list[str],
+    fleet_quantity: int = 1,
     customer_uid: str | None = None,
     hold_minutes: int = DEFAULT_HOLD_MINUTES,
     source: str = "public_rental",
@@ -224,6 +253,13 @@ async def hold_unit_dates(
         raise RentalAvailabilityError("At least one rental date is required")
 
     await cleanup_expired_holds()
+
+    conflicts = await unavailable_dates(unit_slug, dates, fleet_quantity=fleet_quantity)
+    if conflicts:
+        raise RentalAvailabilityConflict(
+            f"The selected rental group ({unit_name}) is fully booked for dates: {', '.join(conflicts)}",
+            conflicting_dates=conflicts,
+        )
 
     request_id = uuid4().hex
     now = now_utc()
@@ -249,9 +285,9 @@ async def hold_unit_dates(
         await get_collection(LOCK_COLLECTION).insert_many(docs, ordered=True)
     except (DuplicateKeyError, BulkWriteError) as exc:
         await get_collection(LOCK_COLLECTION).delete_many({"request_id": request_id})
-        conflicts = await unavailable_dates(unit_slug, dates)
+        conflicts = await unavailable_dates(unit_slug, dates, fleet_quantity=fleet_quantity)
         raise RentalAvailabilityConflict(
-            "This unit is no longer available for the selected dates.",
+            "This vehicle group is no longer available for the selected dates.",
             conflicts,
         ) from exc
 

@@ -104,16 +104,67 @@ def _billing_breakdown(period: RentalPeriod, policy: RentalPricingPolicy) -> dic
     }
 
 
+AVAILABLE_ADD_ONS: dict[str, dict[str, Any]] = {
+    "ldw_insurance": {
+        "id": "ldw_insurance",
+        "name": "Loss Damage Waiver (LDW) Protection",
+        "type": "per_day",
+        "price": 10,
+        "currency": "USD",
+        "description": "Zero-excess coverage against accidental damage & theft.",
+    },
+    "child_seat": {
+        "id": "child_seat",
+        "name": "Child Safety Seat",
+        "type": "per_day",
+        "price": 5,
+        "currency": "USD",
+        "description": "Certified baby/toddler car seat.",
+    },
+    "portable_wifi": {
+        "id": "portable_wifi",
+        "name": "Portable 4G WiFi Hotspot",
+        "type": "per_day",
+        "price": 4,
+        "currency": "USD",
+        "description": "Unlimited high-speed internet hotspot for the island.",
+    },
+    "extra_driver": {
+        "id": "extra_driver",
+        "name": "Additional Authorized Driver",
+        "type": "per_rental",
+        "price": 10,
+        "currency": "USD",
+        "description": "Authorize a second driver on the rental contract.",
+    },
+    "different_return": {
+        "id": "different_return",
+        "name": "Different Return Location Fee",
+        "type": "per_rental",
+        "price": 15,
+        "currency": "USD",
+        "description": "Drop off vehicle at a different hotel, villa, or airport.",
+    },
+}
+
+
 def calculate_rental_pricing(
     unit: dict[str, Any],
     period: RentalPeriod,
     *,
     policy: RentalPricingPolicy | None = None,
+    selected_add_ons: list[str] | dict[str, int] | None = None,
+    payment_option: str = "pay_now",
+    is_different_return: bool = False,
+    delivery_fee: float | int | None = None,
+    override_min_days: int | None = None,
 ) -> dict[str, Any]:
     policy = policy or RentalPricingPolicy()
 
+    unit_min_days = max(1, _amount(unit.get("min_days")) or 1)
+    min_days = max(unit_min_days, override_min_days or 1)
+
     daily_price = _amount(unit.get("daily_price"))
-    min_days = max(1, _amount(unit.get("min_days")) or 1)
     if daily_price <= 0:
         raise RentalPricingError("Rental price is not ready for online payment.")
 
@@ -125,9 +176,57 @@ def calculate_rental_pricing(
         billing["estimated_overtime_hours"] = 0
         billing["extra_day_from_overtime"] = False
 
-    delivery_fee = _amount(unit.get("delivery_fee"))
-    deposit_amount = _amount(unit.get("deposit_amount"))
+    effective_delivery_fee = _amount(delivery_fee if delivery_fee is not None else unit.get("delivery_fee"))
+    deposit_amount = _amount(unit.get("deposit_amount")) or 100
     subtotal = daily_price * chargeable_days
+
+    # Add-ons calculation
+    add_ons_total = 0
+    add_ons_breakdown: list[dict[str, Any]] = []
+    
+    parsed_add_ons: dict[str, int] = {}
+    if isinstance(selected_add_ons, list):
+        for item in selected_add_ons:
+            if item in AVAILABLE_ADD_ONS:
+                parsed_add_ons[item] = 1
+    elif isinstance(selected_add_ons, dict):
+        parsed_add_ons = selected_add_ons
+
+    if is_different_return and "different_return" not in parsed_add_ons:
+        parsed_add_ons["different_return"] = 1
+
+    for add_on_id, qty in parsed_add_ons.items():
+        if add_on_id in AVAILABLE_ADD_ONS and qty > 0:
+            catalog = AVAILABLE_ADD_ONS[add_on_id]
+            unit_fee = _amount(catalog["price"])
+            if catalog["type"] == "per_day":
+                item_total = unit_fee * qty * chargeable_days
+                label = f"{catalog['name']} (${unit_fee}/day x {chargeable_days}d)"
+            else:
+                item_total = unit_fee * qty
+                label = f"{catalog['name']} (${unit_fee})"
+            
+            add_ons_total += item_total
+            add_ons_breakdown.append(
+                {
+                    "id": add_on_id,
+                    "name": catalog["name"],
+                    "unit_price": unit_fee,
+                    "quantity": qty,
+                    "type": catalog["type"],
+                    "total_amount": item_total,
+                    "label": label,
+                }
+            )
+
+    # Pay Now online discount (5% discount on rental subtotal if paying online now)
+    pay_now_discount = 0
+    normalized_payment_option = "pay_now" if payment_option == "pay_now" else "pay_counter"
+    if normalized_payment_option == "pay_now":
+        pay_now_discount = int(round(subtotal * 0.05))
+
+    net_rental_amount = subtotal - pay_now_discount + add_ons_total + effective_delivery_fee
+
     online_deposit = deposit_amount if policy.deposit_payable_online else 0
 
     overtime_hourly_rate = int(round(daily_price * float(policy.overtime_hourly_rate_percent or 0) / 100))
@@ -135,7 +234,8 @@ def calculate_rental_pricing(
     estimated_overtime_fee = estimated_overtime_hours * overtime_hourly_rate
     online_overtime = estimated_overtime_fee if policy.overtime_payable_online else 0
 
-    payable_amount = subtotal + delivery_fee + online_deposit + online_overtime
+    total_estimate = net_rental_amount + deposit_amount
+    payable_amount = net_rental_amount + online_deposit + online_overtime
 
     line_items = [
         {
@@ -147,14 +247,36 @@ def calculate_rental_pricing(
             "payable_online": True,
         }
     ]
-    if delivery_fee > 0:
+    if pay_now_discount > 0:
+        line_items.append(
+            {
+                "id": "pay_now_discount",
+                "label": "Pay Now Online Discount (5% OFF)",
+                "amount": -pay_now_discount,
+                "quantity": 1,
+                "unit_price": -pay_now_discount,
+                "payable_online": True,
+            }
+        )
+    for addon in add_ons_breakdown:
+        line_items.append(
+            {
+                "id": f"addon_{addon['id']}",
+                "label": addon["label"],
+                "amount": addon["total_amount"],
+                "quantity": addon["quantity"],
+                "unit_price": addon["unit_price"],
+                "payable_online": True,
+            }
+        )
+    if effective_delivery_fee > 0:
         line_items.append(
             {
                 "id": "delivery_fee",
                 "label": "Delivery / retrieval fee",
-                "amount": delivery_fee,
+                "amount": effective_delivery_fee,
                 "quantity": 1,
-                "unit_price": delivery_fee,
+                "unit_price": effective_delivery_fee,
                 "payable_online": True,
             }
         )
@@ -206,11 +328,17 @@ def calculate_rental_pricing(
         "overtime_billable_separately": not policy.overtime_payable_online,
         "extra_day_from_overtime": billing["extra_day_from_overtime"],
         "subtotal": subtotal,
-        "delivery_fee": delivery_fee,
+        "add_ons_total": add_ons_total,
+        "add_ons_breakdown": add_ons_breakdown,
+        "pay_now_discount": pay_now_discount,
+        "payment_option": normalized_payment_option,
+        "net_rental_amount": net_rental_amount,
+        "delivery_fee": effective_delivery_fee,
+        "effective_delivery_fee": effective_delivery_fee,
         "deposit_amount": deposit_amount,
         "deposit_payable_online": policy.deposit_payable_online,
         "deposit_payable_amount": online_deposit,
-        "total_estimate": payable_amount,
+        "total_estimate": total_estimate,
         "payable_amount": payable_amount,
         "total": payable_amount,
         "final_amount": payable_amount,
