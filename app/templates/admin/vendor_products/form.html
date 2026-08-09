@@ -133,7 +133,7 @@
         <div class="card-body"><div class="row g-3">
           <div class="col-md-4"><label class="form-label" for="brand">Brand</label><input id="brand" name="brand" class="form-control" value="{{ product.brand or '' }}" placeholder="Toyota"></div>
           <div class="col-md-4"><label class="form-label" for="model">Model</label><input id="model" name="model" class="form-control" value="{{ product.model or '' }}" placeholder="Avanza"></div>
-          <div class="col-md-2"><label class="form-label" for="year">Year</label><input id="year" name="year" type="number" class="form-control" value="{{ product.year or '' }}"></div>
+          <div class="col-md-2"><label class="form-label" for="year">Year</label><input id="year" name="year" type="text" class="form-control" value="{{ product.year or '' }}" placeholder="e.g. 2022 - 2026 or 2024"></div>
           <div class="col-md-2"><label class="form-label" for="transmission">Transmission</label><input id="transmission" name="transmission" class="form-control" value="{{ product.transmission or '' }}" placeholder="automatic"></div>
           <div class="col-md-3"><label class="form-label" for="passengers">Passengers</label><input id="passengers" name="passengers" type="number" min="0" class="form-control" value="{{ product.passengers or '' }}"></div>
           <div class="col-md-3"><label class="form-label" for="luggage">Luggage</label><input id="luggage" name="luggage" type="number" min="0" class="form-control" value="{{ product.luggage or '' }}"></div>

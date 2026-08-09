@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.core.database import connect_to_mongo, close_mongo_connection, get_collection
-from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages
+from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, flight_routes
 from app.services.customer_profile_service import (
     customer_prefill,
     load_customer_profile,
@@ -86,9 +86,24 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
+from fastapi.exceptions import RequestValidationError
+
 @app.exception_handler(RedirectException)
 async def redirect_exception_handler(request: Request, exc: RedirectException):
     return RedirectResponse(url=exc.url)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/admin"):
+        return RedirectResponse(
+            url="/admin/login?error=Please+enter+both+email+and+password",
+            status_code=302,
+        )
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors()},
+    )
 
 
 # ---------------------------------------------------------------------------

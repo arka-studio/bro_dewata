@@ -219,11 +219,9 @@ def calculate_rental_pricing(
                 }
             )
 
-    # Pay Now online discount (5% discount on rental subtotal if paying online now)
+    # Pay Now online discount (disabled)
     pay_now_discount = 0
     normalized_payment_option = "pay_now" if payment_option == "pay_now" else "pay_counter"
-    if normalized_payment_option == "pay_now":
-        pay_now_discount = int(round(subtotal * 0.05))
 
     net_rental_amount = subtotal - pay_now_discount + add_ons_total + effective_delivery_fee
 
@@ -304,8 +302,9 @@ def calculate_rental_pricing(
             }
         )
 
+    unit_currency = str(unit.get("currency") or "USD").upper()
     return {
-        "currency": "IDR",
+        "currency": unit_currency,
         "billing_method": "24_hour_blocks_with_60_minute_grace",
         "daily_price": daily_price,
         "rental_days": chargeable_days,

@@ -70,7 +70,7 @@ def _money(value: Any) -> str:
     amount = _to_float(value, 0)
     if amount <= 0:
         return "-"
-    return f"IDR {int(round(amount)):,}"
+    return f"USD {int(round(amount)):,}"
 
 
 def _normal_status(value: Any) -> str:
@@ -233,6 +233,9 @@ def _prepare_unit(doc: dict[str, Any], vendors_by_slug: dict[str, dict[str, Any]
             "rental_images": rental_images,
             "image_count": len(images),
             "internal_notes": item.get("internal_notes") or "",
+            "is_insurance_included": bool(item.get("is_insurance_included") if item.get("is_insurance_included") is not None else rental.get("is_insurance_included", False)),
+            "insurance_daily_fee": _to_float(item.get("insurance_daily_fee") if item.get("insurance_daily_fee") is not None else rental.get("insurance_daily_fee"), 0),
+            "insurance_coverage_notes": item.get("insurance_coverage_notes") or rental.get("insurance_coverage_notes") or "",
         }
     )
     return item
@@ -398,7 +401,7 @@ async def _build_unit_doc(existing: dict[str, Any] | None, form: dict[str, Any],
 
     brand = _clean(form.get("brand"))
     model = _clean(form.get("model"))
-    year = _to_int(form.get("year"))
+    year = _clean(form.get("year"))
     passenger_capacity = _to_int(form.get("passenger_capacity"), 0) or 0
     luggage_capacity = _to_int(form.get("luggage_capacity"), 0) or 0
     currency = str(form.get("currency") or "IDR").upper()[:3]
@@ -408,6 +411,9 @@ async def _build_unit_doc(existing: dict[str, Any] | None, form: dict[str, Any],
     min_days = _to_int(form.get("min_days"), 1) or 1
     documents_required = _split_lines(form.get("documents_required")) or DEFAULT_DOCUMENTS_REQUIRED
     terms = _split_lines(form.get("terms")) or DEFAULT_RENTAL_TERMS
+    is_insurance_included = str(form.get("is_insurance_included") or "").lower() in {"true", "1", "yes", "on"}
+    insurance_daily_fee = _to_float(form.get("insurance_daily_fee"), 0)
+    insurance_coverage_notes = _clean(form.get("insurance_coverage_notes"))
 
     service_types = list((existing or {}).get("service_types") or [])
     if "rental" not in service_types:
@@ -456,6 +462,9 @@ async def _build_unit_doc(existing: dict[str, Any] | None, form: dict[str, Any],
             "documents_required": documents_required,
             "terms": terms,
             "is_available_on_request": unit_status != "available",
+            "is_insurance_included": is_insurance_included,
+            "insurance_daily_fee": insurance_daily_fee,
+            "insurance_coverage_notes": insurance_coverage_notes,
         },
         "pricing": {
             **existing_pricing,
@@ -476,6 +485,9 @@ async def _build_unit_doc(existing: dict[str, Any] | None, form: dict[str, Any],
         "status": "active" if unit_status != "inactive" else "hidden",
         "unit_status": unit_status,
         "is_published": unit_status != "inactive",
+        "is_insurance_included": is_insurance_included,
+        "insurance_daily_fee": insurance_daily_fee,
+        "insurance_coverage_notes": insurance_coverage_notes,
         "internal_notes": _clean(form.get("internal_notes")),
         "updated_at": _now(),
         **({"created_at": _now()} if not existing else {}),
@@ -557,6 +569,7 @@ async def rental_units(
 
 
 @router.get("/admin/rental/units/create", response_class=HTMLResponse)
+@router.get("/admin/rental-units/create", response_class=HTMLResponse, include_in_schema=False)
 async def rental_unit_create_page(request: Request, admin: dict = Depends(require_admin)):
     return templates.TemplateResponse(
         "admin/rental/unit_form.html",
@@ -565,6 +578,7 @@ async def rental_unit_create_page(request: Request, admin: dict = Depends(requir
 
 
 @router.post("/admin/rental/units/create", response_class=HTMLResponse)
+@router.post("/admin/rental-units/create", response_class=HTMLResponse, include_in_schema=False)
 async def rental_unit_create(
     request: Request,
     admin: dict = Depends(require_admin),
@@ -593,6 +607,9 @@ async def rental_unit_create(
     documents_required: str = Form(""),
     terms: str = Form(""),
     unit_status: str = Form("available"),
+    is_insurance_included: str = Form("false"),
+    insurance_daily_fee: str = Form("0"),
+    insurance_coverage_notes: str = Form(""),
     description: str = Form(""),
     internal_notes: str = Form(""),
 ):
@@ -610,6 +627,7 @@ async def rental_unit_create(
 
 
 @router.get("/admin/rental/units/{slug}/edit", response_class=HTMLResponse)
+@router.get("/admin/rental-units/{slug}/edit", response_class=HTMLResponse, include_in_schema=False)
 async def rental_unit_edit_page(request: Request, slug: str, admin: dict = Depends(require_admin)):
     vendors = await _load_vendors()
     doc = await get_collection("products").find_one({"slug": slug})
@@ -623,6 +641,7 @@ async def rental_unit_edit_page(request: Request, slug: str, admin: dict = Depen
 
 
 @router.post("/admin/rental/units/{slug}/edit", response_class=HTMLResponse)
+@router.post("/admin/rental-units/{slug}/edit", response_class=HTMLResponse, include_in_schema=False)
 async def rental_unit_update(
     request: Request,
     slug: str,
@@ -652,6 +671,9 @@ async def rental_unit_update(
     documents_required: str = Form(""),
     terms: str = Form(""),
     unit_status: str = Form("available"),
+    is_insurance_included: str = Form("false"),
+    insurance_daily_fee: str = Form("0"),
+    insurance_coverage_notes: str = Form(""),
     description: str = Form(""),
     internal_notes: str = Form(""),
 ):

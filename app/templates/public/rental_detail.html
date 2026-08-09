@@ -12,6 +12,7 @@
   <meta property="og:type" content="product">
   <meta property="og:url" content="{{ BASE_URL }}{{ unit.detail_url }}">
   <meta property="og:image" content="{{ images[0] }}">
+  <link rel="canonical" href="{{ BASE_URL }}{{ unit.detail_url }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -39,7 +40,7 @@
         "name": "{{ unit.name }}",
         "brand": {
           "@type": "Brand",
-          "name": "{{ unit.brand }}"
+          "name": "{{ unit.brand or 'Bro Dewata' }}"
         },
         "url": "{{ BASE_URL }}{{ unit.detail_url }}",
         "image": "{{ images[0] if images else '' }}",
@@ -49,7 +50,7 @@
         "offers": {
           "@type": "RentAction",
           "url": "{{ BASE_URL }}{{ unit.detail_url }}",
-          "priceCurrency": "IDR",
+          "priceCurrency": "USD",
           "price": "{{ unit.daily_price }}",
           "availability": "https://schema.org/InStock",
           "eligibleRegion": {
@@ -75,7 +76,7 @@
             "name": "How much does it cost to rent a {{ unit.name }} per day?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The rental price for a {{ unit.name }} starts from IDR {{ unit.daily_price }} per day (24 hours). This price does not include fuel, toll fees, and parking."
+              "text": "The rental price for a {{ unit.name }} starts from USD {{ unit.daily_price }} per day (24 hours). This price does not include fuel, toll fees, and parking."
             }
           },
           {
@@ -229,6 +230,25 @@
   </footer>
 
   <script>
+    function syncReserveLink() {
+      const link = document.querySelector('.actions a.btn-primary') || document.querySelector('a[href*="/book"]');
+      if (!link) return;
+      let queryString = window.location.search.replace(/^\?/, '');
+      if (!queryString) {
+        try {
+          const stored = sessionStorage.getItem('bro_rental_search');
+          if (stored) {
+            queryString = new URLSearchParams(JSON.parse(stored)).toString();
+          }
+        } catch(e){}
+      }
+      if (queryString) {
+        const baseUrl = link.getAttribute('href').split('?')[0];
+        link.href = baseUrl + '?' + queryString;
+      }
+    }
+    document.addEventListener('DOMContentLoaded', syncReserveLink);
+
     document.querySelectorAll('[data-gallery-src]').forEach(function(button){
       button.addEventListener('click', function(){
         const main=document.getElementById('rental-main-image');

@@ -112,7 +112,7 @@
                 <label class="text-xs font-extrabold uppercase text-on-surface-variant">Pick-up Date & Time</label>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input name="pickup_date" class="form-control h-[46px] text-xs px-2.5 rounded-2xl" type="date" required value="{{ request.query_params.get('pickup_date') or '' }}">
+                <input name="pickup_date" class="form-control h-[46px] text-xs px-2.5 rounded-2xl" type="date" required value="{{ request.query_params.get('pickup_date') or default_pickup_date or '' }}">
                 <select name="pickup_time" class="form-control h-[46px] text-xs font-semibold px-2 rounded-2xl">
                   <option value="09:00">09:00 AM</option>
                   <option value="10:00">10:00 AM</option>
@@ -129,7 +129,7 @@
                 <label class="text-xs font-extrabold uppercase text-on-surface-variant">Return Date & Time</label>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input name="return_date" class="form-control h-[46px] text-xs px-2.5 rounded-2xl" type="date" required value="{{ request.query_params.get('return_date') or '' }}">
+                <input name="return_date" class="form-control h-[46px] text-xs px-2.5 rounded-2xl" type="date" required value="{{ request.query_params.get('return_date') or default_return_date or '' }}">
                 <select name="return_time" class="form-control h-[46px] text-xs font-semibold px-2 rounded-2xl">
                   <option value="09:00">09:00 AM</option>
                   <option value="10:00">10:00 AM</option>
@@ -154,7 +154,7 @@
 
     <section id="available-units" class="rental-section">
       <div class="section-container">
-        <div class="available-header flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-10"><div><h2 class="text-3xl md:text-4xl font-extrabold tracking-tight">Vehicle Categories</h2><p class="text-on-surface-variant mt-2">Reserve a vehicle category ("or Similar") for flexible self-drive travel in Bali.</p></div><p class="text-sm text-on-surface-variant">{{ rental_units|length }} categories available</p></div>
+        <div class="available-header flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-10"><div><h2 class="text-3xl md:text-4xl font-extrabold tracking-tight">Vehicle Categories</h2><p class="text-on-surface-variant mt-2">Reserve a vehicle category ("or Similar") for flexible self-drive travel in Bali.</p></div></div>
         {% if rental_units %}
         <div id="rental-grid" class="rental-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {% for unit in rental_units %}
@@ -176,7 +176,7 @@
             data-min-days="{{ unit.min_days }}"
             data-whatsapp-url="{{ unit.whatsapp_url }}">
             <div class="rental-card-image relative"><img alt="{{ unit.name }}" src="{{ unit.cover_url }}"><div class="absolute top-4 left-4 bg-primary text-white text-[10px] font-extrabold px-2 py-1 rounded uppercase">Self Drive</div></div>
-            <div class="unit-body p-6"><div class="unit-title-row flex justify-between items-start gap-4 mb-2"><h3 class="text-xl font-extrabold">{{ unit.name }}</h3><p class="unit-price text-primary font-extrabold text-xl text-right">{{ unit.daily_price_text }}<span class="text-on-surface-variant text-xs font-normal block">/day</span></p></div><p class="text-sm text-on-surface-variant mb-4">{{ unit.description }}</p><div class="flex flex-wrap gap-4 border-t border-outline-variant/20 pt-4 mb-6"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">settings</span><span class="text-xs text-on-surface-variant">{{ unit.transmission }}</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">groups</span><span class="text-xs text-on-surface-variant">{{ unit.passenger_capacity }} Seats</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">local_gas_station</span><span class="text-xs text-on-surface-variant">{{ unit.fuel }}</span></div></div><div class="unit-actions grid grid-cols-2 gap-3"><a href="{{ unit.detail_url }}" target="_blank" rel="noopener noreferrer" class="bg-primary text-white py-2.5 rounded-xl font-bold text-sm text-center">View Category</a><a href="{{ unit.detail_url }}" class="bg-white border border-outline-variant text-on-surface py-2.5 rounded-xl font-bold text-sm text-center">Check Dates</a></div></div>
+            <div class="unit-body p-6"><div class="unit-title-row flex justify-between items-start gap-4 mb-2"><h3 class="text-xl font-extrabold">{{ unit.name }}</h3><p class="unit-price text-primary font-extrabold text-xl text-right">{{ unit.daily_price_text }}<span class="text-on-surface-variant text-xs font-normal block">/day</span></p></div><p class="text-sm text-on-surface-variant mb-4">{{ unit.description }}</p><div class="flex flex-wrap gap-4 border-t border-outline-variant/20 pt-4 mb-6"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">settings</span><span class="text-xs text-on-surface-variant">{{ unit.transmission }}</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">groups</span><span class="text-xs text-on-surface-variant">{{ unit.passenger_capacity }} Seats</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">local_gas_station</span><span class="text-xs text-on-surface-variant">{{ unit.fuel }}</span></div></div><div class="unit-actions"><a href="{{ unit.detail_url }}" target="_blank" rel="noopener noreferrer" class="w-full bg-primary text-white py-2.5 rounded-xl font-bold text-sm text-center block">View Category</a></div></div>
           </article>
           {% endfor %}
         </div>
@@ -185,19 +185,6 @@
         {% endif %}
       </div>
     </section>
-
-    {% if featured_unit %}
-    {% set featured = featured_unit %}
-    <section id="featured-unit" class="featured-unit-card rental-section bg-surface-container-low/50">
-      <div class="section-container">
-        <div class="mb-8"><h2 id="featured-heading" class="section-title text-3xl md:text-4xl font-extrabold tracking-tight">Featured: {{ featured.name }}</h2><p class="text-on-surface-variant mt-2">A reliable choice for couples, families, and small groups.</p></div>
-        <div class="featured-layout bg-white rounded-[28px] overflow-hidden card-shadow grid grid-cols-1 lg:grid-cols-5 border border-outline-variant/30">
-          <div class="lg:col-span-3"><div class="featured-gallery-main"><img id="featured-main-image" alt="Rental detail" src="{{ featured.cover_url }}"></div><div id="featured-thumb-grid" class="grid grid-cols-4 gap-2 p-2 bg-surface-container-low"><button type="button" class="mini-thumb" data-featured-thumb="{{ featured.exterior_photo_url }}"><img id="featured-exterior-image" alt="Exterior" src="{{ featured.exterior_photo_url }}"></button><button type="button" class="mini-thumb" data-featured-thumb="{{ featured.interior_photo_url }}"><img id="featured-interior-image" alt="Interior" src="{{ featured.interior_photo_url }}"></button><button id="featured-gallery-one-thumb" type="button" class="mini-thumb flex items-center justify-center text-primary font-bold text-xs bg-primary/10" data-featured-thumb="{{ featured.gallery_1_url or featured.cover_url }}">{% if featured.gallery_1_url %}<img id="featured-gallery-one-image" alt="Gallery photo" src="{{ featured.gallery_1_url }}">{% else %}<span>Photos</span>{% endif %}</button><button id="featured-gallery-two-thumb" type="button" class="mini-thumb flex items-center justify-center text-primary font-bold text-xs bg-primary/10" data-featured-thumb="{{ featured.gallery_2_url or featured.cover_url }}">{% if featured.gallery_2_url %}<img id="featured-gallery-two-image" alt="Gallery photo" src="{{ featured.gallery_2_url }}">{% else %}<span id="featured-detail-tile" class="px-2 text-center leading-snug">{{ featured.transmission }}<br>{{ featured.passenger_capacity }} seats</span>{% endif %}</button></div></div>
-          <div class="featured-copy lg:col-span-2 p-8"><div class="featured-title-row flex justify-between items-start gap-4 mb-6"><div><span class="bg-primary/10 text-primary px-2 py-1 rounded text-[10px] font-extrabold tracking-widest mb-2 block w-fit">SELECTED CATEGORY</span><h3 id="featured-name" class="text-3xl font-extrabold">{{ featured.name }}</h3><p id="featured-unit-type" class="text-on-surface-variant mt-1">{{ featured.unit_type }}</p></div><div class="featured-price text-right"><p id="featured-price-text" class="text-primary font-extrabold text-2xl">{{ featured.daily_price_text }}</p><p class="text-xs text-on-surface-variant">per 24 hours</p></div></div><div class="space-y-4 mb-8"><div class="flex items-center justify-between py-2 border-b border-outline-variant/30"><span class="text-on-surface-variant font-bold">Transmission</span><span id="featured-transmission" class="font-extrabold">{{ featured.transmission }}</span></div><div class="flex items-center justify-between py-2 border-b border-outline-variant/30"><span class="text-on-surface-variant font-bold">Passengers</span><span id="featured-passengers" class="font-extrabold">{{ featured.passenger_capacity }} Adults</span></div><div class="flex items-center justify-between py-2 border-b border-outline-variant/30"><span class="text-on-surface-variant font-bold">Fuel Type</span><span id="featured-fuel" class="font-extrabold">{{ featured.fuel }}</span></div><div class="flex items-center justify-between py-2"><span class="text-on-surface-variant font-bold">Minimum Rental</span><span id="featured-min-days" class="font-extrabold text-primary">{{ featured.min_days }} day</span></div></div><div class="bg-surface-container rounded-xl p-4 mb-8"><p class="font-bold mb-2 flex items-center gap-2"><span class="material-symbols-outlined text-[20px]">event_available</span>Category Availability</p><p class="text-on-surface-variant text-xs">Self-drive vehicle category reservation. Vehicle delivered will be this model or a similar vehicle in the same class.</p></div><div class="featured-actions grid gap-3"><a id="featured-reserve-link" href="{{ featured.detail_url }}" class="w-full bg-primary text-white py-4 rounded-xl font-bold text-center block">Reserve This Category</a><a href="https://wa.me/{{ whatsapp_number }}?text=Hi%20Bro%20Dewata!%20I%20want%20to%20ask%20about%20car%20rental." class="w-full bg-white border border-outline-variant text-on-surface py-4 rounded-xl font-bold flex items-center justify-center gap-2"><span class="material-symbols-outlined text-[20px]">chat</span>Contact via WhatsApp</a></div></div>
-        </div>
-      </div>
-    </section>
-    {% endif %}
 
     <section class="rental-section"><div class="section-container"><div class="text-center mb-12"><h2 class="section-title text-3xl md:text-4xl font-extrabold tracking-tight">Rental Requirements</h2><p class="text-on-surface-variant mt-2 max-w-2xl mx-auto">To ensure a safe and smooth experience for everyone, we require the following items for self-drive rentals.</p></div><div class="requirements-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"><div class="bg-white p-7 rounded-2xl border border-outline-variant/30 card-shadow text-center"><span class="material-symbols-outlined text-primary text-3xl mb-4" style="font-variation-settings:'FILL' 1;">badge</span><h4 class="font-extrabold mb-2">Valid ID / Passport</h4><p class="text-xs text-on-surface-variant leading-relaxed">Original KTP for Indonesians or valid Passport for International visitors.</p></div><div class="bg-white p-7 rounded-2xl border border-outline-variant/30 card-shadow text-center"><span class="material-symbols-outlined text-primary text-3xl mb-4" style="font-variation-settings:'FILL' 1;">ad_group</span><h4 class="font-extrabold mb-2">Driver License</h4><p class="text-xs text-on-surface-variant leading-relaxed">SIM A for locals or International Driving Permit for international visitors.</p></div><div class="bg-white p-7 rounded-2xl border border-outline-variant/30 card-shadow text-center"><span class="material-symbols-outlined text-primary text-3xl mb-4" style="font-variation-settings:'FILL' 1;">payments</span><h4 class="font-extrabold mb-2">Security Deposit</h4><p class="text-xs text-on-surface-variant leading-relaxed">A refundable deposit ($100) is required before vehicle delivery.</p></div><div class="bg-white p-7 rounded-2xl border border-outline-variant/30 card-shadow text-center"><span class="material-symbols-outlined text-primary text-3xl mb-4" style="font-variation-settings:'FILL' 1;">contract</span><h4 class="font-extrabold mb-2">Rental Agreement</h4><p class="text-xs text-on-surface-variant leading-relaxed">Brief digital signing of the pickup and return terms on-site.</p></div></div></div></section>
 
@@ -214,12 +201,51 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', function(){
+      const pDateInput = document.querySelector('input[name="pickup_date"]');
+      const rDateInput = document.querySelector('input[name="return_date"]');
+      if (pDateInput && !pDateInput.value) {
+        const d1 = new Date();
+        d1.setDate(d1.getDate() + 1);
+        pDateInput.value = d1.toISOString().split('T')[0];
+      }
+      if (rDateInput && !rDateInput.value) {
+        const d2 = new Date();
+        d2.setDate(d2.getDate() + 2);
+        rDateInput.value = d2.toISOString().split('T')[0];
+      }
       const mobileToggle=document.getElementById('mobile-toggle'); const mobileMenu=document.getElementById('mobile-menu');
       if(mobileToggle&&mobileMenu){mobileToggle.addEventListener('click',function(){mobileMenu.classList.toggle('open')})}
       document.querySelectorAll('.faq-btn').forEach(function(button){button.addEventListener('click',function(){const content=button.nextElementSibling;const icon=button.querySelector('.material-symbols-outlined');if(content.style.maxHeight){content.style.maxHeight=null;icon.style.transform='rotate(0deg)'}else{content.style.maxHeight=content.scrollHeight+'px';icon.style.transform='rotate(180deg)'}})});
       const search=document.getElementById('rental-search'); const type=document.getElementById('rental-type-filter'); const transmission=document.getElementById('rental-transmission-filter');
       function applyFilters(){const q=(search?.value||'').toLowerCase();const t=(type?.value||'').toLowerCase();const tr=(transmission?.value||'').toLowerCase();document.querySelectorAll('.rental-card').forEach(function(card){const okSearch=!q||card.dataset.search.includes(q);const okType=!t||card.dataset.type.includes(t);const okTr=!tr||card.dataset.transmission.includes(tr);card.style.display=(okSearch&&okType&&okTr)?'block':'none';});}
       [search,type,transmission].forEach(function(el){if(el) el.addEventListener('input',applyFilters); if(el) el.addEventListener('change',applyFilters);});
+
+      function syncRentalSearchParams() {
+        const searchForm = document.getElementById('avis-search-form');
+        const params = new URLSearchParams(window.location.search);
+        if (searchForm) {
+          const formData = new FormData(searchForm);
+          for (const [key, val] of formData.entries()) {
+            if (val) params.set(key, val);
+          }
+        }
+        const queryString = params.toString();
+        if (queryString) {
+          document.querySelectorAll('.unit-actions a').forEach(function(link) {
+            const baseUrl = link.getAttribute('href').split('?')[0];
+            link.href = baseUrl + '?' + queryString;
+          });
+          try {
+            sessionStorage.setItem('bro_rental_search', JSON.stringify(Object.fromEntries(params.entries())));
+          } catch(e){}
+        }
+      }
+      syncRentalSearchParams();
+      const searchFormEl = document.getElementById('avis-search-form');
+      if (searchFormEl) {
+        searchFormEl.addEventListener('change', syncRentalSearchParams);
+        searchFormEl.addEventListener('input', syncRentalSearchParams);
+      }
 
       function setText(id, value){const el=document.getElementById(id); if(el && value !== undefined && value !== null) el.textContent=value;}
       function setSrc(id, value){const el=document.getElementById(id); if(el && value){el.src=value;}}
@@ -395,18 +421,18 @@
 
       async function updateZoneCalculation() {
         const pVal = pickupInput?.value || '';
-        const rVal = (diffChk && diffChk.checked) ? (returnInput?.value || '') : pVal;
+        const isDiff = diffChk ? diffChk.checked : false;
+        const rVal = isDiff ? (returnInput?.value || '') : pVal;
         if (!pVal) {
           if (zoneFeeBanner) zoneFeeBanner.classList.add('hidden');
           return;
         }
         try {
-          const res = await fetch(`/api/rental/calculate-delivery-fee?pickup_location=${encodeURIComponent(pVal)}&return_location=${encodeURIComponent(rVal)}`);
+          const res = await fetch(`/api/rental/calculate-delivery-fee?pickup_location=${encodeURIComponent(pVal)}&return_location=${encodeURIComponent(rVal)}&is_different_return=${isDiff}`);
           const data = await res.json();
           if (data.ok && zoneFeeBanner && zoneFeeText && zoneNameBadge) {
-            const pZone = data.pickup_zone ? data.pickup_zone.name : 'Zone 1';
-            zoneFeeText.textContent = `Delivery Fee: ${data.delivery_fee_text} • Min ${data.minimum_rental_days} day rental`;
-            zoneNameBadge.textContent = pZone.split('-')[0].trim();
+            zoneFeeText.textContent = `${data.delivery_fee_text} • Min ${data.minimum_rental_days} day rental`;
+            zoneNameBadge.textContent = data.zone_code_badge || 'ZONE 1';
             zoneFeeBanner.classList.remove('hidden');
           }
         } catch (err) {

@@ -1,6 +1,6 @@
 from urllib.parse import quote
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from bson import ObjectId
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -69,7 +69,7 @@ def _money(value) -> str:
         amount = float(value or 0)
         if amount <= 0:
             return "On request"
-        return f"IDR {int(round(amount)):,}"
+        return f"USD {int(round(amount)):,}"
     except Exception:
         return "On request"
 
@@ -184,6 +184,10 @@ async def rental_page(request: Request):
     rental_units = [_rental_unit(doc, tier_by_id) for doc in docs]
     featured_unit = rental_units[0] if rental_units else None
 
+    now_bali = datetime.now(timezone(timedelta(hours=8)))
+    default_pickup_date = (now_bali + timedelta(days=1)).strftime("%Y-%m-%d")
+    default_return_date = (now_bali + timedelta(days=2)).strftime("%Y-%m-%d")
+
     return templates.TemplateResponse(
         "public/rental.html",
         {
@@ -192,6 +196,8 @@ async def rental_page(request: Request):
             "description": "Browse Bro Dewata rental units in Bali, compare vehicle features, and check availability via WhatsApp.",
             "rental_units": rental_units,
             "featured_unit": featured_unit,
+            "default_pickup_date": default_pickup_date,
+            "default_return_date": default_return_date,
             "whatsapp_number": _whatsapp_number(),
             "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
         },
@@ -256,7 +262,11 @@ async def rental_booking_page(request: Request, slug: str):
     unit = _rental_unit(doc, tier_by_id)
     images = _unit_images(unit)
 
-    return templates.TemplateResponse("public/rental_booking.html", {"request": request, "title": f"Book {unit.get('name')} | Bro Dewata", "description": f"Book your {unit.get('name')} rental in Bali online.", "unit": unit, "images": images, "whatsapp_number": _whatsapp_number(), "customer_user": customer_user, "customer_profile": profile, "customer_prefill": customer_prefill(customer_user, profile), "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY})
+    now_bali = datetime.now(timezone(timedelta(hours=8)))
+    default_pickup_date = (now_bali + timedelta(days=1)).strftime("%Y-%m-%d")
+    default_return_date = (now_bali + timedelta(days=2)).strftime("%Y-%m-%d")
+
+    return templates.TemplateResponse("public/rental_booking.html", {"request": request, "title": f"Book {unit.get('name')} | Bro Dewata", "description": f"Book your {unit.get('name')} rental in Bali online.", "unit": unit, "images": images, "default_pickup_date": default_pickup_date, "default_return_date": default_return_date, "whatsapp_number": _whatsapp_number(), "customer_user": customer_user, "customer_profile": profile, "customer_prefill": customer_prefill(customer_user, profile), "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY})
 
 
 @router.post("/transportation/rental/{slug}/book", tags=["Transportation"])
@@ -294,6 +304,12 @@ async def create_rental_booking(request: Request, slug: str):
     is_different_return = bool(payload.get("is_different_return")) or (dropoff_location and dropoff_location != pickup_location)
     flight_airline = str(payload.get("flight_airline") or "").strip()
     flight_number = str(payload.get("flight_number") or "").strip()
+    flight_info = {}
+    if flight_number:
+        from app.services.aviationstack_service import lookup_flight
+        flight_info = await lookup_flight(flight_number, start_date)
+        if flight_info.get("airline") and not flight_airline:
+            flight_airline = flight_info["airline"]
     notes = str(payload.get("notes") or "").strip()
     
     # Avis Flow: Add-ons & Payment Choice
@@ -398,6 +414,7 @@ async def create_rental_booking(request: Request, slug: str):
             "dropoff_location": dropoff_location,
             "flight_airline": flight_airline,
             "flight_number": flight_number,
+            "flight_info": flight_info,
             "payment_option": payment_option,
             "add_ons": pricing.get("add_ons_breakdown") or [],
         },

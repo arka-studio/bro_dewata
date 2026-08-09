@@ -204,7 +204,7 @@ async def build_doc(existing, form, cover_image):
         "brand": clean(form["brand"]),
         "model": clean(form["model"]),
         "transmission": clean(form["transmission"]),
-        "year": as_int(form["year"]),
+        "year": clean(form["year"]),
         "with_driver": as_bool(form["with_driver"]),
         "self_drive": as_bool(form["self_drive"]),
     }

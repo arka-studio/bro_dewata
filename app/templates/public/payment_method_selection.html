@@ -27,7 +27,63 @@
         <div class="payment-groups">{% for group in payment_method_groups %}<div class="payment-group-card {% if loop.first %}is-open{% endif %}" data-payment-group="{{ group.id }}"><button type="button" class="payment-group-toggle" aria-expanded="{{ 'true' if loop.first else 'false' }}"><span class="group-label"><span class="material-symbols-outlined">{{ group.icon }}</span><span><span class="heading group-title">{{ group.label }}</span><span class="group-copy">{{ group.description }}</span></span></span><span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span></button><div class="payment-group-panel"><div class="method-grid">{% for method in group.methods %}{% set logo_src = payment_logo_paths.get(method.logo_class) %}<button type="button" class="payment-method-option" data-payment-method="{{ method.id }}" data-method-label="{{ method.label }}"><span class="method-main"><span class="pay-logo {{ method.logo_class }}">{% if logo_src %}<img src="{{ logo_src }}" alt="{{ method.logo_label }}" loading="lazy">{% else %}{{ method.logo_label }}{% endif %}</span><span><span class="method-title">{{ method.label }}</span><span class="method-category">{{ method.category }}</span></span></span><span class="select-dot" aria-hidden="true"></span></button>{% endfor %}</div></div></div>{% endfor %}</div>
         <p id="payment-status" role="status"></p><div id="payment-error" class="hidden"></div>
       </section>
-      <aside><div class="summary-card"><div class="summary-hero"><img src="{{ summary_image_url or '/static/uploads/units/tier-standart-b04bf6.webp' }}" alt="{{ summary_image_alt or booking_summary.vehicle }}" loading="lazy"><h2 class="heading">{{ booking_summary.vehicle }}</h2></div><div class="summary-body"><div class="summary-lines"><div class="summary-line"><span class="material-symbols-outlined">calendar_month</span><span>{{ booking_summary.date }}{% if booking_summary.time != '-' %}, {{ booking_summary.time }}{% endif %}{% if booking_summary.return_date %}<br><span class="text-xs text-slate-500">Return: {{ booking_summary.return_date }}{% if booking_summary.return_time %}, {{ booking_summary.return_time }}{% endif %}</span>{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">group</span><span>{{ booking_summary.passengers }}{% if booking_summary.luggage %} · {{ booking_summary.luggage }}{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">receipt_long</span><span>{{ booking.booking_code }}</span></div><div class="summary-line"><span class="material-symbols-outlined">directions_car</span><span>{{ booking_summary.vehicle }}</span></div></div><div class="price-lines"><div class="price-row"><span>{{ booking_summary.service }}</span><span class="whitespace-nowrap">IDR {{ '{:,.0f}'.format(total_amount or 0) }}</span></div><div class="price-row"><span>Taxes &amp; service fees</span><span class="whitespace-nowrap">Included</span></div><div class="price-row total"><span>Total</span><strong class="whitespace-nowrap">IDR {{ '{:,.0f}'.format(total_amount or 0) }}</strong></div></div><button id="payment-submit" class="pay-submit" type="button" disabled><span>Continue Payment</span><span class="material-symbols-outlined">arrow_forward</span></button><div class="secure-note"><span class="material-symbols-outlined text-base">verified_user</span><span>Secure SSL Encryption</span></div></div></div></aside>
+      <aside><div class="summary-card"><div class="summary-hero"><img src="{{ summary_image_url or '/static/uploads/units/tier-standart-b04bf6.webp' }}" alt="{{ summary_image_alt or booking_summary.vehicle }}" loading="lazy"><h2 class="heading">{{ booking_summary.vehicle }}</h2></div><div class="summary-body"><div class="summary-lines"><div class="summary-line"><span class="material-symbols-outlined">calendar_month</span><span>{{ booking_summary.date }}{% if booking_summary.time != '-' %}, {{ booking_summary.time }}{% endif %}{% if booking_summary.return_date %}<br><span class="text-xs text-slate-500">Return: {{ booking_summary.return_date }}{% if booking_summary.return_time %}, {{ booking_summary.return_time }}{% endif %}</span>{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">group</span><span>{{ booking_summary.passengers }}{% if booking_summary.luggage %} · {{ booking_summary.luggage }}{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">receipt_long</span><span>{{ booking.booking_code }}</span></div><div class="summary-line"><span class="material-symbols-outlined">directions_car</span><span>{{ booking_summary.vehicle }}</span></div></div><div class="price-lines">
+  {% if booking_summary.daily_rate %}
+  <div class="price-row">
+    <span>Daily Rental Rate</span>
+    <span class="whitespace-nowrap font-medium">{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.daily_rate) }}</span>
+  </div>
+  {% endif %}
+  {% if booking_summary.duration_text %}
+  <div class="price-row">
+    <span>Duration</span>
+    <span class="whitespace-nowrap font-medium">{{ booking_summary.duration_text }}</span>
+  </div>
+  {% endif %}
+  {% if booking_summary.rental_charge %}
+  <div class="price-row">
+    <span>Rental Charge</span>
+    <span class="whitespace-nowrap font-medium">{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.rental_charge) }}</span>
+  </div>
+  {% else %}
+  <div class="price-row">
+    <span>{{ booking_summary.service }}</span>
+    <span class="whitespace-nowrap font-medium">{{ booking_summary.currency }} {{ '{:,.0f}'.format(total_amount or 0) }}</span>
+  </div>
+  {% endif %}
+
+  {% for addon in booking_summary.add_ons %}
+  <div class="price-row text-xs text-slate-600">
+    <span>+ {{ addon.name or addon.label }}</span>
+    <span class="whitespace-nowrap">+ {{ booking_summary.currency }} {{ '{:,.0f}'.format(addon.total_amount or addon.unit_price or 0) }}</span>
+  </div>
+  {% endfor %}
+
+  {% if booking_summary.pay_now_discount and booking_summary.pay_now_discount > 0 %}
+  <div class="price-row text-emerald-600 font-semibold text-xs">
+    <span>Online Pay Now Discount (5% OFF)</span>
+    <span class="whitespace-nowrap">- {{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.pay_now_discount) }}</span>
+  </div>
+  {% endif %}
+
+  <div class="price-row">
+    <span>Delivery / Retrieval Fee</span>
+    <span class="whitespace-nowrap font-medium">{% if booking_summary.delivery_fee and booking_summary.delivery_fee > 0 %}{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.delivery_fee) }}{% else %}FREE ($0){% endif %}</span>
+  </div>
+
+  {% if booking_summary.deposit_amount %}
+  <div class="price-row text-xs text-amber-700 bg-amber-50/70 p-2.5 rounded-xl border border-amber-200/60 my-1">
+    <span>Refundable Security Deposit</span>
+    <span class="whitespace-nowrap font-bold">{{ booking_summary.currency }} {{ '{:,.1f}'.format(booking_summary.deposit_amount) }}</span>
+  </div>
+  <p class="text-[10px] text-slate-400 italic -mt-2">Security deposit is refundable and paid/handled separately on-site.</p>
+  {% endif %}
+
+  <div class="price-row total">
+    <span>Payable Now</span>
+    <strong class="whitespace-nowrap">{{ booking_summary.currency }} {{ '{:,.0f}'.format(total_amount or 0) }}</strong>
+  </div>
+</div><button id="payment-submit" class="pay-submit" type="button" disabled><span>Continue Payment</span><span class="material-symbols-outlined">arrow_forward</span></button><div class="secure-note"><span class="material-symbols-outlined text-base">verified_user</span><span>Secure SSL Encryption</span></div></div></div></aside>
     </div>
   </main>
   <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>

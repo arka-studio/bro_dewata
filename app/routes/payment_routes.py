@@ -124,7 +124,7 @@ def _customer_owns_booking(booking: dict[str, Any], customer_user: dict[str, Any
 
 def _payment_amount(booking: dict[str, Any]) -> int:
     pricing = booking.get("pricing") or {}
-    for key in ["total_estimate", "payable_amount", "total", "final_amount", "amount"]:
+    for key in ["payable_amount", "total", "final_amount", "amount", "total_estimate"]:
         try:
             value = float(pricing.get(key) or 0)
             if value > 0:
@@ -161,13 +161,24 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
     pickup = (route.get("pickup") or {}).get("name") or request_details.get("pickup_name") or booking.get("pickup_location") or "Pickup"
     destination = (route.get("destination") or {}).get("name") or request_details.get("destination_name") or booking.get("dropoff_location") or "Destination"
     vehicle_name = booking.get("product_name") or selected_vehicle.get("label") or selected_vehicle.get("name") or "Private Vehicle"
+    pricing = booking.get("pricing") or {}
+    payment_info = booking.get("payment") or {}
+    currency = str(pricing.get("currency") or payment_info.get("currency") or "USD").upper()
 
     if service_type == "rental":
         rental_details = booking.get("rental_details") or {}
-        pricing = booking.get("pricing") or {}
-        rental_days = pricing.get("chargeable_days") or pricing.get("rental_days") or pricing.get("selected_days")
+        rental_days = int(pricing.get("chargeable_days") or pricing.get("rental_days") or pricing.get("selected_days") or 1)
         passengers = selected_vehicle.get("passenger_capacity") or request_details.get("adults") or booking.get("guest_count") or 1
         luggage = selected_vehicle.get("luggage_capacity") or request_details.get("luggage") or 0
+        
+        daily_rate = pricing.get("daily_price") or pricing.get("daily_rate") or pricing.get("base_price_per_day")
+        subtotal = pricing.get("subtotal") or (daily_rate * rental_days if daily_rate else None)
+        delivery_fee = pricing.get("delivery_fee") or 0
+        deposit_amount = pricing.get("deposit_amount") or 100
+        pay_now_discount = pricing.get("pay_now_discount") or 0
+        add_ons = pricing.get("add_ons_breakdown") or []
+        duration_hours = (pricing.get("billing") or {}).get("duration_hours") or (rental_days * 24)
+
         return {
             "service": _service_label(service_type),
             "pickup": pickup,
@@ -179,7 +190,16 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
             "passengers": f"{passengers} seats",
             "luggage": f"{luggage} bags" if luggage else "",
             "vehicle": vehicle_name,
-            "stops": f"{rental_days} day(s)" if rental_days else "No extra stop",
+            "stops": f"{rental_days} day(s)",
+            "currency": currency,
+            "daily_rate": daily_rate,
+            "rental_days": rental_days,
+            "rental_charge": subtotal,
+            "delivery_fee": delivery_fee,
+            "deposit_amount": deposit_amount,
+            "pay_now_discount": pay_now_discount,
+            "add_ons": add_ons,
+            "duration_text": f"{int(duration_hours)} hours" if duration_hours else f"{rental_days * 24} hours",
         }
 
     return {
@@ -192,6 +212,15 @@ def _booking_summary(booking: dict[str, Any]) -> dict[str, Any]:
         "luggage": f"{request_details.get('luggage') or 0} bags",
         "vehicle": vehicle_name,
         "stops": ", ".join([stop.get("name", "Stop") for stop in selected_stops]) if selected_stops else "No extra stop",
+        "currency": currency,
+        "daily_rate": None,
+        "rental_days": 1,
+        "rental_charge": None,
+        "delivery_fee": 0,
+        "deposit_amount": None,
+        "pay_now_discount": 0,
+        "add_ons": [],
+        "duration_text": "",
     }
 
 

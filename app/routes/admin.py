@@ -86,8 +86,8 @@ async def admin_login_page(
 @router.post("/login", summary="Process admin login")
 async def admin_login_post(
     request:  Request,
-    email:    str = Form(...),
-    password: str = Form(...),
+    email:    str = Form(default=""),
+    password: str = Form(default=""),
     next:     str = Form(default="/admin/dashboard"),
 ):
     """
@@ -95,7 +95,13 @@ async def admin_login_post(
     On success → issue JWT cookie and redirect to dashboard.
     On failure → redirect back to login with error message.
     """
-    email_clean = email.lower().strip()
+    email_clean = (email or "").lower().strip()
+    if not email_clean or not password:
+        return RedirectResponse(
+            url=f"{_LOGIN_URL}?error=Please+enter+both+email+and+password",
+            status_code=302,
+        )
+
     col = get_collection("admin_users")
     user = await col.find_one({"email": email_clean})
 

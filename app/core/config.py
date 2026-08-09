@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     EMAIL_SENDER_NAME: str = "Bro Dewata"
     EMAIL_SENDER_ADDRESS: str = "noreply@brodewata.com"
 
+    # ── Aviationstack (Flight Tracking) ──────────────────────────────────────
+    AVIATIONSTACK_API_KEY: str = ""
+
     # ── Payment Gateway: Midtrans ────────────────────────────────────────────
     MIDTRANS_SERVER_KEY: str = ""
     MIDTRANS_CLIENT_KEY: str = ""
