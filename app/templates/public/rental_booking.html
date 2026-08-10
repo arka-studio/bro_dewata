@@ -28,7 +28,7 @@
       <div class="mb-8"><p class="text-primary font-extrabold uppercase tracking-wide text-sm mb-2">Car Rental Booking</p><h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-3">Reserve your vehicle</h1><p class="text-gray-500 max-w-2xl">Complete the details below. We will hold the selected dates briefly while you complete payment.</p></div>
       <div class="grid lg:grid-cols-12 gap-8">
         <div class="lg:col-span-7 space-y-6"><form id="booking-form" class="space-y-6">
-          <div class="card p-6"><h2 class="text-xl font-extrabold mb-5 flex items-center gap-2"><span class="material-symbols-outlined text-primary">person</span> Customer Details</h2><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Full Name *</label><input type="text" name="full_name" required class="form-input" placeholder="Your full name" value="{{ customer_prefill.full_name if customer_prefill else '' }}"></div><div><label class="label">WhatsApp Number *</label><input type="text" name="whatsapp" required class="form-input" placeholder="+62..." value="{{ customer_prefill.whatsapp if customer_prefill else '' }}"></div><div><label class="label">Email Address</label><input type="email" name="email" class="form-input" placeholder="name@example.com" value="{{ customer_prefill.email if customer_prefill else '' }}"></div><div><label class="label">Country / Nationality</label><input type="text" name="country" class="form-input" placeholder="e.g. Indonesia, Australia" value="{{ customer_prefill.country if customer_prefill else '' }}"></div></div></div>
+          <div class="card p-6"><h2 class="text-xl font-extrabold mb-5 flex items-center gap-2"><span class="material-symbols-outlined text-primary">person</span> Customer Details</h2><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Full Name *</label><input type="text" name="full_name" required class="form-input" placeholder="Your full name" value="{{ customer_prefill.full_name if customer_prefill else '' }}"></div><div><label class="label">WhatsApp Number *</label><div class="flex gap-2"><select id="country-code-select" class="form-input w-24 shrink-0 font-semibold cursor-pointer text-sm px-2"><option value="+62" selected>+62</option><option value="+61">+61</option><option value="+65">+65</option><option value="+1">+1</option><option value="+44">+44</option><option value="+81">+81</option><option value="+82">+82</option><option value="+86">+86</option><option value="+60">+60</option><option value="+66">+66</option><option value="+49">+49</option><option value="+33">+33</option><option value="+31">+31</option><option value="+91">+91</option><option value="+971">+971</option><option value="+64">+64</option><option value="+886">+886</option><option value="+852">+852</option><option value="+63">+63</option><option value="+84">+84</option><option value="+39">+39</option><option value="+34">+34</option><option value="+41">+41</option><option value="+7">+7</option><option value="+55">+55</option></select><input type="tel" id="whatsapp-number-input" name="whatsapp_local" required class="form-input flex-1" placeholder="812-3456-7890" value="{{ customer_prefill.whatsapp if customer_prefill else '' }}"></div><input type="hidden" name="whatsapp" id="whatsapp-full-input"></div><div><label class="label">Email Address</label><input type="email" name="email" class="form-input" placeholder="name@example.com" value="{{ customer_prefill.email if customer_prefill else '' }}"></div><div><label class="label">Country / Nationality</label><input type="text" name="country" class="form-input" placeholder="e.g. Indonesia, Australia" value="{{ customer_prefill.country if customer_prefill else '' }}"></div></div></div>
           <div class="card p-6"><h2 class="text-xl font-extrabold mb-5 flex items-center gap-2"><span class="material-symbols-outlined text-primary">car_rental</span> Rental Details</h2><div class="mb-5"><label class="label">Rental Option</label><div class="border-2 border-primary bg-primary/5 rounded-2xl p-4 flex items-center gap-3"><span class="material-symbols-outlined text-primary text-2xl">key</span><div><span class="font-extrabold text-sm block text-on-surface">Self Drive (Lepas Kunci)</span><span class="text-xs text-gray-500">Rent vehicle without driver. International Driving Permit & Passport required.</span></div></div><input type="hidden" name="rental_type" value="Self Drive"></div><div class="grid md:grid-cols-2 gap-4"><div><label class="label">Pickup Date *</label><input type="date" name="start_date" required class="form-input" value="{{ request.query_params.get('pickup_date') or request.query_params.get('start_date') or default_pickup_date or '' }}"></div><div><label class="label">Pickup Time *</label><input type="time" name="start_time" required class="form-input" value="{{ request.query_params.get('pickup_time') or request.query_params.get('start_time') or '09:00' }}"></div><div><label class="label">Return Date *</label><input type="date" name="end_date" required class="form-input" value="{{ request.query_params.get('return_date') or request.query_params.get('end_date') or default_return_date or '' }}"></div><div><label class="label">Return Time *</label><input type="time" name="end_time" required class="form-input" value="{{ request.query_params.get('return_time') or request.query_params.get('end_time') or '09:00' }}"></div></div><div id="min-days-warning" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 mt-4"></div></div>
           <div class="card p-6">
             <h2 class="text-xl font-extrabold mb-5 flex items-center gap-2"><span class="material-symbols-outlined text-primary">distance</span> Logistics</h2>
@@ -252,6 +252,87 @@
 
       if (pickupInput) pickupInput.addEventListener('input', updateDeliveryZoneFee);
       if (dropoffInput) dropoffInput.addEventListener('input', updateDeliveryZoneFee);
+
+      function syncFullWhatsappNumber() {
+        const codeSelect = document.getElementById("country-code-select");
+        const numberInput = document.getElementById("whatsapp-number-input");
+        const hiddenInput = document.getElementById("whatsapp-full-input");
+        if (!codeSelect || !numberInput) return "";
+
+        const code = codeSelect.value || "+62";
+        let rawDigits = numberInput.value.trim().replace(/\D/g, "");
+        if (rawDigits.startsWith("0")) {
+          rawDigits = rawDigits.substring(1);
+        }
+        const full = rawDigits ? (code + rawDigits) : "";
+        if (hiddenInput) hiddenInput.value = full;
+        return full;
+      }
+
+      function cleanAndParsePhoneNumber() {
+        const codeSelect = document.getElementById("country-code-select");
+        const numberInput = document.getElementById("whatsapp-number-input");
+        if (!codeSelect || !numberInput) return;
+
+        let rawVal = numberInput.value.trim();
+        if (!rawVal) return;
+
+        const dialCodes = Array.from(codeSelect.options).map(o => o.value).sort((a, b) => b.length - a.length);
+
+        let matchedCode = null;
+        let digitsOnly = rawVal.replace(/\D/g, "");
+        let remainingDigits = digitsOnly;
+
+        if (rawVal.startsWith("+")) {
+          const compactVal = rawVal.replace(/\s+/g, "");
+          matchedCode = dialCodes.find(code => compactVal.startsWith(code));
+          if (matchedCode) {
+            const codeDigits = matchedCode.replace(/\D/g, "");
+            remainingDigits = digitsOnly.slice(codeDigits.length);
+          }
+        } else {
+          const matchedWithNoPlus = dialCodes.find(code => {
+            const codeDigits = code.replace(/\D/g, "");
+            return digitsOnly.startsWith(codeDigits) && digitsOnly.length > codeDigits.length + 3;
+          });
+          if (matchedWithNoPlus) {
+            matchedCode = matchedWithNoPlus;
+            const codeDigits = matchedWithNoPlus.replace(/\D/g, "");
+            remainingDigits = digitsOnly.slice(codeDigits.length);
+          }
+        }
+
+        if (matchedCode) {
+          codeSelect.value = matchedCode;
+        }
+
+        remainingDigits = remainingDigits.replace(/^0+/, "");
+        if (numberInput.value !== remainingDigits) {
+          numberInput.value = remainingDigits;
+        }
+      }
+
+      const codeSelect = document.getElementById("country-code-select");
+      const numberInput = document.getElementById("whatsapp-number-input");
+      if (codeSelect && numberInput) {
+        cleanAndParsePhoneNumber();
+        codeSelect.addEventListener("change", syncFullWhatsappNumber);
+        numberInput.addEventListener("input", function() {
+          cleanAndParsePhoneNumber();
+          syncFullWhatsappNumber();
+        });
+        numberInput.addEventListener("blur", function() {
+          cleanAndParsePhoneNumber();
+          syncFullWhatsappNumber();
+        });
+        numberInput.addEventListener("paste", function() {
+          setTimeout(function() {
+            cleanAndParsePhoneNumber();
+            syncFullWhatsappNumber();
+          }, 0);
+        });
+        syncFullWhatsappNumber();
+      }
 
       submitBtn.addEventListener('click', async function(e) {
         e.preventDefault();
