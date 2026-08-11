@@ -204,7 +204,7 @@
                   <h1>{{ unit.name }}</h1>
                   <p class="summary-type">{{ unit.unit_type }}</p>
                 </div>
-                <div class="price">{{ unit.daily_price_text }}<small>per 24 hours</small></div>
+                <div class="price"><span data-price-idr="{{ unit.daily_price_idr or (unit.daily_price * 16200) or 405000 }}" data-price-usd="{{ unit.daily_price }}">{{ unit.daily_price_text }}</span><small>per 24 hours</small></div>
               </div>
               <div class="specs">
                 <div class="spec"><span>Transmission</span><span>{{ unit.transmission }}</span></div>

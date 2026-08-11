@@ -69,10 +69,17 @@
   }
 
   function updatePagePrices() {
-    const priceElements = document.querySelectorAll("[data-price-idr]");
+    const priceElements = document.querySelectorAll("[data-price-idr], [data-price-usd]");
     priceElements.forEach(el => {
-      const idrVal = el.dataset.priceIdr;
-      if (idrVal !== undefined && idrVal !== null) {
+      let idrVal = el.dataset.priceIdr;
+      if ((idrVal === undefined || idrVal === null || idrVal === "") && el.dataset.priceUsd) {
+        const usdVal = parseFloat(el.dataset.priceUsd);
+        if (!isNaN(usdVal)) {
+          const usdRate = (currencyData.rates_from_idr && currencyData.rates_from_idr["USD"]) ? currencyData.rates_from_idr["USD"] : 16200;
+          idrVal = usdVal * usdRate;
+        }
+      }
+      if (idrVal !== undefined && idrVal !== null && idrVal !== "") {
         let mult = el.dataset.markup ? parseFloat(el.dataset.markup) : 1.0;
         const parentContainer = el.closest("[data-service-type]");
         const serviceType = el.dataset.serviceType || (parentContainer ? parentContainer.dataset.serviceType : "") || (window.location.pathname.includes("airport-transfer") || window.location.pathname.includes("drop-off") ? "airport_transfer" : "");
@@ -80,7 +87,11 @@
         if ((normService.includes("airport") || normService.includes("drop_off") || normService.includes("transfer")) && mult === 1.0) {
           mult = 1.45;
         }
-        el.textContent = formatConvertedPrice(idrVal, currencyData.currency, mult);
+        let formatted = formatConvertedPrice(idrVal, currencyData.currency, mult);
+        if (el.dataset.suffix) {
+          formatted += el.dataset.suffix;
+        }
+        el.textContent = formatted;
       }
     });
 
