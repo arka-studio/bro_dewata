@@ -38,6 +38,12 @@ from app.core.auth import require_admin, RedirectException
 async def lifespan(app: FastAPI):
     """Manage startup and shutdown events."""
     await connect_to_mongo()
+    from app.services.geo_currency_service import get_exchange_rates
+    try:
+        await get_exchange_rates()
+    except Exception as exc:
+        logger.warning("[Main] Initial exchange rate fetch failed: %s", exc)
+
     from app.services.driver_service import DriverService
     from app.services.driver_assignment_service import (
         initialize_assignment_indexes,
@@ -331,7 +337,7 @@ async def customer_profile_override_middleware(request: Request, call_next):
 
 from app.core.auth import require_admin
 
-from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, admin_rental, admin_rental_delete_patch, admin_rental_delivery_zone_routes, public_transportation_routes, public_airport_transfer_routes, airport_transfer_result_whatsapp_patch, public_destinations, driver_api, admin_drivers  # noqa: F401
+from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, admin_rental, admin_rental_delete_patch, admin_rental_delivery_zone_routes, public_transportation_routes, public_airport_transfer_routes, airport_transfer_result_whatsapp_patch, public_destinations, driver_api, admin_drivers, geo_currency_routes  # noqa: F401
 app.include_router(vendors.router, prefix="/admin/vendors", tags=["Admin Vendors"])
 app.include_router(master_data.router, prefix="/admin/master-data", tags=["Master Data"])
 app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
@@ -344,6 +350,7 @@ app.include_router(admin_experiences.router, prefix="/admin/experiences", tags=[
 app.include_router(public_destinations.router, prefix="/destinations", tags=["Public Destinations"])
 app.include_router(driver_api.router, prefix="/api/driver", tags=["Driver API"])
 app.include_router(admin_drivers.router, prefix="/api/admin", tags=["Admin Drivers"])
+app.include_router(geo_currency_routes.router, tags=["Currency"])
 
 
 # ---------------------------------------------------------------------------

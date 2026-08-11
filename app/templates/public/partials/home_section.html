@@ -12,7 +12,7 @@
       <div>
         <p class="price-label">{{ price_label }}</p>
         {% if item.price %}
-        <p class="price">{{ item.price | format_currency(item.currency or 'IDR') }}</p>
+        <p class="price" data-price-idr="{{ item.price }}">{{ item.price | format_currency(item.currency or 'IDR') }}</p>
         {% else %}
         <p class="price">Explore</p>
         {% endif %}

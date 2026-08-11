@@ -482,6 +482,15 @@ async def payment_status_page(request: Request, payment_code: str):
     return templates.TemplateResponse("public/payment_status.html", {"request": request, "title": f"Payment {payment_code} - Bro Dewata", "description": "Complete or check your Bro Dewata payment status.", "payment": payment, "summary_image_url": summary_image_url, "summary_image_alt": _booking_vehicle_label(booking), "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY, "is_production": settings.MIDTRANS_IS_PRODUCTION})
 
 
+def _is_indonesian_phone(phone_str: str | None) -> bool:
+    if not phone_str:
+        return True
+    clean = str(phone_str).strip().lstrip("+").strip()
+    if not clean:
+        return True
+    return clean.startswith("62") or clean.startswith("0")
+
+
 @router.get("/bookings/{booking_id}/payment-method", response_class=HTMLResponse, tags=["Payments"])
 async def booking_payment_method_page(request: Request, booking_id: str):
     booking_oid, booking = await _get_booking_or_404(booking_id)
@@ -492,6 +501,18 @@ async def booking_payment_method_page(request: Request, booking_id: str):
     latest_payment = await get_collection("payments").find_one({"source.collection": "bookings", "source.id": booking_oid}, sort=[("created_at", -1)])
     payment_expires_at = _payment_deadline_iso(booking, latest_payment)
     summary_image_url = await _booking_summary_image_url_async(booking)
+    groups = _payment_method_groups()
+
+    customer_phone = (
+        booking.get("customer_whatsapp")
+        or (booking.get("customer") or {}).get("whatsapp")
+        or booking.get("whatsapp")
+        or booking.get("customer_phone")
+        or (booking.get("customer") or {}).get("phone")
+        or booking.get("phone")
+    )
+    if not _is_indonesian_phone(customer_phone):
+        groups = [g for g in groups if g.get("id") == "card"]
 
     return templates.TemplateResponse(
         "public/payment_method_selection.html",
@@ -503,8 +524,8 @@ async def booking_payment_method_page(request: Request, booking_id: str):
             "booking_id": str(booking_oid),
             "booking_summary": _booking_summary(booking),
             "total_amount": total_amount,
-            "payment_method_groups": _payment_method_groups(),
-            "payment_methods": _payment_method_list(),
+            "payment_method_groups": groups,
+            "payment_methods": [m for g in groups for m in g.get("methods") or []],
             "latest_payment": latest_payment,
             "payment_expires_at": payment_expires_at,
             "summary_image_url": summary_image_url,

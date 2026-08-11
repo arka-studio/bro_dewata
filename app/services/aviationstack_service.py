@@ -185,14 +185,21 @@ async def lookup_flight(flight_number: str, date_str: str | None = None) -> dict
             
             raw_status = str(match.get("flight_status") or "scheduled").lower()
             scheduled_arr = arr.get("scheduled") or arr.get("estimated")
+            scheduled_dep = dep.get("scheduled") or dep.get("estimated")
             
             if date_str and match.get("flight_date") != date_str:
                 status = "scheduled"
                 if scheduled_arr and "T" in str(scheduled_arr):
                     time_part = str(scheduled_arr).split("T", 1)[1]
                     scheduled_arr = f"{date_str}T{time_part}"
+                if scheduled_dep and "T" in str(scheduled_dep):
+                    dep_time_part = str(scheduled_dep).split("T", 1)[1]
+                    scheduled_dep = f"{date_str}T{dep_time_part}"
             else:
                 status = raw_status
+
+            arrival_time = str(scheduled_arr).split("T", 1)[1][:5] if scheduled_arr and "T" in str(scheduled_arr) else None
+            departure_time = str(scheduled_dep).split("T", 1)[1][:5] if scheduled_dep and "T" in str(scheduled_dep) else None
 
             delay = arr.get("delay") or 0
 
@@ -205,6 +212,9 @@ async def lookup_flight(flight_number: str, date_str: str | None = None) -> dict
                 "arrival_airport": f"{arr_airport}{' (' + arr_iata + ')' if arr_iata else ''}",
                 "flight_status": status,
                 "scheduled_arrival": scheduled_arr,
+                "scheduled_departure": scheduled_dep,
+                "arrival_time": arrival_time,
+                "departure_time": departure_time,
                 "delay_minutes": delay,
                 "message": f"Verified: {airline_name} {flight_iata} ({dep_iata or dep_airport} → {arr_iata or arr_airport})",
             }

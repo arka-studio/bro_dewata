@@ -18,7 +18,7 @@
 </head>
 <body data-booking-id="{{ booking_id }}" data-payment-expires-at="{{ payment_expires_at or '' }}">
   {% set payment_logo_paths = {"bca":"/static/uploads/logos/bca.svg","bni":"/static/uploads/logos/bni.svg","bri":"/static/uploads/logos/bri.svg","mandiri":"/static/uploads/logos/mandiri.svg","dana":"/static/uploads/logos/dana.png","gopay":"/static/uploads/logos/gopay.png","ovo":"/static/uploads/logos/ovo.png","qris":"/static/uploads/logos/qris.png","shopeepay":"/static/uploads/logos/shopeepay.png"} %}
-  <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><button class="hn-menu-btn" onclick="history.back()" aria-label="Go back"><span class="material-symbols-outlined">arrow_back</span></button></nav></div></header>
+  <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><div style="display:flex;align-items:center;gap:10px;"><select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;"><option value="IDR">🇮🇩 IDR</option><option value="USD">🇺🇸 USD</option><option value="AUD">🇦🇺 AUD</option><option value="SGD">🇸🇬 SGD</option><option value="EUR">🇪🇺 EUR</option><option value="GBP">🇬🇧 GBP</option><option value="JPY">🇯🇵 JPY</option><option value="MYR">🇲🇾 MYR</option></select><button class="hn-menu-btn" onclick="history.back()" aria-label="Go back"><span class="material-symbols-outlined">arrow_back</span></button></div></nav></div></header>
   <main class="payment-page">
     <section class="timer-banner" aria-label="Payment deadline"><div class="flex items-center gap-3"><span class="material-symbols-outlined">schedule</span><span class="font-semibold">Complete your payment within</span></div><span id="payment-countdown" class="heading text-lg font-extrabold" data-duration-seconds="1800">30:00</span></section>
     <div class="payment-layout">
@@ -27,11 +27,11 @@
         <div class="payment-groups">{% for group in payment_method_groups %}<div class="payment-group-card {% if loop.first %}is-open{% endif %}" data-payment-group="{{ group.id }}"><button type="button" class="payment-group-toggle" aria-expanded="{{ 'true' if loop.first else 'false' }}"><span class="group-label"><span class="material-symbols-outlined">{{ group.icon }}</span><span><span class="heading group-title">{{ group.label }}</span><span class="group-copy">{{ group.description }}</span></span></span><span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span></button><div class="payment-group-panel"><div class="method-grid">{% for method in group.methods %}{% set logo_src = payment_logo_paths.get(method.logo_class) %}<button type="button" class="payment-method-option" data-payment-method="{{ method.id }}" data-method-label="{{ method.label }}"><span class="method-main"><span class="pay-logo {{ method.logo_class }}">{% if logo_src %}<img src="{{ logo_src }}" alt="{{ method.logo_label }}" loading="lazy">{% else %}{{ method.logo_label }}{% endif %}</span><span><span class="method-title">{{ method.label }}</span><span class="method-category">{{ method.category }}</span></span></span><span class="select-dot" aria-hidden="true"></span></button>{% endfor %}</div></div></div>{% endfor %}</div>
         <p id="payment-status" role="status"></p><div id="payment-error" class="hidden"></div>
       </section>
-      <aside><div class="summary-card"><div class="summary-hero"><img src="{{ summary_image_url or '/static/uploads/units/tier-standart-b04bf6.webp' }}" alt="{{ summary_image_alt or booking_summary.vehicle }}" loading="lazy"><h2 class="heading">{{ booking_summary.vehicle }}</h2></div><div class="summary-body"><div class="summary-lines"><div class="summary-line"><span class="material-symbols-outlined">calendar_month</span><span>{{ booking_summary.date }}{% if booking_summary.time != '-' %}, {{ booking_summary.time }}{% endif %}{% if booking_summary.return_date %}<br><span class="text-xs text-slate-500">Return: {{ booking_summary.return_date }}{% if booking_summary.return_time %}, {{ booking_summary.return_time }}{% endif %}</span>{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">group</span><span>{{ booking_summary.passengers }}{% if booking_summary.luggage %} · {{ booking_summary.luggage }}{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">receipt_long</span><span>{{ booking.booking_code }}</span></div><div class="summary-line"><span class="material-symbols-outlined">directions_car</span><span>{{ booking_summary.vehicle }}</span></div></div><div class="price-lines">
+      <aside><div class="summary-card"><div class="summary-hero"><img src="{{ summary_image_url or '/static/uploads/units/tier-standart-b04bf6.webp' }}" alt="{{ summary_image_alt or booking_summary.vehicle }}" loading="lazy"><h2 class="heading">{{ booking_summary.vehicle }}</h2></div><div class="summary-body"><div class="summary-lines"><div class="summary-line"><span class="material-symbols-outlined">calendar_month</span><span>{{ booking_summary.date }}{% if booking_summary.time != '-' %}, {{ booking_summary.time }}{% endif %}{% if booking_summary.return_date %}<br><span class="text-xs text-slate-500">Return: {{ booking_summary.return_date }}{% if booking_summary.return_time %}, {{ booking_summary.return_time }}{% endif %}</span>{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">group</span><span>{{ booking_summary.passengers }}{% if booking_summary.luggage %} · {{ booking_summary.luggage }}{% endif %}</span></div><div class="summary-line"><span class="material-symbols-outlined">receipt_long</span><span>{{ booking.booking_code }}</span></div><div class="summary-line"><span class="material-symbols-outlined">directions_car</span><span>{{ booking_summary.vehicle }}</span></div></div><div class="price-lines" data-service-type="{{ booking.service_type or booking_summary.service_type or booking.service or '' }}">
   {% if booking_summary.daily_rate %}
   <div class="price-row">
     <span>Daily Rental Rate</span>
-    <span class="whitespace-nowrap font-medium">{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.daily_rate) }}</span>
+    <span class="whitespace-nowrap font-medium" data-price-idr="{{ booking_summary.daily_rate }}">{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.daily_rate) }}</span>
   </div>
   {% endif %}
   {% if booking_summary.duration_text %}
@@ -43,51 +43,52 @@
   {% if booking_summary.rental_charge %}
   <div class="price-row">
     <span>Rental Charge</span>
-    <span class="whitespace-nowrap font-medium">{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.rental_charge) }}</span>
+    <span class="whitespace-nowrap font-medium" data-price-idr="{{ booking_summary.rental_charge }}">{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.rental_charge) }}</span>
   </div>
   {% else %}
   <div class="price-row">
     <span>{{ booking_summary.service }}</span>
-    <span class="whitespace-nowrap font-medium">{{ booking_summary.currency }} {{ '{:,.0f}'.format(total_amount or 0) }}</span>
+    <span class="whitespace-nowrap font-medium" data-price-idr="{{ total_amount or 0 }}">{{ booking_summary.currency }} {{ '{:,.0f}'.format(total_amount or 0) }}</span>
   </div>
   {% endif %}
 
   {% for addon in booking_summary.add_ons %}
   <div class="price-row text-xs text-slate-600">
     <span>+ {{ addon.name or addon.label }}</span>
-    <span class="whitespace-nowrap">+ {{ booking_summary.currency }} {{ '{:,.0f}'.format(addon.total_amount or addon.unit_price or 0) }}</span>
+    <span class="whitespace-nowrap" data-price-idr="{{ addon.total_amount or addon.unit_price or 0 }}">+ {{ booking_summary.currency }} {{ '{:,.0f}'.format(addon.total_amount or addon.unit_price or 0) }}</span>
   </div>
   {% endfor %}
 
   {% if booking_summary.pay_now_discount and booking_summary.pay_now_discount > 0 %}
   <div class="price-row text-emerald-600 font-semibold text-xs">
     <span>Online Pay Now Discount (5% OFF)</span>
-    <span class="whitespace-nowrap">- {{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.pay_now_discount) }}</span>
+    <span class="whitespace-nowrap" data-price-idr="{{ booking_summary.pay_now_discount }}">- {{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.pay_now_discount) }}</span>
   </div>
   {% endif %}
 
   <div class="price-row">
     <span>Delivery / Retrieval Fee</span>
-    <span class="whitespace-nowrap font-medium">{% if booking_summary.delivery_fee and booking_summary.delivery_fee > 0 %}{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.delivery_fee) }}{% else %}FREE ($0){% endif %}</span>
+    <span class="whitespace-nowrap font-medium">{% if booking_summary.delivery_fee and booking_summary.delivery_fee > 0 %}<span data-price-idr="{{ booking_summary.delivery_fee }}">{{ booking_summary.currency }} {{ '{:,.0f}'.format(booking_summary.delivery_fee) }}</span>{% else %}FREE ($0){% endif %}</span>
   </div>
 
   {% if booking_summary.deposit_amount %}
   <div class="price-row text-xs text-amber-700 bg-amber-50/70 p-2.5 rounded-xl border border-amber-200/60 my-1">
     <span>Refundable Security Deposit</span>
-    <span class="whitespace-nowrap font-bold">{{ booking_summary.currency }} {{ '{:,.1f}'.format(booking_summary.deposit_amount) }}</span>
+    <span class="whitespace-nowrap font-bold" data-price-idr="{{ booking_summary.deposit_amount }}">{{ booking_summary.currency }} {{ '{:,.1f}'.format(booking_summary.deposit_amount) }}</span>
   </div>
   <p class="text-[10px] text-slate-400 italic -mt-2">Security deposit is refundable and paid/handled separately on-site.</p>
   {% endif %}
 
   <div class="price-row total">
     <span>Payable Now</span>
-    <strong class="whitespace-nowrap">{{ booking_summary.currency }} {{ '{:,.0f}'.format(total_amount or 0) }}</strong>
+    <strong class="whitespace-nowrap" data-price-idr="{{ total_amount or 0 }}">{{ booking_summary.currency }} {{ '{:,.0f}'.format(total_amount or 0) }}</strong>
   </div>
 </div><button id="payment-submit" class="pay-submit" type="button" disabled><span>Continue Payment</span><span class="material-symbols-outlined">arrow_forward</span></button><div class="secure-note"><span class="material-symbols-outlined text-base">verified_user</span><span>Secure SSL Encryption</span></div></div></div></aside>
     </div>
   </main>
   <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
   {% if is_production %}<script src="https://app.midtrans.com/snap/snap.js" data-client-key="{{ midtrans_client_key }}"></script>{% else %}<script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ midtrans_client_key }}"></script>{% endif %}
+  <script src="/static/js/currency_helper.js"></script>
   <script src="/static/js/payment_method_selection.js?v=7"></script>
 </body>
 </html>

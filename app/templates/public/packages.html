@@ -33,10 +33,40 @@
     <div class="container nav">
       <a class="brand" href="/" aria-label="Bro Dewata home"><img class="brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a>
       <nav class="desktop-nav" aria-label="Main navigation"><a class="nav-link" href="/">Home</a><a class="nav-link" href="/transportation">Transportation</a><a class="nav-link active" href="/packages">Packages</a></nav>
-      <a class="btn btn-primary nav-cta" href="/packages/custom">Build Custom</a>
-      <button id="mobile-toggle" class="mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+        <a class="btn btn-primary nav-cta" href="/packages/custom">Build Custom</a>
+        <button id="mobile-toggle" class="mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+      </div>
     </div>
-    <nav id="mobile-menu" class="container mobile-nav"><a class="nav-link" href="/">Home</a><a class="nav-link" href="/transportation">Transportation</a><a class="nav-link active" href="/packages">Packages</a><a class="btn btn-primary" href="/packages/custom">Build Custom Package</a></nav>
+    <nav id="mobile-menu" class="container mobile-nav">
+      <a class="nav-link" href="/">Home</a>
+      <a class="nav-link" href="/transportation">Transportation</a>
+      <a class="nav-link active" href="/packages">Packages</a>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;">
+        <span style="font-size:13px;font-weight:700;color:#374151;">Currency:</span>
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none;height:36px;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+      </div>
+      <a class="btn btn-primary" href="/packages/custom">Build Custom Package</a>
+    </nav>
   </header>
 
   <main>
@@ -72,7 +102,7 @@
         {% for package in packages %}
         <article class="package-card">
           <div class="package-image"><img alt="{{ package.name }}" src="{{ package.cover_url }}">{% if package.is_popular %}<span class="badge">Best Seller</span>{% endif %}<span class="duration">{{ package.duration_label }}</span></div>
-          <div class="card-body"><h3 class="card-title">{{ package.name }}</h3><p class="card-desc">{{ package.description }}</p><div class="card-tags"><span class="chip">{{ package.area }}</span><span class="chip">{{ package.destination_count }} stops</span><span class="chip">{{ package.route_status }}</span></div><div class="card-footer"><div><div class="price">{{ package.price_text }}</div><div class="price-note">{{ package.price_suffix }}</div></div><a href="{{ package.href }}" class="details">View Details</a></div></div>
+          <div class="card-body"><h3 class="card-title">{{ package.name }}</h3><p class="card-desc">{{ package.description }}</p><div class="card-tags"><span class="chip">{{ package.area }}</span><span class="chip">{{ package.destination_count }} stops</span><span class="chip">{{ package.route_status }}</span></div><div class="card-footer"><div><div class="price" data-price-idr="{{ package.price or package.starting_price or 0 }}">{{ package.price_text }}</div><div class="price-note">{{ package.price_suffix }}</div></div><a href="{{ package.href }}" class="details">View Details</a></div></div>
         </article>
         {% endfor %}
       </div>
@@ -86,5 +116,6 @@
 
   <footer class="footer"><div class="container footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
   <script>document.getElementById('mobile-toggle')?.addEventListener('click',()=>document.getElementById('mobile-menu')?.classList.toggle('open'));</script>
+  <script src="/static/js/currency_helper.js"></script>
 </body>
 </html>

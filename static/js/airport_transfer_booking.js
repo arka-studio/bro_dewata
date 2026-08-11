@@ -8,6 +8,15 @@
   let estimate = null;
 
   function money(value) {
+    if (value === null || value === undefined || value === "") {
+      if (window.BroCurrency && typeof window.BroCurrency.skeleton === "function") {
+        return window.BroCurrency.skeleton();
+      }
+      return `<span class="inline-block w-16 h-5 bg-slate-200 animate-pulse rounded"></span>`;
+    }
+    if (window.BroCurrency && typeof window.BroCurrency.format === "function") {
+      return window.BroCurrency.format(value, null, 1.45);
+    }
     return "IDR " + Math.round(value || 0).toLocaleString("en-US");
   }
 
@@ -138,14 +147,33 @@
 
     const stopsPrice = isDropOff() ? "" : selectedStops.map(function (stop) {
       const fee = String(stop.category || "").toLowerCase() === "restaurant" ? RESTAURANT_STOP_FEE : 0;
-      return `<div class="flex justify-between gap-4 text-gray-600"><span>Extra Stop (${stop.name})</span><span class="${fee ? 'font-bold text-gray-900' : 'font-bold text-green-700'} whitespace-nowrap">${fee ? '+' + money(fee) : 'Free Stop'}</span></div>`;
+      const feeAttr = fee ? `data-price-idr="${fee}"` : "";
+      return `<div class="flex justify-between gap-4 text-gray-600"><span>Extra Stop (${stop.name})</span><span ${feeAttr} class="${fee ? 'font-bold text-gray-900' : 'font-bold text-green-700'} whitespace-nowrap">${fee ? '+' + money(fee) : 'Free Stop'}</span></div>`;
     }).join("");
 
     document.getElementById("price-content").innerHTML = `
-      <div class="flex justify-between gap-4 text-gray-600"><span>Base Transfer (${selectedVehicle.label})</span><span class="font-bold text-gray-900 whitespace-nowrap">${money(estimate.base)}</span></div>
+      <div class="flex justify-between gap-4 text-gray-600"><span>Base Transfer (${selectedVehicle.label})</span><span data-price-idr="${estimate.base}" data-service-type="airport_transfer" class="font-bold text-gray-900 whitespace-nowrap">${money(estimate.base)}</span></div>
       ${stopsPrice}
-      <div class="pt-3 border-t flex justify-between gap-4 text-lg font-extrabold"><span>Total Estimate</span><span class="text-green-700 whitespace-nowrap">${money(estimate.total)}</span></div>
+      <div class="pt-3 border-t flex justify-between gap-4 text-lg font-extrabold"><span>Total Estimate</span><span data-price-idr="${estimate.total}" data-service-type="airport_transfer" class="text-green-700 whitespace-nowrap">${money(estimate.total)}</span></div>
     `;
+
+    // Trigger currency helper re-scan to immediately apply converted currency
+    if (window.BroCurrency && typeof window.BroCurrency.init === "function") {
+      try {
+        const currentData = window.BroCurrency.getData();
+        if (currentData && currentData.currency) {
+          const priceEls = document.querySelectorAll("#price-content [data-price-idr]");
+          priceEls.forEach(el => {
+            const idrVal = el.dataset.priceIdr;
+            if (idrVal) {
+              el.textContent = window.BroCurrency.format(idrVal, currentData.currency, 1.45);
+            }
+          });
+        }
+      } catch (err) {
+        console.warn("[AirportTransferBooking] Currency refresh error:", err);
+      }
+    }
   }
 
   function syncFullWhatsappNumber() {

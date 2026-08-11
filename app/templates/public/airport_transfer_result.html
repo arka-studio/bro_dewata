@@ -295,6 +295,7 @@
       .hf-footer-grid { grid-template-columns: 1fr !important; }
     }
   </style>
+  <script src="/static/js/currency_helper.js"></script>
 </head>
 <body class="bg-surface text-on-surface font-body-md antialiased transition-colors duration-300">
 
@@ -308,16 +309,41 @@
         <a class="hn-nav-link" href="/">Home</a>
         <a class="hn-nav-link active" href="/transportation">Transportation</a>
         <a class="hn-nav-link" href="/packages">Packages</a>
-        </nav>
-      <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
-      <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu">
-        <span class="material-symbols-outlined">menu</span>
-      </button>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+        <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
+        <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+      </div>
     </div>
     <nav id="mobile-menu" class="hn-container hn-mobile-nav">
       <a class="hn-nav-link" href="/">Home</a>
       <a class="hn-nav-link active" href="/transportation">Transportation</a>
       <a class="hn-nav-link" href="/packages">Packages</a>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;">
+        <span style="font-size:13px;font-weight:700;color:#374151;">Currency:</span>
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none;height:36px;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+      </div>
       <a class="hn-btn hn-btn-primary" href="/#contact">Contact via WhatsApp</a>
     </nav>
   </header>
@@ -426,8 +452,8 @@
             <div id="map" class="h-[400px] w-full bg-surface-container-high relative flex items-center justify-center text-on-surface-variant">
               <!-- Loading/Error Fallback overlay -->
               <div id="map-placeholder" class="absolute inset-0 bg-surface-container-low flex flex-col items-center justify-center gap-4 text-center p-6">
-                <span class="material-symbols-outlined text-[48px] animate-pulse text-primary">map</span>
-                <p class="font-body-md">Initializing Bali Route Preview...</p>
+                <span class="material-symbols-outlined text-[48px] text-primary">map</span>
+                <p class="font-body-md">Bali Route Preview</p>
               </div>
             </div>
             <div class="p-4 bg-surface-container-lowest border-t border-outline-variant/20 flex flex-wrap justify-between items-center text-sm gap-4">
@@ -528,10 +554,10 @@
           </div>
           <div class="p-6">
             <div class="h-32 mb-4 bg-surface-container-low rounded-xl flex items-center justify-center overflow-hidden border border-outline-variant/20 relative">
-              <img id="recommended-img" src="" alt="Recommended Vehicle" class="object-contain w-full h-full p-2">
+              <img id="recommended-img" src="/static/uploads/units/tier-standart-b04bf6.webp" alt="Recommended Vehicle" class="object-contain w-full h-full p-2">
             </div>
             <h3 id="recommended-title" class="font-headline-md text-headline-md text-on-surface mb-2 font-extrabold tracking-tight">
-              Loading Vehicle...
+              Standard MPV
             </h3>
             <div class="flex flex-wrap gap-2 mb-4">
               <span class="inline-flex items-center gap-1 font-caption text-caption text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full font-semibold">
@@ -549,7 +575,7 @@
             </div>
             <div class="flex justify-between items-end mb-6">
               <span class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">Price</span>
-              <span id="recommended-price" class="font-headline-md text-headline-md font-black text-on-surface">IDR 0</span>
+              <span id="recommended-price" class="font-headline-md text-headline-md font-black text-on-surface"><span class="inline-block w-20 h-6 bg-slate-200 animate-pulse rounded-md"></span></span>
             </div>
             <button id="btn-select-main-car" class="w-full bg-primary-container text-on-primary-container font-label-md text-label-md py-3.5 rounded-full hover:bg-primary hover:text-on-primary shadow-sm active:scale-95 duration-100 transition-all font-bold uppercase tracking-wider">
               Select This Car
@@ -665,6 +691,12 @@
     }
 
     function formatCurrency(val) {
+      if (val === null || val === undefined || val === "") {
+        return `<span class="inline-block w-16 h-5 bg-slate-200 animate-pulse rounded"></span>`;
+      }
+      if (window.BroCurrency && typeof window.BroCurrency.format === "function") {
+        return window.BroCurrency.format(val, null, 1.45);
+      }
       return "IDR " + val.toLocaleString("en-US");
     }
 
@@ -1235,5 +1267,6 @@
       }
     });
   </script>
+  <script src="/static/js/currency_helper.js"></script>
 </body>
 </html>

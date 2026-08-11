@@ -55,8 +55,11 @@ def _get_customer_user_for_template(request):
 
 def _custom_jinja_init(self, *args, **kwargs):
     _original_jinja_init(self, *args, **kwargs)
+    from app.services.geo_currency_service import convert_price, format_converted_price
     self.env.filters["format_rupiah"] = _format_rupiah
     self.env.filters["format_currency"] = _format_currency
+    self.env.filters["convert_price"] = convert_price
+    self.env.filters["format_converted_price"] = format_converted_price
     self.env.globals["get_customer_user"] = _get_customer_user_for_template
 
 

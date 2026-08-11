@@ -23,7 +23,7 @@
   </style>
 </head>
 <body data-whatsapp-number="{{ whatsapp_number }}">
-  <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><button class="hn-menu-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span></button></nav></div></header>
+  <header class="hn-header"><div class="hn-container"><nav class="hn-nav-inner"><a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><div style="display:flex;align-items:center;gap:10px;"><select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;"><option value="IDR">🇮🇩 IDR</option><option value="USD">🇺🇸 USD</option><option value="AUD">🇦🇺 AUD</option><option value="SGD">🇸🇬 SGD</option><option value="EUR">🇪🇺 EUR</option><option value="GBP">🇬🇧 GBP</option><option value="JPY">🇯🇵 JPY</option><option value="MYR">🇲🇾 MYR</option></select><button class="hn-menu-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span></button></div></nav></div></header>
 
   <main class="w-[min(1180px,calc(100%-40px))] mx-auto py-10 md:py-14">
     <div id="empty-state" class="hidden card p-8 text-center"><h1 class="text-2xl font-extrabold mb-2">Booking data not found</h1><p id="empty-state-text" class="text-gray-500 mb-6">Please start again from the transportation search page.</p><a id="empty-state-link" href="/transportation" class="inline-flex bg-green-700 text-white px-5 py-3 rounded-full font-bold">Start Search</a></div>
@@ -50,6 +50,7 @@
   </main>
 
   <footer class="hf-footer"><div class="hf-container hf-footer-grid"><div><h3>Bro Dewata</h3><p>Your trusted local fixer for effortless discovery across the island of gods.</p></div><div><h4>Explore</h4><a href="/transportation">Transportation</a><a href="/packages">Packages</a></div><div><h4>Company</h4><a href="/#contact">Contact</a><a href="/admin/login">Admin</a></div><div><h4>Bali</h4><p>Private transport, travel packages, destinations, and experiences for smoother discovery.</p></div></div></footer>
+  <script src="/static/js/currency_helper.js"></script>
   <script src="/static/js/airport_transfer_booking.js?v=phone-clean-v2"></script>
 </body>
 </html>

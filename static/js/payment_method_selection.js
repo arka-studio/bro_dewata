@@ -82,5 +82,11 @@
     buttons.forEach(button=>button.addEventListener('click',()=>{if(busy||expired)return;const card=button.closest('.payment-group-card');if(card)openGroup(card);selectMethod(button);}));
     if(submit)submit.addEventListener('click',()=>{if(!selectedMethod||busy||expired)return;pay(selectedMethod,selectedLabel||'selected');});
     if(voucherApply)voucherApply.addEventListener('click',()=>{if(busy||expired)return;status('Voucher code will be checked by Bro Dewata team during confirmation.');error('');});
+
+    if(buttons.length===1){
+      const card=buttons[0].closest('.payment-group-card');
+      if(card)openGroup(card);
+      selectMethod(buttons[0]);
+    }
   });
 })();

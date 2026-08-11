@@ -26,6 +26,15 @@ templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
 
 
+def _is_indonesian_phone(phone_str: str | None) -> bool:
+    if not phone_str:
+        return True
+    clean = str(phone_str).strip().lstrip("+").strip()
+    if not clean:
+        return True
+    return clean.startswith("62") or clean.startswith("0")
+
+
 @router.get("/bookings/{booking_id}/payment-method", response_class=HTMLResponse, tags=["Payments"])
 async def db_payment_method_page(request: Request, booking_id: str):
     booking_oid, booking = await _get_booking_or_404(booking_id)
@@ -38,6 +47,17 @@ async def db_payment_method_page(request: Request, booking_id: str):
         sort=[("created_at", -1)],
     )
     groups = await get_active_payment_method_groups()
+
+    customer_phone = (
+        booking.get("customer_whatsapp")
+        or (booking.get("customer") or {}).get("whatsapp")
+        or booking.get("whatsapp")
+        or booking.get("customer_phone")
+        or (booking.get("customer") or {}).get("phone")
+        or booking.get("phone")
+    )
+    if not _is_indonesian_phone(customer_phone):
+        groups = [g for g in groups if g.get("id") == "card"]
 
     return templates.TemplateResponse(
         "public/payment_method_selection.html",

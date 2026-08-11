@@ -3,6 +3,15 @@
   const ROUNDING_UNIT = 50000;
 
   function formatCurrency(value) {
+    if (value === null || value === undefined || value === "") {
+      if (window.BroCurrency && typeof window.BroCurrency.skeleton === "function") {
+        return window.BroCurrency.skeleton();
+      }
+      return `<span class="inline-block w-16 h-5 bg-slate-200 animate-pulse rounded"></span>`;
+    }
+    if (window.BroCurrency && typeof window.BroCurrency.format === "function") {
+      return window.BroCurrency.format(value, null, 1.45);
+    }
     return "IDR " + Math.round(value || 0).toLocaleString("en-US");
   }
 

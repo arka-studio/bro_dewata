@@ -29,10 +29,40 @@
     <div class="hn-container hn-nav-inner">
       <a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata" style="height:50px;width:auto;max-width:178px;object-fit:contain"></a>
       <nav class="hn-desktop-nav" aria-label="Main navigation"><a class="hn-nav-link" href="/">Home</a><a class="hn-nav-link active" href="/transportation">Transportation</a><a class="hn-nav-link" href="/packages">Packages</a></nav>
-      <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
-      <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+        <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
+        <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+      </div>
     </div>
-    <nav id="mobile-menu" class="hn-container hn-mobile-nav"><a class="hn-nav-link" href="/">Home</a><a class="hn-nav-link active" href="/transportation">Transportation</a><a class="hn-nav-link" href="/packages">Packages</a><a class="hn-btn hn-btn-primary" href="/#contact">Contact via WhatsApp</a></nav>
+    <nav id="mobile-menu" class="hn-container hn-mobile-nav">
+      <a class="hn-nav-link" href="/">Home</a>
+      <a class="hn-nav-link active" href="/transportation">Transportation</a>
+      <a class="hn-nav-link" href="/packages">Packages</a>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;">
+        <span style="font-size:13px;font-weight:700;color:#374151;">Currency:</span>
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none;height:36px;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+      </div>
+      <a class="hn-btn hn-btn-primary" href="/#contact">Contact via WhatsApp</a>
+    </nav>
   </header>
 
   <main>
@@ -176,7 +206,7 @@
             data-min-days="{{ unit.min_days }}"
             data-whatsapp-url="{{ unit.whatsapp_url }}">
             <div class="rental-card-image relative"><img alt="{{ unit.name }}" src="{{ unit.cover_url }}"><div class="absolute top-4 left-4 bg-primary text-white text-[10px] font-extrabold px-2 py-1 rounded uppercase">Self Drive</div></div>
-            <div class="unit-body p-6"><div class="unit-title-row flex justify-between items-start gap-4 mb-2"><h3 class="text-xl font-extrabold">{{ unit.name }}</h3><p class="unit-price text-primary font-extrabold text-xl text-right">{{ unit.daily_price_text }}<span class="text-on-surface-variant text-xs font-normal block">/day</span></p></div><p class="text-sm text-on-surface-variant mb-4">{{ unit.description }}</p><div class="flex flex-wrap gap-4 border-t border-outline-variant/20 pt-4 mb-6"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">settings</span><span class="text-xs text-on-surface-variant">{{ unit.transmission }}</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">groups</span><span class="text-xs text-on-surface-variant">{{ unit.passenger_capacity }} Seats</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">local_gas_station</span><span class="text-xs text-on-surface-variant">{{ unit.fuel }}</span></div></div><div class="unit-actions"><a href="{{ unit.detail_url }}" target="_blank" rel="noopener noreferrer" class="w-full bg-primary text-white py-2.5 rounded-xl font-bold text-sm text-center block">View Category</a></div></div>
+            <div class="unit-body p-6"><div class="unit-title-row flex justify-between items-start gap-4 mb-2"><h3 class="text-xl font-extrabold">{{ unit.name }}</h3><p class="unit-price text-primary font-extrabold text-xl text-right" data-price-idr="{{ unit.daily_price or unit.daily_price_raw or 250000 }}">{{ unit.daily_price_text }}<span class="text-on-surface-variant text-xs font-normal block">/day</span></p></div><p class="text-sm text-on-surface-variant mb-4">{{ unit.description }}</p><div class="flex flex-wrap gap-4 border-t border-outline-variant/20 pt-4 mb-6"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">settings</span><span class="text-xs text-on-surface-variant">{{ unit.transmission }}</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">groups</span><span class="text-xs text-on-surface-variant">{{ unit.passenger_capacity }} Seats</span></div><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[20px]">local_gas_station</span><span class="text-xs text-on-surface-variant">{{ unit.fuel }}</span></div></div><div class="unit-actions"><a href="{{ unit.detail_url }}" target="_blank" rel="noopener noreferrer" class="w-full bg-primary text-white py-2.5 rounded-xl font-bold text-sm text-center block">View Category</a></div></div>
           </article>
           {% endfor %}
         </div>
@@ -510,5 +540,6 @@
   {% if google_maps_api_key %}
   <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=places&callback=initRentalPlacesAutocomplete"></script>
   {% endif %}
+  <script src="/static/js/currency_helper.js"></script>
 </body>
 </html>

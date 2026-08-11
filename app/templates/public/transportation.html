@@ -71,10 +71,40 @@
     <div class="hn-container hn-nav-inner">
       <a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a>
       <nav class="hn-desktop-nav" aria-label="Main navigation"><a class="hn-nav-link" href="/">Home</a><a class="hn-nav-link active" href="/transportation">Transportation</a><a class="hn-nav-link" href="/packages">Packages</a></nav>
-      <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
-      <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+        <a class="hn-btn hn-btn-primary hn-nav-cta" href="/#contact">Contact</a>
+        <button id="mobile-toggle" class="hn-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+      </div>
     </div>
-    <nav id="mobile-menu" class="hn-container hn-mobile-nav"><a class="hn-nav-link" href="/">Home</a><a class="hn-nav-link active" href="/transportation">Transportation</a><a class="hn-nav-link" href="/packages">Packages</a><a class="hn-btn hn-btn-primary" href="/#contact">Contact via WhatsApp</a></nav>
+    <nav id="mobile-menu" class="hn-container hn-mobile-nav">
+      <a class="hn-nav-link" href="/">Home</a>
+      <a class="hn-nav-link active" href="/transportation">Transportation</a>
+      <a class="hn-nav-link" href="/packages">Packages</a>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;">
+        <span style="font-size:13px;font-weight:700;color:#374151;">Currency:</span>
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none;height:36px;">
+          <option value="IDR">🇮🇩 IDR</option>
+          <option value="USD">🇺🇸 USD</option>
+          <option value="AUD">🇦🇺 AUD</option>
+          <option value="SGD">🇸🇬 SGD</option>
+          <option value="EUR">🇪🇺 EUR</option>
+          <option value="GBP">🇬🇧 GBP</option>
+          <option value="JPY">🇯🇵 JPY</option>
+          <option value="MYR">🇲🇾 MYR</option>
+        </select>
+      </div>
+      <a class="hn-btn hn-btn-primary" href="/#contact">Contact via WhatsApp</a>
+    </nav>
   </header>
 
   <main class="w-full">
@@ -154,7 +184,7 @@
               <span class="absolute top-4 right-4 bg-primary text-white px-3 py-1 rounded-full text-xs font-extrabold">Selected</span>
               {% endif %}
             </a>
-            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">{{ tier.label }}</h3><p class="text-on-surface-variant mb-5 flex-grow">{{ tier.description }}</p><p class="font-extrabold mb-5">{{ tier.price_label }}</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="{{ tier.cta_href }}">{{ tier.cta_label }}</a></div>
+            <div class="p-6 flex flex-col flex-grow"><h3 class="text-xl font-extrabold mb-2">{{ tier.label }}</h3><p class="text-on-surface-variant mb-5 flex-grow">{{ tier.description }}</p><p class="font-extrabold mb-5" data-price-idr="{{ tier.pricing.distance.min_charge if tier.pricing and tier.pricing.distance else 200000 }}" data-service-type="airport_transfer">{{ tier.price_label }}</p><a class="inline-flex justify-center bg-surface border border-outline-variant/40 text-on-surface px-5 py-3 rounded-full font-extrabold hover:border-primary hover:text-primary transition-all" href="{{ tier.cta_href }}">{{ tier.cta_label }}</a></div>
           </article>
           {% endfor %}
         </div>
@@ -207,5 +237,6 @@
       }
     });
   </script>
+  <script src="/static/js/currency_helper.js"></script>
 </body>
 </html>
