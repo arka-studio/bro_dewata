@@ -102,6 +102,21 @@ def _rental_unit(product: dict, tier_by_id: dict) -> dict:
     deposit_amount = tier_rental_pricing.get("deposit_amount") or product_rental_pricing.get("deposit_amount") or 100
     delivery_fee = tier_rental_pricing.get("delivery_fee") or product_rental_pricing.get("delivery_fee") or 0
 
+    pricing_currency = str(product_rental_pricing.get("currency") or tier_rental_pricing.get("currency") or tier_pricing.get("currency") or "USD").upper()
+    daily_price_val = float(daily_price or 0.0)
+
+    if pricing_currency == "USD":
+        daily_price_idr = daily_price_val * 16200.0
+    else:
+        daily_price_idr = daily_price_val
+
+    if daily_price_val <= 0:
+        daily_price_text = "On request"
+    elif pricing_currency == "USD":
+        daily_price_text = f"USD {int(round(daily_price_val)):,}"
+    else:
+        daily_price_text = f"Rp {int(round(daily_price_val)):,}".replace(",", ".")
+
     raw_name = product.get("name") or transport.get("model") or "Rental Unit"
     name = raw_name if raw_name.lower().endswith("or similar") else f"{raw_name} or Similar"
     exterior = transport.get("exterior_photo_url")
@@ -132,7 +147,9 @@ def _rental_unit(product: dict, tier_by_id: dict) -> dict:
         "gallery_2_url": gallery_urls[1] if len(gallery_urls) > 1 else "",
         "gallery_urls": gallery_urls,
         "daily_price": daily_price,
-        "daily_price_text": _money(daily_price),
+        "daily_price_currency": pricing_currency,
+        "daily_price_idr": daily_price_idr,
+        "daily_price_text": daily_price_text,
         "min_days": min_days,
         "deposit_amount": deposit_amount,
         "delivery_fee": delivery_fee,

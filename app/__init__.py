@@ -166,9 +166,38 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     transportation_class = _nav_link_class("transportation", active)
     packages_class = _nav_link_class("packages", active)
 
+    currency_select_desktop = """
+        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;">
+          <option value="IDR">IDR</option>
+          <option value="USD">USD</option>
+          <option value="AUD">AUD</option>
+          <option value="SGD">SGD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+          <option value="JPY">JPY</option>
+          <option value="MYR">MYR</option>
+        </select>
+    """
+    currency_select_mobile = """
+        <div style="display:flex;align-items:center;gap:8px;padding:4px 0;">
+          <span style="font-size:13px;font-weight:700;color:#374151;">Currency:</span>
+          <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none;height:36px;">
+            <option value="IDR">IDR</option>
+            <option value="USD">USD</option>
+            <option value="AUD">AUD</option>
+            <option value="SGD">SGD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="JPY">JPY</option>
+            <option value="MYR">MYR</option>
+          </select>
+        </div>
+    """
+
     if customer_user:
         desktop_actions = f"""
         <div class="bd-nav-user">
+          {currency_select_desktop}
           <a class="bd-nav-link" href="/account/bookings">My Bookings</a>
           <details class="bd-nav-account">
             <summary aria-label="Open account menu"><span class="bd-nav-avatar">{initials}</span><span class="bd-nav-name">{name}</span></summary>
@@ -181,6 +210,7 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
         </div>
         """
         mobile_actions = f"""
+        {currency_select_mobile}
         <div class="bd-mobile-account-chip"><span class="bd-nav-avatar">{initials}</span><span>{name}</span></div>
         <a class="bd-nav-link" href="/account/profile">Profile</a>
         <a class="bd-nav-link" href="/account/bookings">My Bookings</a>
@@ -189,11 +219,13 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     else:
         desktop_actions = f"""
         <div class="bd-nav-auth-actions">
+          {currency_select_desktop}
           <a class="bd-nav-btn bd-nav-btn-secondary" href="/login?next={next_param}">Login</a>
           <a class="bd-nav-btn bd-nav-btn-primary" href="/register?next={next_param}">Sign Up</a>
         </div>
         """
         mobile_actions = f"""
+        {currency_select_mobile}
         <a class="bd-nav-btn bd-nav-btn-secondary" href="/login?next={next_param}">Login</a>
         <a class="bd-nav-btn bd-nav-btn-primary" href="/register?next={next_param}">Sign Up</a>
         """
@@ -209,7 +241,7 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     @media (max-width: 980px) {{ .bd-desktop-nav, .bd-nav-auth-actions, .bd-nav-user {{ display: none; }} .bd-mobile-toggle {{ display: inline-grid; }} }} @media (max-width: 640px) {{ .bd-nav-container {{ width: min(100% - 32px, 1180px); }} .bd-nav-inner {{ height: 68px; }} .bd-mobile-nav .bd-nav-btn {{ width: 100%; }} }}
   </style>
   <header class="site-header bd-public-header"><div class="bd-nav-container bd-nav-inner"><a class="bd-brand" href="/" aria-label="Bro Dewata home"><img class="bd-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><nav class="bd-desktop-nav" aria-label="Main navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a></nav>{desktop_actions}<button id="mobile-toggle" class="bd-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button></div><nav id="mobile-menu" class="bd-nav-container bd-mobile-nav" aria-label="Mobile navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a>{mobile_actions}</nav></header>
-  <script id="bd-customer-auth-state">window.BRO_DEWATA_CUSTOMER_AUTH = {auth_state_json};</script><script defer src="/static/js/auth-return.js?v=1"></script>
+  <script id="bd-customer-auth-state">window.BRO_DEWATA_CUSTOMER_AUTH = {auth_state_json};</script><script defer src="/static/js/auth-return.js?v=1"></script><script src="/static/js/currency_helper.js"></script>
 """
 
 
