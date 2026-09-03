@@ -624,6 +624,21 @@
 
   </main>
 
+  <!-- Sticky Bottom Booking Action Bar (Mobile App Style) -->
+  <div id="bd-sticky-transfer-bar" class="bd-sticky-booking-bar">
+    <div class="bd-sticky-booking-bar-inner">
+      <div class="bd-sticky-price-meta">
+        <span class="bd-sticky-price-label">Total Price</span>
+        <span id="bd-sticky-price-display" class="bd-sticky-price-value" data-price-idr="0">Loading...</span>
+        <span id="bd-sticky-vehicle-sub" class="bd-sticky-price-sub">Standard MPV</span>
+      </div>
+      <button id="bd-sticky-continue-btn" type="button" onclick="handleContinueBooking()" class="bd-sticky-cta-btn">
+        <span>Continue</span>
+        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+      </button>
+    </div>
+  </div>
+
   <!-- ── Footer (matches home.html exactly) ──────────────────────────────────── -->
   <footer class="hf-footer">
     <div class="hf-container hf-footer-grid">
@@ -930,6 +945,17 @@
           </div>
         </div>
       `;
+
+      // Update mobile sticky bottom booking bar
+      const stickyPriceEl = document.getElementById("bd-sticky-price-display");
+      const stickyVehicleEl = document.getElementById("bd-sticky-vehicle-sub");
+      if (stickyPriceEl) {
+        stickyPriceEl.setAttribute("data-price-idr", total);
+        stickyPriceEl.textContent = formatCurrency(total);
+      }
+      if (stickyVehicleEl) {
+        stickyVehicleEl.textContent = chosenTier.label || "Standard MPV";
+      }
     }
 
     // Google Maps integration

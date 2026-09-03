@@ -141,6 +141,11 @@
     selectorSelects.forEach(sel => {
       sel.value = currencyData.currency;
     });
+
+    const mobilePillTexts = document.querySelectorAll(".bd-curr-pill-text");
+    mobilePillTexts.forEach(pill => {
+      pill.textContent = currencyData.currency;
+    });
   }
 
   async function setCurrency(newCurrency) {
@@ -165,51 +170,35 @@
       const res = await fetch("/api/currency/info");
       if (res.ok) {
         const data = await res.json();
-        if (data.ok) {
-          currencyData = Object.assign(currencyData, data);
-        }
+        currencyData.currency = data.currency || "IDR";
+        currencyData.rates = data.rates || {};
+        currencyData.symbol = data.symbol || "Rp";
       }
-    } catch (err) {
-      console.warn("[CurrencyHelper] Error fetching currency info:", err);
+    } catch (e) {
+      console.warn("[CurrencyHelper] Failed to fetch currency rates:", e);
     }
 
-    if (existingCookie && currencyData.supported_currencies.some(c => c.code === existingCookie)) {
-      currencyData.currency = existingCookie;
-    } else if (!existingCookie) {
-      try {
-        const geoRes = await fetch("https://ipapi.co/json/").catch(() => null);
-        if (geoRes && geoRes.ok) {
-          const geoData = await geoRes.json();
-          const country = geoData.country_code || "";
-          const curr = geoData.currency || "";
-          if (curr && currencyData.supported_currencies.some(c => c.code === curr)) {
-            setCurrency(curr);
-          } else if (country && country !== "ID") {
-            setCurrency("USD");
-          }
-        }
-      } catch (geoErr) {
-        console.warn("[CurrencyHelper] GeoIP fallback skipped:", geoErr);
-      }
+    if (existingCookie && !currencyData.rates[existingCookie]) {
+      // Keep existing if valid
     }
 
     updatePagePrices();
+    setupMutationObserver();
 
     document.addEventListener("change", function (e) {
       if (e.target && e.target.classList.contains("currency-switcher-select")) {
         setCurrency(e.target.value);
       }
     });
+  }
 
-    document.addEventListener("htmx:afterSwap", updatePagePrices);
-    document.addEventListener("htmx:afterSettle", updatePagePrices);
-
-    if ("MutationObserver" in window) {
+  function setupMutationObserver() {
+    if (window.MutationObserver) {
       let timer = null;
-      const observer = new MutationObserver(function (mutations) {
+      const observer = new MutationObserver(mutations => {
         let hasNewPrice = false;
-        for (let i = 0; i < mutations.length; i++) {
-          if (mutations[i].addedNodes.length > 0) {
+        for (const m of mutations) {
+          if (m.addedNodes.length > 0) {
             hasNewPrice = true;
             break;
           }
@@ -232,8 +221,10 @@
     format: formatConvertedPrice,
     skeleton: getSkeletonHTML,
     set: setCurrency,
+    setCurrency: setCurrency,
     getData: () => currencyData
   };
+  window.currencyHelper = window.BroCurrency;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initCurrency);

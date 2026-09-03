@@ -1,5 +1,5 @@
 {% macro card(item, price_label='Start from') -%}
-<a href="{{ item.href }}" class="travel-card">
+<a href="{{ item.href }}" class="travel-card bd-snap-card">
   <div class="image-box">
     <div class="placeholder"><span class="material-symbols-outlined" style="font-size:42px">image</span></div>
     {% if item.image %}<img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy" decoding="async" onerror="this.remove();">{% endif %}
@@ -44,10 +44,10 @@
       <a href="/explore-experience" class="btn btn-secondary">Browse All</a>
     </div>
     {% if categories %}
-    <div class="chips">
-      <a href="/destinations/all" class="chip active">All</a>
+    <div class="chips bd-chip-bar">
+      <a href="/destinations/all" class="chip bd-chip-item active">All</a>
       {% for category in categories %}
-      <a href="/destinations/{{ category.id | replace('_', '-') }}" class="chip">{{ category.label }}</a>
+      <a href="/destinations/{{ category.id | replace('_', '-') }}" class="chip bd-chip-item">{{ category.label }}</a>
       {% endfor %}
     </div>
     {% else %}
@@ -66,7 +66,7 @@
       </div>
     </div>
     {% if experiences %}
-    <div class="grid grid-3">
+    <div class="grid grid-3 bd-snap-carousel">
       {% for item in experiences %}
       {{ card(item) }}
       {% endfor %}
@@ -87,7 +87,7 @@
       </div>
     </div>
     {% if destinations %}
-    <div class="grid grid-3">
+    <div class="grid grid-3 bd-snap-carousel">
       {% for item in destinations[:6] %}
       {{ card(item, 'Destination') }}
       {% endfor %}
@@ -109,7 +109,7 @@
       <a href="/packages" class="btn btn-secondary">View All Packages</a>
     </div>
     {% if packages %}
-    <div class="grid grid-4">
+    <div class="grid grid-4 bd-snap-carousel">
       {% for item in packages %}
       {{ card(item, 'Package from') }}
       {% endfor %}

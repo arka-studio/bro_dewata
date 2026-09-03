@@ -166,6 +166,18 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     transportation_class = _nav_link_class("transportation", active)
     packages_class = _nav_link_class("packages", active)
 
+    # Active bottom nav calculation
+    is_home_active = path == "/"
+    is_booking_active = path.startswith(("/account/bookings", "/transportation", "/packages", "/airport-transfer", "/rental", "/payment"))
+    is_account_active = (path.startswith(("/account", "/login", "/register")) and not path.startswith("/account/bookings"))
+
+    b_home_class = "bd-bottom-nav-item active" if is_home_active else "bd-bottom-nav-item"
+    b_booking_class = "bd-bottom-nav-item active" if (is_booking_active and not is_home_active) else "bd-bottom-nav-item"
+    b_account_class = "bd-bottom-nav-item active" if is_account_active else "bd-bottom-nav-item"
+
+    booking_url = "/account/bookings" if customer_user else "/transportation"
+    account_url = "/account/profile" if customer_user else f"/login?next={next_param}"
+
     currency_select_desktop = """
         <select class="currency-switcher-select" style="font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;font-size:13px!important;font-weight:700!important;color:#111827!important;background:#ffffff url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23006e2e' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E&quot;) no-repeat right 12px center / 12px 12px !important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:0 32px 0 14px!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;line-height:34px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;-webkit-appearance:none!important;-moz-appearance:none!important;appearance:none!important;">
           <option value="IDR">IDR</option>
@@ -178,20 +190,11 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
           <option value="MYR">MYR</option>
         </select>
     """
-    currency_select_mobile = """
-        <div style="display:flex;align-items:center;gap:8px;padding:4px 0;">
-          <span style="font-size:13px;font-weight:700;color:#374151;">Currency:</span>
-          <select class="currency-switcher-select" style="font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;font-size:13px!important;font-weight:700!important;color:#111827!important;background:#ffffff url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23006e2e' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E&quot;) no-repeat right 12px center / 12px 12px !important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:0 32px 0 14px!important;cursor:pointer!important;outline:none;height:36px;line-height:34px;-webkit-appearance:none;appearance:none;">
-            <option value="IDR">IDR</option>
-            <option value="USD">USD</option>
-            <option value="AUD">AUD</option>
-            <option value="SGD">SGD</option>
-            <option value="EUR">EUR</option>
-            <option value="GBP">GBP</option>
-            <option value="JPY">JPY</option>
-            <option value="MYR">MYR</option>
-          </select>
-        </div>
+    currency_btn_mobile = """
+        <button type="button" class="bd-mobile-currency-btn" data-open-sheet="bd-currency-sheet" aria-label="Select currency">
+          <span class="bd-curr-pill-text">USD</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#006e2e" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
     """
 
     if customer_user:
@@ -209,12 +212,33 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
           </details>
         </div>
         """
+        mobile_top_actions = f"""
+        <div class="bd-mobile-top-actions">
+          {currency_btn_mobile}
+          <button type="button" class="bd-mobile-avatar-btn" data-open-sheet="bd-account-sheet" aria-label="User profile"><span class="bd-nav-avatar">{initials}</span></button>
+          <button id="mobile-toggle" class="bd-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+        </div>
+        """
         mobile_actions = f"""
-        {currency_select_mobile}
         <div class="bd-mobile-account-chip"><span class="bd-nav-avatar">{initials}</span><span>{name}</span></div>
         <a class="bd-nav-link" href="/account/profile">Profile</a>
         <a class="bd-nav-link" href="/account/bookings">My Bookings</a>
         <a class="bd-nav-btn bd-nav-btn-secondary" href="/logout">Logout</a>
+        """
+        sheet_user_card = f"""
+        <div class="bd-sheet-user-card logged-in">
+          <div class="bd-sheet-user-head">
+            <span class="bd-nav-avatar lg">{initials}</span>
+            <div class="bd-sheet-user-meta">
+              <strong>{name}</strong>
+              <span>{email or 'Customer Account'}</span>
+            </div>
+          </div>
+          <div class="bd-sheet-user-actions">
+            <a href="/account/profile" class="bd-sheet-btn secondary">Edit Profile</a>
+            <a href="/logout" class="bd-sheet-btn danger">Logout</a>
+          </div>
+        </div>
         """
     else:
         desktop_actions = f"""
@@ -224,10 +248,28 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
           <a class="bd-nav-btn bd-nav-btn-primary" href="/register?next={next_param}">Sign Up</a>
         </div>
         """
+        mobile_top_actions = f"""
+        <div class="bd-mobile-top-actions">
+          {currency_btn_mobile}
+          <button type="button" class="bd-mobile-login-icon" data-open-sheet="bd-account-sheet" aria-label="Login / Account"><span class="material-symbols-outlined">account_circle</span></button>
+          <button id="mobile-toggle" class="bd-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button>
+        </div>
+        """
         mobile_actions = f"""
-        {currency_select_mobile}
         <a class="bd-nav-btn bd-nav-btn-secondary" href="/login?next={next_param}">Login</a>
         <a class="bd-nav-btn bd-nav-btn-primary" href="/register?next={next_param}">Sign Up</a>
+        """
+        sheet_user_card = f"""
+        <div class="bd-sheet-user-card guest">
+          <div class="bd-sheet-guest-text">
+            <strong>Welcome to Bro Dewata</strong>
+            <p>Sign in for instant booking status and faster checkout.</p>
+          </div>
+          <div class="bd-sheet-guest-actions">
+            <a href="/login?next={next_param}" class="bd-sheet-btn primary">Log In</a>
+            <a href="/register?next={next_param}" class="bd-sheet-btn secondary">Sign Up</a>
+          </div>
+        </div>
         """
 
     return f"""
@@ -236,15 +278,258 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
     .bd-nav-container {{ width: min(1180px, calc(100% - 40px)); margin: 0 auto; }} .bd-nav-inner {{ height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }} .bd-brand {{ display: flex; align-items: center; color: var(--green-dark, #006e2e); text-decoration: none; }} .bd-brand-logo {{ height: 50px; width: auto; max-width: 178px; display: block; object-fit: contain; }}
     .bd-desktop-nav {{ display: flex; align-items: center; gap: 30px; }} .bd-nav-link {{ position: relative; font-size: 14px; font-weight: 600; color: #3d4a3d; text-decoration: none; }} .bd-nav-link:hover, .bd-nav-link.active {{ color: var(--green-dark, #006e2e); }} .bd-desktop-nav .bd-nav-link.active::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 2px; border-radius: 999px; background: var(--green, #00b14f); }}
     .bd-nav-btn {{ display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 0 22px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; transition: .2s; }} .bd-nav-btn:hover {{ transform: translateY(-1px); }} .bd-nav-btn-primary {{ background: var(--green, #00b14f); color: #fff; border: 1px solid var(--green, #00b14f); }} .bd-nav-btn-primary:hover {{ background: var(--green-dark, #006e2e); border-color: var(--green-dark, #006e2e); }} .bd-nav-btn-secondary {{ background: var(--card, #fff); color: var(--text, #111827); border: 1px solid var(--border, #e5e7eb); }} .bd-nav-btn-secondary:hover {{ color: var(--green-dark, #006e2e); border-color: var(--green, #00b14f); }}
-    .bd-nav-auth-actions, .bd-nav-user {{ display: flex; align-items: center; gap: 12px; }} .bd-nav-account {{ position: relative; }} .bd-nav-account summary {{ list-style: none; display: inline-flex; min-height: 46px; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: #fff; padding: 4px 14px 4px 5px; color: var(--text, #111827); font-weight: 800; }} .bd-nav-account summary::-webkit-details-marker {{ display: none; }} .bd-nav-avatar {{ width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 900; flex: 0 0 auto; }} .bd-nav-name {{ max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }} .bd-nav-dropdown {{ position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 18px; background: #fff; box-shadow: 0 18px 42px rgba(17,24,39,.14); }} .bd-nav-dropdown a {{ padding: 10px 12px; border-radius: 12px; color: #374151; font-size: 14px; font-weight: 700; text-decoration: none; }} .bd-nav-dropdown a:hover {{ background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); }}
+    .bd-nav-auth-actions, .bd-nav-user {{ display: flex; align-items: center; gap: 12px; }} .bd-nav-account {{ position: relative; }} .bd-nav-account summary {{ list-style: none; display: inline-flex; min-height: 46px; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: #fff; padding: 4px 14px 4px 5px; color: var(--text, #111827); font-weight: 800; }} .bd-nav-account summary::-webkit-details-marker {{ display: none; }} .bd-nav-avatar {{ width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); font-size: 12px; font-weight: 900; flex: 0 0 auto; }} .bd-nav-avatar.lg {{ width: 48px; height: 48px; font-size: 16px; }} .bd-nav-name {{ max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }} .bd-nav-dropdown {{ position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 18px; background: #fff; box-shadow: 0 18px 42px rgba(17,24,39,.14); }} .bd-nav-dropdown a {{ padding: 10px 12px; border-radius: 12px; color: #374151; font-size: 14px; font-weight: 700; text-decoration: none; }} .bd-nav-dropdown a:hover {{ background: var(--green-soft, #e6f7ed); color: var(--green-dark, #006e2e); }}
     .currency-switcher-select {{ font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important; font-size: 13px !important; font-weight: 700 !important; color: #111827 !important; -webkit-appearance: none !important; -moz-appearance: none !important; appearance: none !important; background-color: #ffffff !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23006e2e' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 12px 12px !important; border: 1.5px solid #00b14f !important; border-radius: 999px !important; padding: 0 32px 0 14px !important; cursor: pointer !important; outline: none !important; display: inline-block !important; height: 36px !important; line-height: 34px !important; box-shadow: 0 2px 4px rgba(0,0,0,0.08) !important; vertical-align: middle !important; box-sizing: border-box !important; transition: border-color .2s, box-shadow .2s !important; }}
     .currency-switcher-select:hover {{ border-color: #006e2e !important; }}
     .currency-switcher-select:focus {{ border-color: #006e2e !important; box-shadow: 0 0 0 3px rgba(0,177,79,.18) !important; }}
-    .bd-mobile-toggle {{ display: none; width: 42px; height: 42px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: var(--card, #fff); color: var(--green-dark, #006e2e); place-items: center; padding: 0; }} .bd-mobile-nav {{ display: none; padding: 0 0 18px; gap: 14px; }} .bd-mobile-nav.open {{ display: grid; }} .bd-mobile-account-chip {{ display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 16px; background: #fff; font-weight: 800; color: var(--text, #111827); }}
-    @media (max-width: 980px) {{ .bd-desktop-nav, .bd-nav-auth-actions, .bd-nav-user {{ display: none; }} .bd-mobile-toggle {{ display: inline-grid; }} }} @media (max-width: 640px) {{ .bd-nav-container {{ width: min(100% - 32px, 1180px); }} .bd-nav-inner {{ height: 68px; }} .bd-mobile-nav .bd-nav-btn {{ width: 100%; }} }}
+    .bd-mobile-top-actions {{ display: none; align-items: center; gap: 8px; }}
+    .bd-mobile-currency-btn {{ display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #00b14f; background: #ffffff; color: #111827; font-family: 'Inter', system-ui, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.06); }}
+    .bd-mobile-currency-btn:active {{ transform: scale(0.96); }}
+    .bd-mobile-avatar-btn {{ background: none; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; }}
+    .bd-mobile-login-icon {{ width: 36px; height: 36px; display: grid; place-items: center; color: var(--green-dark, #006e2e); text-decoration: none; border: none; background: none; cursor: pointer; padding: 0; }}
+    .bd-mobile-toggle {{ display: none; width: 36px; height: 36px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; background: var(--card, #fff); color: var(--green-dark, #006e2e); place-items: center; padding: 0; }} .bd-mobile-nav {{ display: none; padding: 0 0 18px; gap: 14px; }} .bd-mobile-nav.open {{ display: grid; }} .bd-mobile-account-chip {{ display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 16px; background: #fff; font-weight: 800; color: var(--text, #111827); }}
+    
+    /* Bottom Navigation Bar (Mobile App Style) */
+    .bd-mobile-bottom-nav {{ display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 990; background: rgba(255,255,255,0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid rgba(229,231,235,0.85); box-shadow: 0 -4px 20px rgba(0,0,0,0.06); padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); }}
+    .bd-mobile-bottom-nav-inner {{ max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-around; }}
+    .bd-bottom-nav-item {{ display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; min-width: 70px; padding: 4px 8px; border-radius: 16px; transition: transform .15s ease, color .15s ease; color: #6b7280; cursor: pointer; background: none; border: none; }}
+    .bd-bottom-nav-item:active {{ transform: scale(0.92); }}
+    .bd-bottom-nav-icon {{ width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; transition: background .2s ease, color .2s ease; }}
+    .bd-bottom-nav-icon .material-symbols-outlined {{ font-size: 22px; }}
+    .bd-bottom-nav-label {{ font-family: 'Inter', system-ui, sans-serif; font-size: 11px; font-weight: 600; margin-top: 2px; }}
+    .bd-bottom-nav-item.active {{ color: #006e2e; }}
+    .bd-bottom-nav-item.active .bd-bottom-nav-icon {{ background: #e6f7ed; color: #006e2e; }}
+    .bd-bottom-nav-item.active .bd-bottom-nav-icon .material-symbols-outlined {{ font-variation-settings: 'FILL' 1; }}
+    .bd-bottom-nav-item.active .bd-bottom-nav-label {{ font-weight: 800; color: #006e2e; }}
+
+    /* Interactive Bottom Sheets Styles */
+    body.bd-sheet-open {{ overflow: hidden !important; }}
+    .bd-bottom-sheet {{ position: fixed; inset: 0; z-index: 1000; visibility: hidden; pointer-events: none; transition: visibility .3s ease; }}
+    .bd-bottom-sheet.open {{ visibility: visible; pointer-events: auto; }}
+    .bd-sheet-backdrop {{ position: absolute; inset: 0; background: rgba(17, 24, 39, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s ease; }}
+    .bd-bottom-sheet.open .bd-sheet-backdrop {{ opacity: 1; }}
+    .bd-sheet-content {{ position: absolute; bottom: 0; left: 0; right: 0; max-height: 90vh; background: #ffffff; border-radius: 28px 28px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,0.2); transform: translateY(100%); transition: transform .32s cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; overflow: hidden; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }}
+    .bd-bottom-sheet.open .bd-sheet-content {{ transform: translateY(0); }}
+    .bd-sheet-handle {{ width: 40px; height: 5px; border-radius: 999px; background: #d1d5db; margin: 12px auto 6px; flex: 0 0 auto; cursor: grab; }}
+    .bd-sheet-header {{ display: flex; align-items: flex-start; justify-content: space-between; padding: 12px 20px 16px; border-bottom: 1px solid #f3f4f6; }}
+    .bd-sheet-title {{ font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 18px; font-weight: 800; color: #111827; margin: 0; }}
+    .bd-sheet-subtitle {{ font-size: 13px; color: #6b7280; margin: 2px 0 0; }}
+    .bd-sheet-close-btn {{ width: 34px; height: 34px; border-radius: 999px; background: #f3f4f6; border: none; color: #4b5563; display: grid; place-items: center; cursor: pointer; }}
+    .bd-sheet-close-btn:active {{ background: #e5e7eb; }}
+    .bd-sheet-body {{ padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; max-height: 75vh; }}
+    
+    /* Currency Grid */
+    .bd-currency-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }}
+    .bd-currency-option {{ display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1.5px solid #e5e7eb; border-radius: 16px; background: #ffffff; cursor: pointer; text-align: left; transition: all .15s ease; }}
+    .bd-currency-option:active {{ transform: scale(0.98); }}
+    .bd-currency-option.active {{ border-color: #00b14f; background: #e6f7ed; }}
+    .bd-curr-item-left {{ display: flex; align-items: center; gap: 10px; }}
+    .bd-curr-flag {{ font-size: 20px; }}
+    .bd-curr-info {{ display: flex; flex-direction: column; }}
+    .bd-curr-info strong {{ font-size: 14px; font-weight: 800; color: #111827; }}
+    .bd-curr-info span {{ font-size: 11px; color: #6b7280; }}
+    .bd-curr-check {{ font-size: 20px; color: #006e2e; display: none; }}
+    .bd-currency-option.active .bd-curr-check {{ display: inline-block; }}
+    .bd-currency-option.active strong {{ color: #006e2e; }}
+
+    /* User State Card & Menu in Sheet */
+    .bd-sheet-user-card {{ border: 1px solid #e5e7eb; border-radius: 20px; padding: 16px; background: #f9fafb; }}
+    .bd-sheet-user-head {{ display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }}
+    .bd-sheet-user-meta {{ display: flex; flex-direction: column; overflow: hidden; }}
+    .bd-sheet-user-meta strong {{ font-size: 15px; font-weight: 800; color: #111827; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }}
+    .bd-sheet-user-meta span {{ font-size: 12px; color: #6b7280; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }}
+    .bd-sheet-user-actions, .bd-sheet-guest-actions {{ display: flex; gap: 10px; }}
+    .bd-sheet-btn {{ flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; text-align: center; border: 1px solid transparent; }}
+    .bd-sheet-btn.primary {{ background: #00b14f; color: #fff; }}
+    .bd-sheet-btn.secondary {{ background: #fff; border-color: #d1d5db; color: #374151; }}
+    .bd-sheet-btn.danger {{ background: #fff; border-color: #fecaca; color: #dc2626; }}
+    .bd-sheet-guest-text strong {{ font-size: 15px; font-weight: 800; color: #111827; display: block; margin-bottom: 4px; }}
+    .bd-sheet-guest-text p {{ font-size: 13px; color: #6b7280; margin: 0 0 12px; }}
+
+    .bd-sheet-menu {{ display: flex; flex-direction: column; gap: 6px; }}
+    .bd-sheet-menu-item {{ display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: #1f2937; background: #ffffff; border: 1px solid #f3f4f6; transition: background .15s ease; }}
+    .bd-sheet-menu-item:active {{ background: #f9fafb; }}
+    .bd-sheet-menu-icon {{ width: 36px; height: 36px; border-radius: 12px; background: #f3f4f6; display: grid; place-items: center; color: #006e2e; flex: 0 0 auto; }}
+    .bd-sheet-menu-icon.bd-icon-whatsapp {{ background: #e6f7ed; color: #006e2e; }}
+    .bd-sheet-menu-text {{ flex: 1; display: flex; flex-direction: column; }}
+    .bd-sheet-menu-text strong {{ font-size: 14px; font-weight: 700; color: #111827; }}
+    .bd-sheet-menu-text span {{ font-size: 11px; color: #6b7280; }}
+    .bd-badge-online {{ font-size: 10px; font-weight: 800; background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 999px; text-transform: uppercase; }}
+    .bd-sheet-menu-arrow {{ color: #9ca3af; font-size: 20px; }}
+    .bd-sheet-footer {{ text-align: center; padding: 10px 0; color: #9ca3af; font-size: 11px; }}
+
+    /* PWA Install Banner & iOS Modal */
+    .bd-pwa-install-banner {{ position: fixed; top: 12px; left: 16px; right: 16px; max-width: 480px; margin: 0 auto; z-index: 995; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); padding: 12px 16px; display: none; transform: translateY(-120%); transition: transform .35s cubic-bezier(0.32, 0.72, 0, 1); }}
+    .bd-pwa-install-banner.show {{ display: block; transform: translateY(0); }}
+    .bd-pwa-banner-inner {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }}
+    .bd-pwa-banner-icon {{ width: 42px; height: 42px; border-radius: 12px; overflow: hidden; background: #e6f7ed; display: grid; place-items: center; flex: 0 0 auto; }}
+    .bd-pwa-banner-icon img {{ width: 32px; height: 32px; object-fit: contain; }}
+    .bd-pwa-banner-text {{ flex: 1; display: flex; flex-direction: column; }}
+    .bd-pwa-banner-text strong {{ font-size: 13px; font-weight: 800; color: #111827; }}
+    .bd-pwa-banner-text span {{ font-size: 11px; color: #6b7280; }}
+    .bd-pwa-banner-actions {{ display: flex; align-items: center; gap: 8px; }}
+    .bd-pwa-btn-dismiss {{ background: none; border: none; font-size: 12px; font-weight: 700; color: #6b7280; padding: 6px 8px; cursor: pointer; }}
+    .bd-pwa-btn-install {{ background: #006e2e; color: #ffffff; border: none; border-radius: 999px; font-size: 12px; font-weight: 800; padding: 6px 14px; cursor: pointer; }}
+    
+    .bd-ios-step {{ display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: #f9fafb; border-radius: 16px; border: 1px solid #f3f4f6; }}
+    .bd-ios-step-num {{ width: 26px; height: 26px; border-radius: 999px; background: #006e2e; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: 0 0 auto; }}
+    .bd-ios-step-text {{ font-size: 13px; color: #374151; line-height: 1.45; }}
+
+    @media (max-width: 980px) {{
+      body {{ padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }}
+      .bd-desktop-nav, .bd-nav-auth-actions, .bd-nav-user {{ display: none; }}
+      .bd-mobile-top-actions {{ display: flex; }}
+      .bd-mobile-toggle {{ display: inline-grid; }}
+      .bd-mobile-bottom-nav {{ display: block; }}
+    }}
+    @media (max-width: 640px) {{
+      .bd-nav-container {{ width: min(100% - 24px, 1180px); }}
+      .bd-nav-inner {{ height: 60px; }}
+      .bd-brand-logo {{ height: 40px; }}
+      .bd-mobile-nav .bd-nav-btn {{ width: 100%; }}
+      .bd-currency-grid {{ grid-template-columns: 1fr; }}
+    }}
   </style>
-  <header class="site-header bd-public-header"><div class="bd-nav-container bd-nav-inner"><a class="bd-brand" href="/" aria-label="Bro Dewata home"><img class="bd-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><nav class="bd-desktop-nav" aria-label="Main navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a></nav>{desktop_actions}<button id="mobile-toggle" class="bd-mobile-toggle" aria-label="Open menu"><span class="material-symbols-outlined">menu</span></button></div><nav id="mobile-menu" class="bd-nav-container bd-mobile-nav" aria-label="Mobile navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a>{mobile_actions}</nav></header>
-  <script id="bd-customer-auth-state">window.BRO_DEWATA_CUSTOMER_AUTH = {auth_state_json};</script><script defer src="/static/js/auth-return.js?v=1"></script><script src="/static/js/currency_helper.js"></script>
+  <header class="site-header bd-public-header"><div class="bd-nav-container bd-nav-inner"><a class="bd-brand" href="/" aria-label="Bro Dewata home"><img class="bd-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a><nav class="bd-desktop-nav" aria-label="Main navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a></nav>{desktop_actions}{mobile_top_actions}</div><nav id="mobile-menu" class="bd-nav-container bd-mobile-nav" aria-label="Mobile navigation"><a class="{home_class}" href="/">Home</a><a class="{transportation_class}" href="/transportation">Transportation</a><a class="{packages_class}" href="/packages">Packages</a>{mobile_actions}</nav></header>
+  
+  <nav class="bd-mobile-bottom-nav" aria-label="Mobile App Navigation"><div class="bd-mobile-bottom-nav-inner"><a class="{b_home_class}" href="/" aria-label="Home"><div class="bd-bottom-nav-icon"><span class="material-symbols-outlined">home</span></div><span class="bd-bottom-nav-label">Home</span></a><a class="{b_booking_class}" href="{booking_url}" aria-label="Booking"><div class="bd-bottom-nav-icon"><span class="material-symbols-outlined">confirmation_number</span></div><span class="bd-bottom-nav-label">Booking</span></a><button type="button" class="{b_account_class}" data-open-sheet="bd-account-sheet" aria-label="Account"><div class="bd-bottom-nav-icon"><span class="material-symbols-outlined">person</span></div><span class="bd-bottom-nav-label">Account</span></button></div></nav>
+  
+  <!-- PWA Install Banner -->
+  <div id="bd-pwa-banner" class="bd-pwa-install-banner">
+    <div class="bd-pwa-banner-inner">
+      <div class="bd-pwa-banner-icon">
+        <img src="/static/uploads/logos/logo_favicon.webp" alt="Bro Dewata App">
+      </div>
+      <div class="bd-pwa-banner-text">
+        <strong>Install Bro Dewata App</strong>
+        <span>Fast booking & offline Bali access</span>
+      </div>
+      <div class="bd-pwa-banner-actions">
+        <button type="button" class="bd-pwa-btn-dismiss" onclick="dismissPWABanner()">Later</button>
+        <button type="button" class="bd-pwa-btn-install" onclick="triggerPWAInstall()">Install</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Currency Picker Bottom Sheet -->
+  <div id="bd-currency-sheet" class="bd-bottom-sheet" aria-hidden="true" role="dialog" aria-label="Select Currency">
+    <div class="bd-sheet-backdrop" data-close-sheet="bd-currency-sheet"></div>
+    <div class="bd-sheet-content">
+      <div class="bd-sheet-handle"></div>
+      <div class="bd-sheet-header">
+        <div>
+          <h3 class="bd-sheet-title">Select Currency</h3>
+          <p class="bd-sheet-subtitle">Prices will be converted automatically</p>
+        </div>
+        <button type="button" class="bd-sheet-close-btn" data-close-sheet="bd-currency-sheet" aria-label="Close currency picker"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="bd-sheet-body">
+        <div class="bd-currency-grid">
+          <button type="button" class="bd-currency-option" data-currency="IDR"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇮🇩</span><div class="bd-curr-info"><strong>IDR</strong><span>Indonesian Rupiah</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+          <button type="button" class="bd-currency-option" data-currency="USD"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇺🇸</span><div class="bd-curr-info"><strong>USD</strong><span>US Dollar</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+          <button type="button" class="bd-currency-option" data-currency="AUD"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇦🇺</span><div class="bd-curr-info"><strong>AUD</strong><span>Australian Dollar</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+          <button type="button" class="bd-currency-option" data-currency="SGD"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇸🇬</span><div class="bd-curr-info"><strong>SGD</strong><span>Singapore Dollar</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+          <button type="button" class="bd-currency-option" data-currency="EUR"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇪🇺</span><div class="bd-curr-info"><strong>EUR</strong><span>Euro</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+          <button type="button" class="bd-currency-option" data-currency="GBP"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇬🇧</span><div class="bd-curr-info"><strong>GBP</strong><span>British Pound</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+          <button type="button" class="bd-currency-option" data-currency="JPY"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇯🇵</span><div class="bd-curr-info"><strong>JPY</strong><span>Japanese Yen</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+          <button type="button" class="bd-currency-option" data-currency="MYR"><div class="bd-curr-item-left"><span class="bd-curr-flag">🇲🇾</span><div class="bd-curr-info"><strong>MYR</strong><span>Malaysian Ringgit</span></div></div><span class="material-symbols-outlined bd-curr-check">check_circle</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Account & Support Bottom Sheet -->
+  <div id="bd-account-sheet" class="bd-bottom-sheet" aria-hidden="true" role="dialog" aria-label="Account and Support">
+    <div class="bd-sheet-backdrop" data-close-sheet="bd-account-sheet"></div>
+    <div class="bd-sheet-content">
+      <div class="bd-sheet-handle"></div>
+      <div class="bd-sheet-header">
+        <div>
+          <h3 class="bd-sheet-title">Account & Support</h3>
+        </div>
+        <button type="button" class="bd-sheet-close-btn" data-close-sheet="bd-account-sheet" aria-label="Close account menu"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="bd-sheet-body">
+        {sheet_user_card}
+        <div class="bd-sheet-menu">
+          <a href="/account/bookings" class="bd-sheet-menu-item">
+            <div class="bd-sheet-menu-icon"><span class="material-symbols-outlined">confirmation_number</span></div>
+            <div class="bd-sheet-menu-text"><strong>Check Booking by Code</strong><span>View active itinerary status</span></div>
+            <span class="material-symbols-outlined bd-sheet-menu-arrow">chevron_right</span>
+          </a>
+          <a href="/account/bookings" class="bd-sheet-menu-item">
+            <div class="bd-sheet-menu-icon"><span class="material-symbols-outlined">history</span></div>
+            <div class="bd-sheet-menu-text"><strong>My Bookings & History</strong><span>Access confirmed bookings</span></div>
+            <span class="material-symbols-outlined bd-sheet-menu-arrow">chevron_right</span>
+          </a>
+          <a href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer" class="bd-sheet-menu-item">
+            <div class="bd-sheet-menu-icon bd-icon-whatsapp"><span class="material-symbols-outlined">chat</span></div>
+            <div class="bd-sheet-menu-text">
+              <div style="display:flex;align-items:center;gap:6px;"><strong>24/7 WhatsApp Concierge</strong><span class="bd-badge-online">Online</span></div>
+              <span>Direct chat with local Bali support team</span>
+            </div>
+            <span class="material-symbols-outlined bd-sheet-menu-arrow">chevron_right</span>
+          </a>
+          <a href="/#contact" class="bd-sheet-menu-item">
+            <div class="bd-sheet-menu-icon"><span class="material-symbols-outlined">help_outline</span></div>
+            <div class="bd-sheet-menu-text"><strong>FAQs & Travel Guide</strong><span>Tips on airport pickups & tours</span></div>
+            <span class="material-symbols-outlined bd-sheet-menu-arrow">chevron_right</span>
+          </a>
+          <a href="/terms-and-conditions" class="bd-sheet-menu-item">
+            <div class="bd-sheet-menu-icon"><span class="material-symbols-outlined">description</span></div>
+            <div class="bd-sheet-menu-text"><strong>Terms & Cancellation Policy</strong><span>Read booking policies</span></div>
+            <span class="material-symbols-outlined bd-sheet-menu-arrow">chevron_right</span>
+          </a>
+        </div>
+        <div class="bd-sheet-footer">
+          <p>Bro Dewata • Premium Bali Mobility System</p>
+          <span>v2.4.0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Safari Install Guide Bottom Sheet -->
+  <div id="bd-ios-install-sheet" class="bd-bottom-sheet" aria-hidden="true" role="dialog" aria-label="Install on iPhone">
+    <div class="bd-sheet-backdrop" data-close-sheet="bd-ios-install-sheet"></div>
+    <div class="bd-sheet-content">
+      <div class="bd-sheet-handle"></div>
+      <div class="bd-sheet-header">
+        <div>
+          <h3 class="bd-sheet-title">Install on iPhone</h3>
+          <p class="bd-sheet-subtitle">Add Bro Dewata to your Home Screen</p>
+        </div>
+        <button type="button" class="bd-sheet-close-btn" data-close-sheet="bd-ios-install-sheet" aria-label="Close guide"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="bd-sheet-body">
+        <div class="bd-ios-step">
+          <div class="bd-ios-step-num">1</div>
+          <div class="bd-ios-step-text">Tap the <strong>Share</strong> button <span class="material-symbols-outlined" style="font-size:16px;color:#006e2e;vertical-align:middle;">ios_share</span> at the bottom of Safari.</div>
+        </div>
+        <div class="bd-ios-step">
+          <div class="bd-ios-step-num">2</div>
+          <div class="bd-ios-step-text">Scroll down and tap <strong>Add to Home Screen</strong> <span class="material-symbols-outlined" style="font-size:16px;color:#006e2e;vertical-align:middle;">add_box</span>.</div>
+        </div>
+        <div class="bd-ios-step">
+          <div class="bd-ios-step-num">3</div>
+          <div class="bd-ios-step-text">Tap <strong>Add</strong> at top right to launch as a standalone app!</div>
+        </div>
+        <button type="button" class="bd-sheet-btn primary" data-close-sheet="bd-ios-install-sheet" style="margin-top:8px;">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#006e2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bro Dewata">
+  <link rel="stylesheet" href="/static/css/mobile-app-ux.css?v=1">
+  <script id="bd-customer-auth-state">window.BRO_DEWATA_CUSTOMER_AUTH = {auth_state_json};</script>
+  <script defer src="/static/js/auth-return.js?v=1"></script>
+  <script src="/static/js/currency_helper.js"></script>
+  <script src="/static/js/bottom_sheet.js?v=1"></script>
+  <script defer src="/static/js/pwa-install.js?v=1"></script>
 """
 
 
