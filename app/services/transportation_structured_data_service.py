@@ -20,11 +20,6 @@ _TRANSPORT_SERVICES: tuple[tuple[str, str, str], ...] = (
         "/transportation/private-drop-off",
         "Private point-to-point transportation in Bali with route, passenger, luggage, and optional stop planning.",
     ),
-    (
-        "Bali Car Rental",
-        "/transportation/rental",
-        "Car rental options for Bali trips, including vehicle selection based on passenger and luggage requirements.",
-    ),
 )
 
 
@@ -147,7 +142,7 @@ def build_transportation_structured_data(
         "url": page_url,
         "description": description,
         "serviceType": (
-            "Private Bali transportation, airport transfer, private drop-off, and car rental"
+            "Private Bali transportation, airport transfer, and private drop-off"
         ),
         "provider": {"@id": organization_id},
         "areaServed": {"@type": "AdministrativeArea", "name": "Bali"},

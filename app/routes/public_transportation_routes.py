@@ -148,8 +148,8 @@ async def transportation_page(request: Request, tier: str | None = Query(None)):
         "public/transportation.html",
         {
             "request": request,
-            "title": "Bali Transportation, Car Rental & Transfer | Bro Dewata",
-            "description": "Explore Bro Dewata transportation services in Bali, including airport transfer, private drop-off, and rental options.",
+            "title": "Bali Transportation & Transfer | Bro Dewata",
+            "description": "Explore Bro Dewata transportation services in Bali, including airport transfer and private drop-off options.",
             "tier_cards": tier_cards,
             "active_tier": active_tier,
             "active_tier_id": active_tier.get("id"),

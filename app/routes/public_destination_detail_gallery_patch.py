@@ -524,5 +524,6 @@ def _promote_route(endpoint_name: str, target_index: int) -> None:
 
 
 # Progressive category/data routes stay first. The patched detail and POST route must win over legacy equivalents.
+_promote_route("progressive_category_data", 1)
 _promote_route("destination_detail_gallery_refactor", 2)
 _promote_route("enrich_destination_missing_fields", 3)

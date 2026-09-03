@@ -72,7 +72,7 @@
       <a class="hn-brand" href="/" aria-label="Bro Dewata home"><img class="hn-brand-logo" src="/static/uploads/logos/LOGO%20VERTIKAL.webp" alt="Bro Dewata"></a>
       <nav class="hn-desktop-nav" aria-label="Main navigation"><a class="hn-nav-link" href="/">Home</a><a class="hn-nav-link active" href="/transportation">Transportation</a><a class="hn-nav-link" href="/packages">Packages</a></nav>
       <div style="display:flex;align-items:center;gap:10px;">
-        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;">
+        <select class="currency-switcher-select" style="font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;font-size:13px!important;font-weight:700!important;color:#111827!important;background:#ffffff url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23006e2e' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E&quot;) no-repeat right 12px center / 12px 12px !important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:0 32px 0 14px!important;cursor:pointer!important;outline:none!important;display:inline-block!important;height:36px!important;line-height:34px!important;box-shadow:0 2px 4px rgba(0,0,0,0.08)!important;-webkit-appearance:none!important;appearance:none!important;">
           <option value="IDR">🇮🇩 IDR</option>
           <option value="USD">🇺🇸 USD</option>
           <option value="AUD">🇦🇺 AUD</option>
@@ -92,7 +92,7 @@
       <a class="hn-nav-link" href="/packages">Packages</a>
       <div style="display:flex;align-items:center;gap:8px;padding:8px 0;">
         <span style="font-size:13px;font-weight:700;color:#374151;">Currency:</span>
-        <select class="currency-switcher-select" style="background:#ffffff!important;color:#111827!important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:5px 12px!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;outline:none;height:36px;">
+        <select class="currency-switcher-select" style="font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;font-size:13px!important;font-weight:700!important;color:#111827!important;background:#ffffff url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23006e2e' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E&quot;) no-repeat right 12px center / 12px 12px !important;border:1.5px solid #00b14f!important;border-radius:999px!important;padding:0 32px 0 14px!important;cursor:pointer!important;outline:none;height:36px;line-height:34px;-webkit-appearance:none;appearance:none;">
           <option value="IDR">🇮🇩 IDR</option>
           <option value="USD">🇺🇸 USD</option>
           <option value="AUD">🇦🇺 AUD</option>
@@ -131,7 +131,7 @@
       <div class="relative aspect-[4/3] rounded-[32px] overflow-hidden shadow-ambient bg-surface-container border border-outline-variant/30">
         <img alt="{{ active_tier.label if active_tier else 'Private vehicle service in Bali' }}" class="object-cover w-full h-full" src="{{ active_tier_cover_url or fallback_hero_url }}">
         <div class="absolute inset-x-6 bottom-6 glass-card p-4 rounded-2xl shadow-sm flex items-center justify-between gap-4">
-          <div class="flex items-center gap-3"><div class="bg-primary-container/20 p-2.5 rounded-full text-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">verified</span></div><div><p class="font-extrabold text-on-surface">{{ active_tier.label if active_tier else 'Bali Car Rental & Transfer' }}</p><p class="text-xs text-on-surface-variant font-medium">Simple booking: Search route → choose vehicle → pay securely</p></div></div>
+          <div class="flex items-center gap-3"><div class="bg-primary-container/20 p-2.5 rounded-full text-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">verified</span></div><div><p class="font-extrabold text-on-surface">{{ active_tier.label if active_tier else 'Bali Private Transport & Transfer' }}</p><p class="text-xs text-on-surface-variant font-medium">Simple booking: Search route → choose vehicle → pay securely</p></div></div>
           <span class="material-symbols-outlined text-primary">arrow_forward</span>
         </div>
       </div>
@@ -144,7 +144,7 @@
           <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">Start from the correct transport flow</h2>
           <p class="text-on-surface-variant leading-relaxed">A secure payment link is created only after the booking payload is complete. Use the service cards below to calculate route and price first.</p>
         </div>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid md:grid-cols-2 gap-6">
           <a href="/transportation/airport-transfer" class="group bg-surface rounded-3xl border border-outline-variant/30 p-7 shadow-sm hover:shadow-ambient hover:border-primary/30 transition-all flex flex-col min-h-[300px]">
             <div class="bg-[#E6F7ED] text-primary w-14 h-14 rounded-2xl flex items-center justify-center mb-6"><span class="material-symbols-outlined text-[28px]">flight_land</span></div>
             <h3 class="text-2xl font-extrabold mb-3">Airport Transfer</h3>
@@ -156,12 +156,6 @@
             <h3 class="text-2xl font-extrabold mb-3">Private Drop Off</h3>
             <p class="text-on-surface-variant leading-relaxed flex-grow">For point-to-point trips across Bali with route preview, vehicle recommendation, and clear estimate.</p>
             <div class="mt-8 flex items-center justify-between text-primary font-extrabold uppercase tracking-wide text-sm"><span>Plan drop off</span><span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span></div>
-          </a>
-          <a href="/transportation/rental" class="group bg-surface rounded-3xl border border-outline-variant/30 p-7 shadow-sm hover:shadow-ambient hover:border-primary/30 transition-all flex flex-col min-h-[300px]">
-            <div class="bg-[#E6F7ED] text-primary w-14 h-14 rounded-2xl flex items-center justify-center mb-6"><span class="material-symbols-outlined text-[28px]">car_rental</span></div>
-            <h3 class="text-2xl font-extrabold mb-3">Self-drive Rental</h3>
-            <p class="text-on-surface-variant leading-relaxed flex-grow">Browse rental units and compare options. Rental checkout can use the same payment layer when booking payload is finalized.</p>
-            <div class="mt-8 flex items-center justify-between text-primary font-extrabold uppercase tracking-wide text-sm"><span>View rental cars</span><span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span></div>
           </a>
         </div>
       </div>

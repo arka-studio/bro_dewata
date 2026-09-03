@@ -264,4 +264,5 @@ def _promote_route(endpoint_name: str, target_index: int) -> None:
 
 # Progressive category/data routes stay first. The variant-aware detail wrapper
 # must win over the existing destination detail endpoint.
+_promote_route("progressive_category_data", 1)
 _promote_route("destination_detail_with_image_variants", 2)

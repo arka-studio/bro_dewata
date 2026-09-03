@@ -24,6 +24,48 @@
     ]
   };
 
+  (function injectCurrencySelectStyles() {
+    if (document.getElementById("currency-switcher-select-style")) return;
+    const styleEl = document.createElement("style");
+    styleEl.id = "currency-switcher-select-style";
+    styleEl.textContent = `
+      .currency-switcher-select {
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        color: #111827 !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        appearance: none !important;
+        background-color: #ffffff !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23006e2e' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 12px center !important;
+        background-size: 12px 12px !important;
+        border: 1.5px solid #00b14f !important;
+        border-radius: 999px !important;
+        padding: 0 32px 0 14px !important;
+        cursor: pointer !important;
+        outline: none !important;
+        display: inline-block !important;
+        height: 36px !important;
+        line-height: 34px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.08) !important;
+        vertical-align: middle !important;
+        box-sizing: border-box !important;
+        transition: border-color .2s, box-shadow .2s !important;
+      }
+      .currency-switcher-select:hover {
+        border-color: #006e2e !important;
+      }
+      .currency-switcher-select:focus {
+        border-color: #006e2e !important;
+        box-shadow: 0 0 0 3px rgba(0,177,79,.18) !important;
+      }
+    `;
+    document.head.appendChild(styleEl);
+  })();
+
   function getCookie(name) {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; ${name}=`);

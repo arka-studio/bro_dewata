@@ -78,13 +78,12 @@ def test_transportation_page_graph_connects_service_business_and_breadcrumb():
     }
     assert service["provider"] == {"@id": "https://brodewata.com/#organization"}
     assert service["areaServed"]["name"] == "Bali"
-    assert services["numberOfItems"] == 3
+    assert services["numberOfItems"] == 2
 
     urls = [item["url"] for item in services["itemListElement"]]
     assert urls == [
         "https://brodewata.com/transportation/airport-transfer",
         "https://brodewata.com/transportation/private-drop-off",
-        "https://brodewata.com/transportation/rental",
     ]
     assert breadcrumb["itemListElement"][1]["item"] == (
         "https://brodewata.com/transportation"
