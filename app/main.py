@@ -353,6 +353,38 @@ app.include_router(admin_drivers.router, prefix="/api/admin", tags=["Admin Drive
 app.include_router(geo_currency_routes.router, tags=["Currency"])
 
 
+@app.get("/robots.txt", include_in_schema=False)
+async def robots_txt():
+    base_url = settings.BASE_URL.rstrip("/")
+    content = f"User-agent: *\nAllow: /\n\nSitemap: {base_url}/sitemap.xml\n"
+    return Response(content=content, media_type="text/plain")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+async def sitemap_xml():
+    base_url = settings.BASE_URL.rstrip("/")
+    areas = await get_collection("destination_areas").find(
+        {"is_published": True, "is_archived": {"$ne": True}},
+        {"slug": 1},
+    ).sort([("display_order", 1), ("name", 1)]).to_list(length=1000)
+    urls = [f"{base_url}/", f"{base_url}/destinations/"]
+    urls.extend(
+        f"{base_url}/destinations/areas/{quote(str(area.get('slug')).strip(), safe='-')}"
+        for area in areas
+        if str(area.get("slug") or "").strip()
+    )
+    urlset = "\n".join(
+        f"  <url><loc>{html.escape(url)}</loc></url>" for url in urls
+    )
+    content = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{urlset}\n"
+        "</urlset>\n"
+    )
+    return Response(content=content, media_type="application/xml")
+
+
 # ---------------------------------------------------------------------------
 # Health-check
 # ---------------------------------------------------------------------------

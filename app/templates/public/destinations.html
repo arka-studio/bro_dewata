@@ -5,7 +5,22 @@
 <title>{{ title }}</title>
 <meta name="description" content="{{ description }}">
 {% set destinations_base_url = BASE_URL|default('https://brodewata.com', true)|trim %}
-<link rel="canonical" href="{{ destinations_base_url.rstrip('/') }}/destinations/">
+{% set destinations_page_url = destinations_base_url.rstrip('/') ~ '/destinations/' %}
+{% set destinations_social_image = destinations_base_url.rstrip('/') ~ '/static/uploads/logos/LOGO%20VERTIKAL.webp' %}
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="{{ destinations_page_url }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ destinations_page_url }}">
+<meta property="og:site_name" content="Bro Dewata">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="{{ destinations_social_image }}">
+<meta property="og:image:alt" content="Bro Dewata Bali destinations">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ destinations_social_image }}">
 {% include "public/partials/_destinations_hub_json_ld.html" %}
 <link rel="icon" type="image/webp" href="/static/uploads/logos/logo_favicon.webp">
 <link rel="apple-touch-icon" href="/static/uploads/logos/logo_favicon.webp">
