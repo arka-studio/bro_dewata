@@ -367,11 +367,61 @@ async def sitemap_xml():
         {"is_published": True, "is_archived": {"$ne": True}},
         {"slug": 1},
     ).sort([("display_order", 1), ("name", 1)]).to_list(length=1000)
-    urls = [f"{base_url}/", f"{base_url}/destinations/"]
+    properties = await get_collection("properties").find(
+        {"is_published": {"$ne": False}, "hidden": {"$ne": True}},
+        {"slug": 1, "tipe_produk": 1},
+    ).to_list(length=5000)
+    packages = await get_collection("packages").find(
+        {"is_published": True},
+        {"slug": 1},
+    ).to_list(length=1000)
+    rental_products = await get_collection("products").find(
+        {
+            "category_id": "transport",
+            "service_types": "rental",
+            "is_published": {"$ne": False},
+        },
+        {"slug": 1},
+    ).to_list(length=100)
+
+    urls = [
+        f"{base_url}/",
+        f"{base_url}/destinations/",
+        f"{base_url}/packages",
+        f"{base_url}/packages/custom",
+        f"{base_url}/transportation",
+        f"{base_url}/transportation/airport-transfer",
+        f"{base_url}/transportation/private-drop-off",
+        # f"{base_url}/transportation/rental",
+        f"{base_url}/explore-experience",
+        f"{base_url}/why-choose-bro-dewata",
+        f"{base_url}/terms-and-conditions",
+    ]
     urls.extend(
         f"{base_url}/destinations/areas/{quote(str(area.get('slug')).strip(), safe='-')}"
         for area in areas
         if str(area.get("slug") or "").strip()
+    )
+    category_slugs = {
+        str(prop.get("tipe_produk") or "").strip().replace("_", "-")
+        for prop in properties
+        if str(prop.get("tipe_produk") or "").strip()
+    }
+    urls.extend(f"{base_url}/destinations/{slug}" for slug in sorted(category_slugs))
+    urls.extend(
+        f"{base_url}/destinations/{str(prop.get('tipe_produk') or 'destination').strip().replace('_', '-')}/{quote(str(prop.get('slug')).strip(), safe='-')}"
+        for prop in properties
+        if str(prop.get("slug") or "").strip()
+    )
+    urls.extend(
+        f"{base_url}/packages/{quote(str(package.get('slug')).strip(), safe='-')}"
+        for package in packages
+        if str(package.get("slug") or "").strip()
+    )
+    urls.extend(
+        f"{base_url}/transportation/rental/{quote(str(product.get('slug')).strip(), safe='-')}"
+        for product in rental_products
+        if str(product.get("slug") or "").strip()
     )
     urlset = "\n".join(
         f"  <url><loc>{html.escape(url)}</loc></url>" for url in urls
