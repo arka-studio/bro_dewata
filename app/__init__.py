@@ -470,11 +470,6 @@ def _build_public_nav(request, customer_user: dict | None) -> str:
             </div>
             <span class="material-symbols-outlined bd-sheet-menu-arrow">chevron_right</span>
           </a>
-          <a href="/#contact" class="bd-sheet-menu-item">
-            <div class="bd-sheet-menu-icon"><span class="material-symbols-outlined">help_outline</span></div>
-            <div class="bd-sheet-menu-text"><strong>FAQs & Travel Guide</strong><span>Tips on airport pickups & tours</span></div>
-            <span class="material-symbols-outlined bd-sheet-menu-arrow">chevron_right</span>
-          </a>
           <a href="/terms-and-conditions" class="bd-sheet-menu-item">
             <div class="bd-sheet-menu-icon"><span class="material-symbols-outlined">description</span></div>
             <div class="bd-sheet-menu-text"><strong>Terms & Cancellation Policy</strong><span>Read booking policies</span></div>
