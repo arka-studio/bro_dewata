@@ -12,6 +12,7 @@ from app.services import driver_job_detail_stops_patch  # noqa: F401
 from app.routes import customer_rental_handover_patch  # noqa: F401
 from app.routes import customer_bookings_nav_patch  # noqa: F401
 from app.routes import airport_transfer_booking_routes  # noqa: F401
+from app.routes import public_airport_transfer_destinations  # noqa: F401
 from app.routes import airport_transfer_result_whatsapp_patch  # noqa: F401
 from app.routes import airport_transfer_partner_stops_patch  # noqa: F401
 from app.routes import dropoff_routes  # noqa: F401
