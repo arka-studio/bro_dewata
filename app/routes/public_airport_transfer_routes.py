@@ -8,6 +8,7 @@ from fastapi import HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.core.config import settings
+from app.core.database import get_collection
 from app.routes import admin_products, airport_transfer_booking_routes
 from app.services.airport_transfer_search import AirportTransferSearchService
 from app.services.passenger_luggage_validation import (
@@ -27,6 +28,7 @@ AIRPORT_TRANSFER_DESCRIPTION = (
     "Canggu, Seminyak, Kuta, Sanur, Nusa Dua and destinations across Bali."
 )
 AIRPORT_TRANSFER_FALLBACK_HERO = "/static/uploads/units/tier-luxury-e39e56.webp"
+AIRPORT_TRANSFER_DESTINATIONS_COLLECTION = "airport_transfer_destinations"
 
 _AIRPORT_TRANSFER_HERO_RE = re.compile(
     r"<img\b(?=[^>]*\balt=[\"']Premium airport pickup in Bali[\"'])"
@@ -65,8 +67,32 @@ def _airport_transfer_hero_from_html(page_html: str) -> str:
     return html.unescape(match.group(1)).strip() or AIRPORT_TRANSFER_FALLBACK_HERO
 
 
-def _airport_transfer_seo_content() -> str:
-    return """
+async def _load_airport_transfer_destinations() -> list[dict]:
+    """Load published airport-transfer destinations for the landing page."""
+    docs = await get_collection(AIRPORT_TRANSFER_DESTINATIONS_COLLECTION).find(
+        {"status": "published"}
+    ).sort([("sort_order", 1), ("name", 1)]).to_list(length=1000)
+    return docs
+
+
+def _airport_transfer_seo_content(destinations: list[dict]) -> str:
+    cards = []
+    for destination in destinations:
+        slug = str(destination.get("slug") or "").strip()
+        if not slug:
+            continue
+        name = str(destination.get("name") or slug.replace("-", " ").title())
+        seo = destination.get("seo") or {}
+        title = str(seo.get("h1") or name)
+        intro = str(seo.get("intro") or "")
+        cards.append(
+            f'<a href="/transportation/airport-transfer/{html.escape(slug, quote=True)}" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">'
+            f'<h3 class="font-bold text-on-surface mb-2">{html.escape(title)}</h3>'
+            f'<p class="text-sm leading-6 text-on-surface-variant">{html.escape(intro)}</p>'
+            f'</a>'
+        )
+    cards_markup = "\n".join(cards)
+    return f"""
 <section id="airport-transfer-seo" aria-labelledby="airport-transfer-seo-title" class="px-5 md:px-16 max-w-6xl mx-auto pb-24">
   <div class="grid gap-10">
     <div class="max-w-3xl">
@@ -76,45 +102,14 @@ def _airport_transfer_seo_content() -> str:
         Arriving in Bali should be simple. Bro Dewata provides private airport transfers between I Gusti Ngurah Rai International Airport (DPS) and destinations across Bali.
       </p>
       <p class="text-base leading-7 text-on-surface-variant">
-        Choose your pickup location, destination and number of passengers to find a suitable vehicle for your journey. Airport pickup and drop-off options are available for travellers staying in Ubud, Canggu, Seminyak, Kuta, Sanur, Nusa Dua, Jimbaran, Uluwatu and other destinations across Bali.
+        Choose your pickup location, destination and number of passengers to find a suitable vehicle for your journey. Airport pickup and drop-off options are available for travellers staying throughout Bali.
       </p>
     </div>
 
     <div>
       <h2 class="text-2xl md:text-3xl font-extrabold text-on-surface mb-6">Bali Airport Transfer Destinations</h2>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Ubud</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Private transportation from Bali Airport to Ubud hotels, villas and accommodations.</p>
-        </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Canggu</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Arrange a direct private transfer from Ngurah Rai Airport to Canggu.</p>
-        </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Seminyak</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Travel directly from DPS Airport to your Seminyak accommodation.</p>
-        </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Kuta</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Book private airport transportation between DPS and Kuta.</p>
-        </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Sanur</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Travel from Ngurah Rai Airport to Sanur by private vehicle.</p>
-        </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Nusa Dua</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Arrange private transportation to Nusa Dua resorts and hotels.</p>
-        </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Jimbaran</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Private airport pickup and drop-off for Jimbaran stays.</p>
-        </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
-          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Uluwatu</h3>
-          <p class="text-sm leading-6 text-on-surface-variant">Travel directly between Bali Airport and Uluwatu.</p>
-        </a>
+        {cards_markup}
       </div>
     </div>
 
@@ -187,7 +182,8 @@ def _inject_airport_transfer_seo_content(response):
     if marker in page_html:
         return response
 
-    seo_content = _airport_transfer_seo_content()
+    destinations = getattr(response, "_airport_transfer_destinations", [])
+    seo_content = _airport_transfer_seo_content(destinations)
     if "</main>" in page_html:
         updated = page_html.replace("</main>", f"{seo_content}</main>", 1)
     elif "</body>" in page_html:
@@ -227,6 +223,7 @@ def _inject_airport_transfer_json_ld(response):
 
 @router.get("/transportation/airport-transfer", response_class=HTMLResponse, tags=["Transportation"])
 async def airport_transfer_page(request: Request):
+    destinations = await _load_airport_transfer_destinations()
     response = templates.TemplateResponse(
         "public/airport_transfer.html",
         {
@@ -234,8 +231,10 @@ async def airport_transfer_page(request: Request):
             "title": AIRPORT_TRANSFER_TITLE,
             "description": AIRPORT_TRANSFER_DESCRIPTION,
             "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+            "destinations": destinations,
         },
     )
+    response._airport_transfer_destinations = destinations
     response = _inject_airport_transfer_seo_content(response)
     return _inject_airport_transfer_json_ld(response)
 
