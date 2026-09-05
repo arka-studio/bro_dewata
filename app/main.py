@@ -337,7 +337,7 @@ async def customer_profile_override_middleware(request: Request, call_next):
 
 from app.core.auth import require_admin
 
-from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, admin_rental, admin_rental_delete_patch, admin_rental_delivery_zone_routes, public_transportation_routes, public_airport_transfer_routes, airport_transfer_result_whatsapp_patch, public_destinations, driver_api, admin_drivers, geo_currency_routes  # noqa: F401
+from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, admin_rental, admin_rental_delete_patch, admin_rental_delivery_zone_routes, public_transportation_routes, public_airport_transfer_routes, airport_transfer_result_whatsapp_patch, public_destinations, driver_api, admin_drivers, geo_currency_routes, public_airport_transfer_destinations  # noqa: F401
 app.include_router(vendors.router, prefix="/admin/vendors", tags=["Admin Vendors"])
 app.include_router(master_data.router, prefix="/admin/master-data", tags=["Master Data"])
 app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
@@ -351,6 +351,7 @@ app.include_router(public_destinations.router, prefix="/destinations", tags=["Pu
 app.include_router(driver_api.router, prefix="/api/driver", tags=["Driver API"])
 app.include_router(admin_drivers.router, prefix="/api/admin", tags=["Admin Drivers"])
 app.include_router(geo_currency_routes.router, tags=["Currency"])
+app.include_router(public_airport_transfer_destinations.router, prefix="/transportation/airport-transfer", tags=["Transportation"])
 
 
 @app.get("/robots.txt", include_in_schema=False)
