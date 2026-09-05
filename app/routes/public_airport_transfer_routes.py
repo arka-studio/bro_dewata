@@ -83,14 +83,38 @@ def _airport_transfer_seo_content() -> str:
     <div>
       <h2 class="text-2xl md:text-3xl font-extrabold text-on-surface mb-6">Bali Airport Transfer Destinations</h2>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Ubud</h3><p class="text-sm leading-6 text-on-surface-variant">Private transportation from Bali Airport to Ubud hotels, villas and accommodations.</p></div>
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Canggu</h3><p class="text-sm leading-6 text-on-surface-variant">Arrange a direct private transfer from Ngurah Rai Airport to Canggu.</p></div>
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Seminyak</h3><p class="text-sm leading-6 text-on-surface-variant">Travel directly from DPS Airport to your Seminyak accommodation.</p></div>
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Kuta</h3><p class="text-sm leading-6 text-on-surface-variant">Book private airport transportation between DPS and Kuta.</p></div>
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Sanur</h3><p class="text-sm leading-6 text-on-surface-variant">Travel from Ngurah Rai Airport to Sanur by private vehicle.</p></div>
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Nusa Dua</h3><p class="text-sm leading-6 text-on-surface-variant">Arrange private transportation to Nusa Dua resorts and hotels.</p></div>
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Jimbaran</h3><p class="text-sm leading-6 text-on-surface-variant">Private airport pickup and drop-off for Jimbaran stays.</p></div>
-        <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5"><h3 class="font-bold text-on-surface mb-2">Airport Transfer to Uluwatu</h3><p class="text-sm leading-6 text-on-surface-variant">Travel directly between Bali Airport and Uluwatu.</p></div>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Ubud</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Private transportation from Bali Airport to Ubud hotels, villas and accommodations.</p>
+        </a>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Canggu</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Arrange a direct private transfer from Ngurah Rai Airport to Canggu.</p>
+        </a>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Seminyak</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Travel directly from DPS Airport to your Seminyak accommodation.</p>
+        </a>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Kuta</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Book private airport transportation between DPS and Kuta.</p>
+        </a>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Sanur</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Travel from Ngurah Rai Airport to Sanur by private vehicle.</p>
+        </a>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Nusa Dua</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Arrange private transportation to Nusa Dua resorts and hotels.</p>
+        </a>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Jimbaran</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Private airport pickup and drop-off for Jimbaran stays.</p>
+        </a>
+        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+          <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Uluwatu</h3>
+          <p class="text-sm leading-6 text-on-surface-variant">Travel directly between Bali Airport and Uluwatu.</p>
+        </a>
       </div>
     </div>
 
@@ -219,11 +243,123 @@ async def airport_transfer_page(request: Request):
 @router.get("/transportation/airport-transfer/stops", response_class=HTMLResponse, tags=["Transportation"])
 async def airport_transfer_stops(
     request: Request,
-    lat: float = Query(...),
-    lng: float = Query(...),
-    radius: int = Query(2500, ge=100, le=10000),
-    categories: str | list[str] | None = Query(None),
+    pickup_place_id: str = Query(""),
+    pickup_name: str = Query(""),
+    destination_place_id: str = Query(""),
+    destination_name: str = Query(""),
+    date: str = Query(""),
+    time: str = Query(""),
+    adults: int = Query(2),
+    luggage: int = Query(2),
+    selected_stop_place_ids: str = Query(""),
+    category: str = Query("restaurant"),
+    transfer_type: str = Query("Arrival"),
 ):
-    category_list = [c for c in _parse_stop_ids(categories) if c in STOP_CATEGORIES]
-    # Preserve the remainder of the existing route implementation.
-    return await airport_transfer_booking_routes.airport_transfer_stops(request, lat, lng, radius, category_list)
+    category = category if category in STOP_CATEGORIES else "restaurant"
+    selected_stop_ids = _parse_stop_ids(selected_stop_place_ids)
+
+    if not pickup_place_id or not destination_place_id:
+        return templates.TemplateResponse(
+            "partials/transportation/_stop_cards.html",
+            {
+                "request": request,
+                "category": category,
+                "places": [],
+                "selected_stop_ids": selected_stop_ids,
+                "search_failed": False,
+                "error_message": "Route details are missing. Please search again.",
+            },
+            status_code=200,
+        )
+
+    try:
+        result = await AirportTransferSearchService.perform_search(
+            transfer_type=transfer_type or "Arrival",
+            pickup_place_id=pickup_place_id,
+            pickup_name=pickup_name,
+            destination_place_id=destination_place_id,
+            destination_name=destination_name,
+            date=date or _today_iso(),
+            time=time or "09:00",
+            adults=adults or 2,
+            luggage=luggage or 2,
+            selected_stop_place_ids=selected_stop_ids,
+        )
+        optional_stops = result.get("optional_stops") or {}
+        places = optional_stops.get(category) or []
+        search_failed = bool((result.get("search_failures") or {}).get(category))
+    except Exception:
+        return templates.TemplateResponse(
+            "partials/transportation/_stop_cards.html",
+            {
+                "request": request,
+                "category": category,
+                "places": [],
+                "selected_stop_ids": selected_stop_ids,
+                "search_failed": True,
+                "error_message": f"Failed to load {category.replace('_', ' ')} stops.",
+            },
+            status_code=200,
+        )
+
+    return templates.TemplateResponse(
+        "partials/transportation/_stop_cards.html",
+        {
+            "request": request,
+            "category": category,
+            "places": places,
+            "selected_stop_ids": selected_stop_ids,
+            "search_failed": search_failed,
+            "error_message": None,
+        },
+    )
+
+
+@router.post("/api/airport-transfer/search", tags=["Transportation"])
+async def airport_transfer_search(request: Request):
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid search payload") from exc
+
+    required = [
+        "transfer_type",
+        "pickup_place_id",
+        "pickup_name",
+        "destination_place_id",
+        "destination_name",
+        "date",
+        "time",
+    ]
+    for key in required:
+        if not payload.get(key):
+            raise HTTPException(status_code=422, detail=f"{key} is required")
+
+    try:
+        adults, luggage = validate_passenger_luggage(
+            payload.get("adults", 1),
+            payload.get("luggage", 0),
+        )
+    except PassengerLuggageValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        result = await AirportTransferSearchService.perform_search(
+            transfer_type=str(payload.get("transfer_type") or "Arrival"),
+            pickup_place_id=str(payload["pickup_place_id"]),
+            pickup_name=str(payload["pickup_name"]),
+            destination_place_id=str(payload["destination_place_id"]),
+            destination_name=str(payload["destination_name"]),
+            date=str(payload["date"]),
+            time=str(payload["time"]),
+            adults=adults,
+            luggage=luggage,
+            selected_stop_place_ids=payload.get("selected_stop_place_ids") or [],
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Airport transfer search failed") from exc
+
+    result["service_type"] = "airport_transfer"
+    return JSONResponse(result)
