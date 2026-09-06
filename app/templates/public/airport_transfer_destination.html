@@ -11,6 +11,7 @@
   <meta property="og:description" content="{{ description }}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ BASE_URL }}/transportation/airport-transfer/{{ destination.slug }}">
+  {% if json_ld %}<script id="airport-transfer-destination-json-ld" type="application/ld+json">{{ json_ld | safe }}</script>{% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
