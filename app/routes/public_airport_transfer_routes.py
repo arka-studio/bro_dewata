@@ -83,35 +83,35 @@ def _airport_transfer_seo_content() -> str:
     <div>
       <h2 class="text-2xl md:text-3xl font-extrabold text-on-surface mb-6">Bali Airport Transfer Destinations</h2>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/ubud" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Ubud</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Private transportation from Bali Airport to Ubud hotels, villas and accommodations.</p>
         </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/canggu" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Canggu</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Arrange a direct private transfer from Ngurah Rai Airport to Canggu.</p>
         </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/seminyak" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Seminyak</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Travel directly from DPS Airport to your Seminyak accommodation.</p>
         </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/kuta" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Kuta</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Book private airport transportation between DPS and Kuta.</p>
         </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/sanur" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Sanur</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Travel from Ngurah Rai Airport to Sanur by private vehicle.</p>
         </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/nusa-dua" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Nusa Dua</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Arrange private transportation to Nusa Dua resorts and hotels.</p>
         </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/jimbaran" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Jimbaran</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Private airport pickup and drop-off for Jimbaran stays.</p>
         </a>
-        <a href="/transportation/airport-transfer" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
+        <a href="/transportation/airport-transfer/uluwatu" class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 transition-colors">
           <h3 class="font-bold text-on-surface mb-2">Airport Transfer to Uluwatu</h3>
           <p class="text-sm leading-6 text-on-surface-variant">Travel directly between Bali Airport and Uluwatu.</p>
         </a>
