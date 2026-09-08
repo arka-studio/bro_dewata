@@ -19,6 +19,7 @@ DOKU_METHOD_DEFAULTS: dict[str, dict[str, str]] = {
     "bni_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BNI"},
     "bri_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BRI"},
     "mandiri_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BANK_MANDIRI"},
+    "permata_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BANK_PERMATA"},
     "credit_card": {"integration_mode": "checkout", "channel": "CREDIT_CARD"},
 }
 
@@ -134,10 +135,6 @@ async def initialize_payment_method_indexes() -> None:
 
 async def seed_default_payment_methods() -> int:
     await initialize_payment_method_indexes()
-    await _collection().update_one(
-        {"method_id": "permata_va"},
-        {"$set": {"is_enabled": False, "updated_at": _now()}},
-    )
     created = 0
     for doc in default_payment_method_docs():
         result = await _collection().update_one(
