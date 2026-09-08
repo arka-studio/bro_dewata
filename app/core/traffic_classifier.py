@@ -7,6 +7,7 @@ import re
 
 _GOOGLE_RE = re.compile(r"(?:googlebot|google-inspectiontool)", re.I)
 _BING_RE = re.compile(r"(?:bingbot|adidxbot)", re.I)
+_APPLE_RE = re.compile(r"(?:applebot)(?!-extended)", re.I)
 _AI_RE = re.compile(
     r"(?:gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|perplexitybot|bytespider|amazonbot|applebot-extended|meta-externalagent|facebookexternalhit)",
     re.I,
@@ -30,6 +31,8 @@ def classify_user_agent(user_agent: str | None) -> str:
         return "GOOGLEBOT"
     if _BING_RE.search(ua):
         return "BINGBOT"
+    if _APPLE_RE.search(ua):
+        return "APPLEBOT"
     if _AI_RE.search(ua):
         return "AI_CRAWLER"
     if _SEO_RE.search(ua):
