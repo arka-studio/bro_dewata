@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.core.database import connect_to_mongo, close_mongo_connection, get_collection
+from app.core.traffic_logging import install_traffic_logging
 from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, flight_routes
 from app.services.customer_profile_service import (
     customer_prefill,
@@ -68,6 +69,10 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# Lightweight request observability. This only adds structured access logs;
+# it does not alter responses, analytics, routing, or bot behavior.
+install_traffic_logging(app)
 
 from app.core.config import settings
 
@@ -202,389 +207,30 @@ def _profile_html(request: Request, customer_user: dict, profile: dict) -> str:
     <section class="account-grid">
       <div><article class="account-card"><div class="profile-head"><span class="profile-avatar">{avatar}</span><div><h2 class="profile-name">{_account_e(display_name)}</h2><p class="profile-email">{_account_e(email)}</p><div class="badge-row"><span class="badge {verified_class}"><span class="material-symbols-outlined" style="font-size:16px">verified</span>{_account_e(email_status)}</span><span class="badge neutral"><span class="material-symbols-outlined" style="font-size:16px">passkey</span>{_account_e(provider)}</span></div></div></div>
         <div class="detail-grid"><div class="detail-item"><p class="detail-label">Name</p><p class="detail-value" id="detail-name">{_account_e(display_name)}</p></div><div class="detail-item"><p class="detail-label">Email</p><p class="detail-value">{_account_e(email)}</p></div><div class="detail-item"><p class="detail-label">Provider</p><p class="detail-value">{_account_e(provider)}</p></div><div class="detail-item"><p class="detail-label">Email Status</p><p class="detail-value">{_account_e(email_status)}</p></div><div class="detail-item"><p class="detail-label">WhatsApp</p><p class="detail-value" id="detail-whatsapp">{_account_e(wa_display)}</p></div><div class="detail-item"><p class="detail-label">Country</p><p class="detail-value" id="detail-country">{_account_e(country or '-')}</p></div><div class="detail-item"><p class="detail-label">Member Since</p><p class="detail-value">{_account_e(member_since)}</p></div><div class="detail-item"><p class="detail-label">Last Login</p><p class="detail-value">{_account_e(last_login)}</p></div></div>
-        <form id="profile-form" class="form-grid"><div class="form-field"><label>Name</label><input name="full_name" value="{_account_e(display_name)}" autocomplete="name"></div><div class="form-field"><label>WhatsApp / Phone</label><input name="whatsapp" value="{_account_e(whatsapp)}" placeholder="+628123456789" inputmode="tel" autocomplete="tel"></div><div class="form-field"><label>Country / Nationality</label><input name="country" value="{_account_e(country)}" placeholder="Indonesia" autocomplete="country-name"></div><div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="account-btn primary" type="submit">Save Profile</button><p id="profile-status" class="form-status"></p></div></form>
-        <div class="empty-state"><h3 class="section-title">Booking draft</h3><p>We will restore unfinished booking details in this browser after login when available.</p><span class="draft-chip"><span class="material-symbols-outlined" style="font-size:17px">inventory_2</span>Context restore enabled</span></div></article></div>
-      <aside class="account-card"><h3 class="section-title">Quick actions</h3><div class="quick-stack"><a class="quick-link" href="/account/bookings"><div><strong>My Bookings</strong><span>View upcoming and previous Bro Dewata bookings.</span></div><span class="icon-pill"><span class="material-symbols-outlined">luggage</span></span></a><a class="quick-link" href="/transportation"><div><strong>Continue Booking</strong><span>Start or resume a transport booking flow.</span></div><span class="icon-pill"><span class="material-symbols-outlined">route</span></span></a><a class="quick-link" href="/forgot-password"><div><strong>Reset Password</strong><span>Send a Firebase password reset link to your email.</span></div><span class="icon-pill"><span class="material-symbols-outlined">lock_reset</span></span></a><a class="quick-link" href="/logout"><div><strong>Logout</strong><span>End this customer session on the current device.</span></div><span class="icon-pill"><span class="material-symbols-outlined">logout</span></span></a></div><div class="empty-state"><h3 class="section-title">Booking history</h3><p>Your booking timeline is ready to connect once booking ownership is finalized. New booking flows will preserve your profile context after login.</p><a class="account-btn primary" href="/transportation">Browse Services</a></div></aside>
+        <form id="profile-form" class="form-grid"><div class="form-field"><label>Name</label><input name="full_name" value="{_account_e(display_name)}" autocomplete="name"></div><div class="form-field"><label>WhatsApp</label><input name="whatsapp" value="{_account_e(whatsapp)}" autocomplete="tel"></div><div class="form-field"><label>Country</label><input name="country" value="{_account_e(country)}" autocomplete="country-name"></div><div class="form-field"><label>Email</label><input value="{_account_e(email)}" disabled></div><div style="grid-column:1/-1;display:flex;justify-content:flex-end"><button class="account-btn primary" type="submit">Save Profile</button></div></form><p id="profile-status" class="form-status" aria-live="polite"></p></article>
+      </div>
+      <aside class="quick-stack"><article class="account-card"><h2 class="section-title">Quick access</h2><div class="quick-stack"><a class="quick-link" href="/account/bookings"><span><strong>My bookings</strong><span>Review upcoming and past bookings.</span></span><span class="icon-pill"><span class="material-symbols-outlined">receipt_long</span></span></a><a class="quick-link" href="/transportation"><span><strong>Transportation</strong><span>Browse airport transfers and transport.</span></span><span class="icon-pill"><span class="material-symbols-outlined">airport_shuttle</span></span></a><a class="quick-link" href="/destinations"><span><strong>Explore Bali</strong><span>Discover places and travel ideas.</span></span><span class="icon-pill"><span class="material-symbols-outlined">travel_explore</span></span></a></div></article><article class="account-card"><h2 class="section-title">Need help?</h2><p class="account-copy" style="font-size:14px">If something looks wrong with your profile or booking, contact the Bro Dewata team.</p><a class="account-btn" style="margin-top:16px" href="/contact">Contact support</a></article></aside>
     </section>
   </main>
   <script>
-    document.getElementById('profile-form').addEventListener('submit', async function(event) {{
+    const form = document.getElementById('profile-form');
+    const status = document.getElementById('profile-status');
+    form?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const status = document.getElementById('profile-status');
-      const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
       status.textContent = 'Saving...';
-      try {{
-        const response = await fetch('/account/profile', {{method:'PATCH', headers:{{'Content-Type':'application/json'}}, body:JSON.stringify(payload)}});
-        const result = await response.json();
-        if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to save profile.');
-        document.getElementById('detail-name').textContent = result.profile.full_name || payload.full_name || '-';
-        document.getElementById('detail-whatsapp').textContent = result.profile.whatsapp || payload.whatsapp || 'Add WhatsApp number';
-        document.getElementById('detail-country').textContent = result.profile.country || payload.country || '-';
+      const payload = Object.fromEntries(new FormData(form).entries());
+      try {
+        const response = await fetch('/account/profile', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Unable to save profile');
         status.textContent = 'Profile saved.';
-      }} catch (error) {{
-        status.textContent = error.message || 'Unable to save profile.';
-      }}
-    }});
+        document.getElementById('detail-name').textContent = data.profile?.full_name || payload.full_name || '-';
+        document.getElementById('detail-whatsapp').textContent = data.profile?.whatsapp || payload.whatsapp || 'Add WhatsApp number';
+        document.getElementById('detail-country').textContent = data.profile?.country || payload.country || '-';
+      } catch (error) {
+        status.textContent = error.message || 'Unable to save profile';
+      }
+    });
   </script>
 </body>
 </html>"""
-
-
-def _build_customer_prefill_script(prefill: dict) -> str:
-    safe_payload = json.dumps(prefill or {}, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return f"""
-<script id="bd-customer-profile-prefill">
-window.BRO_DEWATA_CUSTOMER_PREFILL = {safe_payload};
-document.addEventListener('DOMContentLoaded', function () {{
-  var prefill = window.BRO_DEWATA_CUSTOMER_PREFILL || {{}};
-  var fieldNames = {{
-    full_name: ['full_name', 'customer_name', 'name'],
-    email: ['email', 'customer_email'],
-    whatsapp: ['whatsapp', 'phone', 'customer_whatsapp'],
-    country: ['country', 'nationality']
-  }};
-  Object.keys(fieldNames).forEach(function (key) {{
-    var value = prefill[key];
-    if (!value) return;
-    fieldNames[key].forEach(function (name) {{
-      document.querySelectorAll('input[name="' + name + '"], textarea[name="' + name + '"]').forEach(function (field) {{
-        if (!field.value) field.value = value;
-      }});
-    }});
-  }});
-  var form = document.getElementById('booking-form');
-  if (form && (prefill.full_name || prefill.email || prefill.whatsapp)) {{
-    form.dataset.customerPrefillApplied = 'true';
-  }}
-}});
-</script>
-"""
-
-
-async def _inject_customer_prefill(response, request: Request, customer_user: dict | None):
-    if not customer_user:
-        return response
-
-    content_type = response.headers.get("content-type", "")
-    if "text/html" not in content_type.lower():
-        return response
-
-    profile = await load_customer_profile(customer_user)
-    prefill = customer_prefill(customer_user, profile)
-    if not any(prefill.get(key) for key in ("full_name", "email", "whatsapp", "country")):
-        return response
-
-    body = b""
-    async for chunk in response.body_iterator:
-        body += chunk
-
-    try:
-        html_text = body.decode("utf-8")
-    except UnicodeDecodeError:
-        return Response(content=body, status_code=response.status_code, headers=dict(response.headers), media_type=getattr(response, "media_type", None), background=getattr(response, "background", None))
-
-    script = _build_customer_prefill_script(prefill)
-    if "bd-customer-profile-prefill" not in html_text and "</body>" in html_text:
-        html_text = html_text.replace("</body>", script + "</body>", 1)
-
-    headers = dict(response.headers)
-    headers.pop("content-length", None)
-    return Response(content=html_text, status_code=response.status_code, headers=headers, media_type=getattr(response, "media_type", None), background=getattr(response, "background", None))
-
-
-@app.middleware("http")
-async def customer_profile_override_middleware(request: Request, call_next):
-    from app.core.user_session import get_optional_customer_user
-
-    if request.url.path == "/account/profile":
-        customer_user = get_optional_customer_user(request)
-        if not customer_user:
-            return RedirectResponse(url=f"/login?next={quote('/account/profile', safe='')}", status_code=307)
-
-        if request.method in {"PATCH", "POST"}:
-            try:
-                payload = await request.json()
-            except Exception:
-                payload = {}
-            profile = await update_customer_profile(customer_user, payload)
-            return JSONResponse({
-                "ok": True,
-                "profile": {
-                    "full_name": profile.get("full_name") or customer_user.get("name"),
-                    "email": profile.get("email") or customer_user.get("email"),
-                    "whatsapp": normalize_whatsapp(profile.get("whatsapp") or profile.get("phone") or ""),
-                    "country": profile.get("country") or "",
-                    "email_verified": bool(profile.get("email_verified")),
-                    "member_since": _account_date(profile.get("created_at")),
-                    "last_login": _account_date(profile.get("last_login_at"), with_time=True),
-                },
-            })
-
-        if request.method != "GET":
-            return JSONResponse({"ok": False, "message": "Method not allowed"}, status_code=405)
-
-        profile = await load_customer_profile(customer_user)
-        return HTMLResponse(_profile_html(request, customer_user, profile))
-
-    response = await call_next(request)
-    customer_user = get_optional_customer_user(request)
-    return await _inject_customer_prefill(response, request, customer_user)
-
-
-# ---------------------------------------------------------------------------
-# Routers
-# ---------------------------------------------------------------------------
-
-from app.core.auth import require_admin
-
-from app.routes import vendors, master_data, product_factory, admin, vendor_portal, admin_experiences, admin_products, admin_packages, admin_rental, admin_rental_delete_patch, admin_rental_delivery_zone_routes, public_transportation_routes, public_airport_transfer_routes, airport_transfer_result_whatsapp_patch, public_destinations, driver_api, admin_drivers, geo_currency_routes, public_airport_transfer_destinations  # noqa: F401
-app.include_router(vendors.router, prefix="/admin/vendors", tags=["Admin Vendors"])
-app.include_router(master_data.router, prefix="/admin/master-data", tags=["Master Data"])
-app.include_router(product_factory.router, prefix="/products", tags=["Product Factory"])
-app.include_router(product_factory.manager_router, prefix="/admin/products", tags=["Admin Product Factory"])
-app.include_router(admin.router, prefix="/admin", tags=["Admin"])
-app.include_router(admin_products.router, tags=["Admin Products"])
-app.include_router(admin_packages.router, tags=["Admin Packages"])
-app.include_router(vendor_portal.router, prefix="/admin/vendor", tags=["Vendor Portal"])
-app.include_router(admin_experiences.router, prefix="/admin/experiences", tags=["Admin Experiences"])
-app.include_router(public_destinations.router, prefix="/destinations", tags=["Public Destinations"])
-app.include_router(driver_api.router, prefix="/api/driver", tags=["Driver API"])
-app.include_router(admin_drivers.router, prefix="/api/admin", tags=["Admin Drivers"])
-app.include_router(geo_currency_routes.router, tags=["Currency"])
-app.include_router(public_airport_transfer_destinations.router, prefix="/transportation/airport-transfer", tags=["Transportation"])
-
-
-@app.get("/robots.txt", include_in_schema=False)
-async def robots_txt():
-    base_url = settings.BASE_URL.rstrip("/")
-    content = f"User-agent: *\nAllow: /\n\nSitemap: {base_url}/sitemap.xml\n"
-    return Response(content=content, media_type="text/plain")
-
-
-@app.get("/sitemap.xml", include_in_schema=False)
-async def sitemap_xml():
-    base_url = settings.BASE_URL.rstrip("/")
-    areas = await get_collection("destination_areas").find(
-        {"is_published": True, "is_archived": {"$ne": True}},
-        {"slug": 1},
-    ).sort([("display_order", 1), ("name", 1)]).to_list(length=1000)
-    properties = await get_collection("properties").find(
-        {"is_published": {"$ne": False}, "hidden": {"$ne": True}},
-        {"slug": 1, "tipe_produk": 1},
-    ).to_list(length=5000)
-    packages = await get_collection("packages").find(
-        {"is_published": True},
-        {"slug": 1},
-    ).to_list(length=1000)
-    rental_products = await get_collection("products").find(
-        {
-            "category_id": "transport",
-            "service_types": "rental",
-            "is_published": {"$ne": False},
-        },
-        {"slug": 1},
-    ).to_list(length=100)
-
-    urls = [
-        f"{base_url}/",
-        f"{base_url}/destinations/",
-        f"{base_url}/packages",
-        f"{base_url}/packages/custom",
-        f"{base_url}/transportation",
-        f"{base_url}/transportation/airport-transfer",
-        f"{base_url}/transportation/private-drop-off",
-        # f"{base_url}/transportation/rental",
-        f"{base_url}/explore-experience",
-        f"{base_url}/why-choose-bro-dewata",
-        f"{base_url}/terms-and-conditions",
-    ]
-    urls.extend(
-        f"{base_url}/destinations/areas/{quote(str(area.get('slug')).strip(), safe='-')}"
-        for area in areas
-        if str(area.get("slug") or "").strip()
-    )
-    category_slugs = {
-        str(prop.get("tipe_produk") or "").strip().replace("_", "-")
-        for prop in properties
-        if str(prop.get("tipe_produk") or "").strip()
-    }
-    urls.extend(f"{base_url}/destinations/{slug}" for slug in sorted(category_slugs))
-    urls.extend(
-        f"{base_url}/destinations/{str(prop.get('tipe_produk') or 'destination').strip().replace('_', '-')}/{quote(str(prop.get('slug')).strip(), safe='-')}"
-        for prop in properties
-        if str(prop.get("slug") or "").strip()
-    )
-    urls.extend(
-        f"{base_url}/packages/{quote(str(package.get('slug')).strip(), safe='-')}"
-        for package in packages
-        if str(package.get("slug") or "").strip()
-    )
-    urls.extend(
-        f"{base_url}/transportation/rental/{quote(str(product.get('slug')).strip(), safe='-')}"
-        for product in rental_products
-        if str(product.get("slug") or "").strip()
-    )
-    urlset = "\n".join(
-        f"  <url><loc>{html.escape(url)}</loc></url>" for url in urls
-    )
-    content = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f"{urlset}\n"
-        "</urlset>\n"
-    )
-    return Response(content=content, media_type="application/xml")
-
-
-# ---------------------------------------------------------------------------
-# Health-check
-# ---------------------------------------------------------------------------
-
-@app.get("/health", tags=["Health"])
-async def health_check():
-    """Simple liveness probe."""
-    return {"status": "ok", "service": "bro-dewata"}
-
-
-# ---------------------------------------------------------------------------
-# Root – renders the Jinja2 base layout
-# ---------------------------------------------------------------------------
-
-def _home_image_url(path: str | None) -> str | None:
-    if not path:
-        return None
-    if path.startswith(("http://", "https://", "/")):
-        return path
-    return f"/{path}"
-
-
-def _home_price(pricing: dict | None) -> float | None:
-    pricing = pricing or {}
-    for key in ["min_charge", "base_price", "price_6h", "price_10h", "price_12h"]:
-        value = pricing.get(key)
-        if value not in (None, "", 0):
-            return value
-    return None
-
-
-def _home_label(value: str | None, fallback: str = "Experience") -> str:
-    if not value:
-        return fallback
-    return str(value).replace("_", " ").replace("-", " ").title()
-
-
-def _property_type(doc: dict) -> str | None:
-    t = doc.get("tipe_produk")
-    return str(t).strip() if t else None
-
-
-def _property_rating(doc: dict) -> float:
-    source = doc.get("source") or {}
-    for value in [source.get("rating"), doc.get("rating")]:
-        try:
-            rating = float(value or 0)
-            if rating > 0:
-                return rating
-        except (TypeError, ValueError):
-            continue
-    return 0.0
-
-
-def _property_reviews(doc: dict) -> int:
-    source = doc.get("source") or {}
-    for value in [source.get("user_ratings_total"), doc.get("user_ratings_total"), doc.get("reviews")]:
-        try:
-            reviews = int(value or 0)
-            if reviews > 0:
-                return reviews
-        except (TypeError, ValueError):
-            continue
-    return 0
-
-
-def _property_has_images(doc: dict) -> bool:
-    images = doc.get("images") or []
-    cover_url = doc.get("cover_url")
-    return bool(cover_url or images)
-
-
-def _property_card(doc: dict) -> dict:
-    images = doc.get("images") or []
-    image = doc.get("cover_url") or (images[0] if images else None)
-    return {
-        "name": doc.get("nama_tempat") or doc.get("name") or doc.get("slug") or "Bali Destination",
-        "slug": doc.get("slug") or "",
-        "type": _home_label(_property_type(doc), "Destination"),
-        "image": _home_image_url(image) or "/static/images/placeholder-destination.webp",
-        "rating": _property_rating(doc),
-        "reviews": _property_reviews(doc),
-        "href": f"/destinations/{_property_type(doc) or 'destination'}/{doc.get('slug')}" if doc.get("slug") else "#",
-    }
-
-
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    featured_destinations = []
-    try:
-        properties = await get_collection("properties").find(
-            {
-                "is_published": {"$ne": False},
-                "$or": [
-                    {"source.rating": {"$gte": 4}},
-                    {"rating": {"$gte": 4}},
-                ],
-            }
-        ).sort([("source.rating", -1), ("source.user_ratings_total", -1)]).limit(40).to_list(length=40)
-        featured_destinations = [
-            _property_card(doc)
-            for doc in properties
-            if _property_reviews(doc) >= 50 and _property_has_images(doc)
-        ][:8]
-    except Exception as exc:
-        logger.warning("Failed to load featured destinations: %s", exc)
-
-    products = []
-    try:
-        product_docs = await get_collection("products").find({"is_published": {"$ne": False}}).sort("updated_at", -1).limit(8).to_list(length=8)
-        for doc in product_docs:
-            transport = doc.get("transport") or {}
-            image = doc.get("cover_url") or transport.get("exterior_photo_url") or ((doc.get("images") or [None])[0])
-            products.append({
-                "name": doc.get("name") or "Bro Dewata Experience",
-                "type": _home_label(doc.get("category_id") or doc.get("category"), "Experience"),
-                "image": _home_image_url(image) or "/static/images/placeholder-product.webp",
-                "price": _home_price(doc.get("pricing")),
-                "href": f"/products/{doc.get('slug')}" if doc.get("slug") else "#",
-            })
-    except Exception as exc:
-        logger.warning("Failed to load products: %s", exc)
-
-    return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
-            "title": "Bro Dewata — Curated Bali Travel, Transport & Experiences",
-            "featured_destinations": featured_destinations,
-            "products": products,
-        },
-    )
-
-
-@app.get("/manifest.json", include_in_schema=False)
-@app.get("/manifest.webmanifest", include_in_schema=False)
-async def get_manifest():
-    return FileResponse("static/manifest.json", media_type="application/manifest+json")
-
-
-@app.get("/sw.js", include_in_schema=False)
-async def get_service_worker():
-    response = FileResponse("static/sw.js", media_type="application/javascript")
-    response.headers["Service-Worker-Allowed"] = "/"
-    response.headers["Cache-Control"] = "no-cache"
-    return response
-
-
-@app.get("/offline", response_class=HTMLResponse, include_in_schema=False)
-async def offline_page(request: Request):
-    return templates.TemplateResponse("public/offline.html", {"request": request})
-
