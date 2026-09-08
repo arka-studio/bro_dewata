@@ -1,8 +1,27 @@
 """Production entrypoint that adds traffic observability to the existing app."""
 
+from fastapi import Request
+from fastapi.responses import Response
+
 from app.main import app
 from app.core.airport_transfer_sitemap import install_airport_transfer_sitemap
 from app.core.traffic_logging import install_traffic_logging
+from app.core.config import settings
+
+
+@app.middleware("http")
+async def block_semrushbot_in_robots(request: Request, call_next):
+    if request.url.path == "/robots.txt":
+        base_url = str(settings.BASE_URL or "https://brodewata.com").rstrip("/")
+        content = (
+            "User-agent: SemrushBot\n"
+            "Disallow: /\n\n"
+            "User-agent: *\n"
+            "Allow: /\n\n"
+            f"Sitemap: {base_url}/sitemap.xml\n"
+        )
+        return Response(content=content, media_type="text/plain")
+    return await call_next(request)
 
 
 install_airport_transfer_sitemap(app)
