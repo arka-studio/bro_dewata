@@ -17,6 +17,14 @@ def test_seo_bot():
     assert classify_user_agent("Mozilla/5.0 (compatible; AhrefsBot/7.0)") == "SEO_BOT"
 
 
+def test_applebot():
+    assert classify_user_agent("Mozilla/5.0 Applebot/0.1") == "APPLEBOT"
+
+
+def test_applebot_extended_remains_ai_crawler():
+    assert classify_user_agent("Mozilla/5.0 Applebot-Extended/1.0") == "AI_CRAWLER"
+
+
 def test_generic_bot():
     assert classify_user_agent("Mozilla/5.0 compatible; ExampleBot/1.0") == "OTHER_BOT"
 
