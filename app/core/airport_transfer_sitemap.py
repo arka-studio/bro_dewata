@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.responses import Response
+from fastapi.routing import APIRoute
 
-from app.core.database import get_collection
 from app.core.config import settings
+from app.core.database import get_collection
 
 
 async def _airport_transfer_sitemap():
@@ -23,13 +24,14 @@ async def _airport_transfer_sitemap():
 
 
 def install_airport_transfer_sitemap(app: FastAPI) -> None:
-    """Extend the existing /sitemap.xml endpoint without changing its core logic."""
+    """Replace the existing sitemap route with an extended equivalent."""
     if getattr(app.state, "airport_transfer_sitemap_installed", False):
         return
 
-    for route in app.router.routes:
-        if getattr(route, "path", None) != "/sitemap.xml":
+    for index, route in enumerate(app.router.routes):
+        if getattr(route, "path", None) != "/sitemap.xml" or not isinstance(route, APIRoute):
             continue
+
         original_endpoint = route.endpoint
 
         async def sitemap_endpoint(original=original_endpoint):
@@ -48,7 +50,13 @@ def install_airport_transfer_sitemap(app: FastAPI) -> None:
             xml = xml.replace("</urlset>", f"{insert}\n</urlset>", 1)
             return Response(content=xml, media_type="application/xml")
 
-        route.endpoint = sitemap_endpoint
+        app.router.routes[index] = APIRoute(
+            path=route.path,
+            endpoint=sitemap_endpoint,
+            methods=["GET"],
+            name=route.name,
+            include_in_schema=False,
+        )
         app.state.airport_transfer_sitemap_installed = True
         return
 
