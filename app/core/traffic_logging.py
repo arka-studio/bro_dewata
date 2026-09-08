@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 import time
 
 from fastapi import Request
@@ -10,6 +11,14 @@ from fastapi import Request
 from app.core.traffic_classifier import classify_user_agent
 
 logger = logging.getLogger("traffic")
+logger.setLevel(logging.INFO)
+
+if not logger.handlers:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+
+logger.propagate = False
 
 
 def _client_ip(request: Request) -> str:
