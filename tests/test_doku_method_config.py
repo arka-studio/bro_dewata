@@ -8,6 +8,10 @@ def test_card_uses_checkout_and_other_methods_use_snap():
     }
     assert DOKU_METHOD_DEFAULTS["qris"]["integration_mode"] == "snap_qris"
     assert DOKU_METHOD_DEFAULTS["bca_va"]["integration_mode"] == "snap_va"
+    assert DOKU_METHOD_DEFAULTS["permata_va"] == {
+        "integration_mode": "snap_va",
+        "channel": "VIRTUAL_ACCOUNT_BANK_PERMATA",
+    }
 
 
 def test_new_default_methods_are_routed_to_doku():
