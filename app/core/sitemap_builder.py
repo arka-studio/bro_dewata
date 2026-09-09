@@ -23,9 +23,15 @@ SITEMAP_MIN_REVIEWS = 30
 STATIC_PATHS = [
     "/",
     "/destinations",
+    "/packages",
+    "/packages/custom",
     "/transportation",
     "/transportation/airport-transfer",
+    "/transportation/private-drop-off",
     "/explore",
+    "/explore-experience",
+    "/why-choose-bro-dewata",
+    "/terms-and-conditions",
 ]
 
 
