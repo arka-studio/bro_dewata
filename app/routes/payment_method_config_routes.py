@@ -19,20 +19,15 @@ from app.services.payment_method_config_service import (
     get_active_payment_method_groups,
     get_active_payment_method_map,
 )
+from app.services.payment_profile_service import (
+    allowed_payment_method_ids,
+    payment_profile_for_booking,
+)
 from app.services.payment_service import create_payment_for_booking
 
 router = admin_products.router
 templates = Jinja2Templates(directory="app/templates")
 templates.env.globals["BASE_URL"] = settings.BASE_URL
-
-
-def _is_indonesian_phone(phone_str: str | None) -> bool:
-    if not phone_str:
-        return True
-    clean = str(phone_str).strip().lstrip("+").strip()
-    if not clean:
-        return True
-    return clean.startswith("62") or clean.startswith("0")
 
 
 @router.get("/bookings/{booking_id}/payment-method", response_class=HTMLResponse, tags=["Payments"])
@@ -47,17 +42,16 @@ async def db_payment_method_page(request: Request, booking_id: str):
         sort=[("created_at", -1)],
     )
     groups = await get_active_payment_method_groups()
-
-    customer_phone = (
-        booking.get("customer_whatsapp")
-        or (booking.get("customer") or {}).get("whatsapp")
-        or booking.get("whatsapp")
-        or booking.get("customer_phone")
-        or (booking.get("customer") or {}).get("phone")
-        or booking.get("phone")
-    )
-    if not _is_indonesian_phone(customer_phone):
-        groups = [g for g in groups if g.get("id") == "card"]
+    payment_profile = payment_profile_for_booking(booking)
+    allowed_ids = allowed_payment_method_ids(payment_profile["profile"])
+    groups = [
+        {
+            **group,
+            "methods": [m for m in group.get("methods") or [] if m.get("id") in allowed_ids],
+        }
+        for group in groups
+    ]
+    groups = [group for group in groups if group["methods"]]
 
     return templates.TemplateResponse(
         "public/payment_method_selection.html",
@@ -72,6 +66,9 @@ async def db_payment_method_page(request: Request, booking_id: str):
             "payment_method_groups": groups,
             "payment_methods": [m for g in groups for m in g.get("methods") or []],
             "latest_payment": latest_payment,
+            "payment_profile": payment_profile["profile"],
+            "payment_profile_country": payment_profile["country"],
+            "payment_profile_whatsapp_country_code": payment_profile["whatsapp_country_code"],
             "midtrans_client_key": settings.MIDTRANS_CLIENT_KEY,
             "is_production": settings.MIDTRANS_IS_PRODUCTION,
         },
@@ -89,6 +86,12 @@ async def db_booking_snap_token(booking_id: str, request: Request):
     method = (await get_active_payment_method_map()).get(method_id)
     if not method:
         raise HTTPException(status_code=422, detail="Unsupported or disabled payment method")
+
+    booking_oid, booking = await _get_booking_or_404(booking_id)
+    payment_profile = payment_profile_for_booking(booking)
+    if method_id not in allowed_payment_method_ids(payment_profile["profile"]):
+        raise HTTPException(status_code=422, detail="Payment method is not available for this customer")
+
     if method.get("gateway") != "midtrans":
         raise HTTPException(status_code=422, detail="This payment method is not routed to Midtrans yet")
 
@@ -96,7 +99,6 @@ async def db_booking_snap_token(booking_id: str, request: Request):
     if not enabled_payments:
         raise HTTPException(status_code=422, detail="Missing Midtrans enabled_payments config")
 
-    booking_oid, booking = await _get_booking_or_404(booking_id)
     if booking.get("payment_status") == "paid":
         raise HTTPException(status_code=409, detail="This booking is already paid")
 
