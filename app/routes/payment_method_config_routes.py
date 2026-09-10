@@ -43,6 +43,23 @@ async def db_payment_method_page(request: Request, booking_id: str):
     )
     groups = await get_active_payment_method_groups()
     payment_profile = payment_profile_for_booking(booking)
+
+    # Freeze the profile the first time the customer reaches payment selection.
+    # Later edits to the customer profile cannot change this booking's payment
+    # eligibility.
+    if not booking.get("payment_profile"):
+        snapshot = {
+            "payment_profile": payment_profile["profile"],
+            "payment_profile_source": payment_profile["source"],
+            "payment_country": payment_profile["country"],
+            "whatsapp_country_code": payment_profile["whatsapp_country_code"],
+        }
+        await get_collection("bookings").update_one(
+            {"_id": booking_oid},
+            {"$set": snapshot},
+        )
+        booking.update(snapshot)
+
     allowed_ids = allowed_payment_method_ids(payment_profile["profile"])
     groups = [
         {
