@@ -9,17 +9,20 @@ from app.core.database import get_collection
 PAYMENT_METHOD_COLLECTION = "payment_methods"
 SUPPORTED_GATEWAYS = {"midtrans", "xendit", "doku"}
 
+# Customer-facing DOKU methods use JOKUL Checkout. SNAP remains available in the
+# adapter for rollback/future direct integrations, but is no longer the default
+# route for the supported checkout methods.
 DOKU_METHOD_DEFAULTS: dict[str, dict[str, str]] = {
-    "gopay": {"integration_mode": "snap_qris", "channel": "QRIS"},
-    "ovo_qris": {"integration_mode": "snap_qris", "channel": "QRIS"},
-    "dana_qris": {"integration_mode": "snap_qris", "channel": "QRIS"},
-    "shopeepay": {"integration_mode": "snap_qris", "channel": "QRIS"},
-    "qris": {"integration_mode": "snap_qris", "channel": "QRIS"},
-    "bca_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BCA"},
-    "bni_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BNI"},
-    "bri_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BRI"},
-    "mandiri_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BANK_MANDIRI"},
-    "permata_va": {"integration_mode": "snap_va", "channel": "VIRTUAL_ACCOUNT_BANK_PERMATA"},
+    "gopay": {"integration_mode": "checkout", "channel": "QRIS"},
+    "ovo_qris": {"integration_mode": "checkout", "channel": "QRIS"},
+    "dana_qris": {"integration_mode": "checkout", "channel": "QRIS"},
+    "shopeepay": {"integration_mode": "checkout", "channel": "QRIS"},
+    "qris": {"integration_mode": "checkout", "channel": "QRIS"},
+    "bca_va": {"integration_mode": "checkout", "channel": "VIRTUAL_ACCOUNT_BCA"},
+    "bni_va": {"integration_mode": "checkout", "channel": "VIRTUAL_ACCOUNT_BNI"},
+    "bri_va": {"integration_mode": "checkout", "channel": "VIRTUAL_ACCOUNT_BRI"},
+    "mandiri_va": {"integration_mode": "checkout", "channel": "VIRTUAL_ACCOUNT_BANK_MANDIRI"},
+    "permata_va": {"integration_mode": "checkout", "channel": "VIRTUAL_ACCOUNT_BANK_PERMATA"},
     "credit_card": {"integration_mode": "checkout", "channel": "CREDIT_CARD"},
 }
 
@@ -33,7 +36,7 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
             ("gopay", "GoPay via QRIS", "E-Wallet via QRIS", "Pay with GoPay by scanning QRIS.", ["gopay"], "GoPay", "gopay", "GOPAY"),
             ("ovo_qris", "OVO via QRIS", "E-Wallet via QRIS", "Use OVO by scanning QRIS.", ["other_qris"], "OVO", "ovo", "QRIS"),
             ("dana_qris", "DANA via QRIS", "E-Wallet via QRIS", "Use DANA by scanning QRIS.", ["other_qris"], "DANA", "dana", "QRIS"),
-            ("shopeepay", "ShopeePay via QRIS", "E-Wallet via QRIS", "Use ShopeePay by scanning QRIS.", ["other_qris"], "ShopeePay", "shopeepay", "QRIS"),
+            ("shopeepay", "ShopeePay via QRIS", "E-Wallet via QRIS", "Use ShopeePay by scanning QRIS.", ["shopeepay"], "ShopeePay", "shopeepay", "QRIS"),
             ("qris", "QRIS", "QR Payment", "Scan QRIS from supported apps.", ["other_qris"], "QRIS", "qris", "QRIS"),
         ],
     },
