@@ -5,6 +5,7 @@ import logging
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from app.core.database import get_collection
 from app.routes import admin_products
 from app.routes.payment_routes import (
     _find_reusable_payment,
@@ -62,12 +63,7 @@ def _existing_response(payment: dict, method_config: dict) -> dict:
 
 
 async def _authoritative_booking_amount(booking: dict) -> int:
-    """Recalculate transport pricing from the stored route and DB tier.
-
-    The browser's pricing.total_estimate is never used as the payment authority
-    for airport transfers. Existing rental/other service pricing flows remain
-    unchanged until their own pricing validators are introduced.
-    """
+    """Recalculate airport-transfer pricing from stored route + DB tier."""
     service_type = str(booking.get("service_type") or "").strip()
     if service_type != "airport_transfer":
         return _payment_amount(booking)
@@ -91,12 +87,13 @@ async def _authoritative_booking_amount(booking: dict) -> int:
         raise HTTPException(status_code=422, detail="Selected vehicle tier is missing")
 
     tiers = await AirportTransferPricingService.get_active_tiers()
+    normalized_tier_id = "standart" if tier_id.lower() == "standard" else tier_id.lower()
     tier = next(
         (
             item
             for item in tiers
-            if str(item.get("id") or item.get("id_slug") or item.get("_id") or "").strip().lower()
-            in {tier_id.lower(), "standart" if tier_id.lower() == "standard" else tier_id.lower()}
+            if ("standart" if str(item.get("id") or item.get("id_slug") or item.get("_id") or "").strip().lower() == "standard" else str(item.get("id") or item.get("id_slug") or item.get("_id") or "").strip().lower())
+            == normalized_tier_id
         ),
         None,
     )
@@ -148,18 +145,19 @@ async def _create_payload(booking_id: str, request: Request) -> dict:
     if total_amount <= 0:
         raise HTTPException(status_code=422, detail="Booking amount is not ready")
 
-    # Persist the server-authoritative amount/profile snapshot without changing
-    # any of the existing booking lifecycle fields.
-    await __import__("app.core.database", fromlist=["get_collection"]).get_collection("bookings").update_one(
+    payment_profile_snapshot = {
+        "payment_profile": payment_profile["profile"],
+        "payment_profile_source": payment_profile["source"],
+        "payment_country": payment_profile["country"],
+        "whatsapp_country_code": payment_profile["whatsapp_country_code"],
+    }
+    await get_collection("bookings").update_one(
         {"_id": booking_oid},
         {
             "$set": {
                 "pricing.final_amount": total_amount,
                 "pricing.payable_amount": total_amount,
-                "payment_profile": payment_profile["profile"],
-                "payment_profile_source": payment_profile["source"],
-                "payment_country": payment_profile["country"],
-                "whatsapp_country_code": payment_profile["whatsapp_country_code"],
+                **payment_profile_snapshot,
             }
         },
     )
@@ -168,6 +166,7 @@ async def _create_payload(booking_id: str, request: Request) -> dict:
         "final_amount": total_amount,
         "payable_amount": total_amount,
     }
+    booking.update(payment_profile_snapshot)
 
     existing = await _find_reusable_payment(booking_oid, method_id)
     if existing:
