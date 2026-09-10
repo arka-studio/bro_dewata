@@ -5,7 +5,6 @@ from typing import Any
 
 LOCAL_PROFILE = "local"
 INTERNATIONAL_PROFILE = "international"
-INDONESIA_COUNTRY_CODES = {"ID", "IDN"}
 
 
 def normalize_country(value: Any) -> str:
@@ -23,7 +22,6 @@ def normalize_whatsapp(value: Any) -> str:
     digits = re.sub(r"\D+", "", text)
     if digits.startswith("00"):
         digits = digits[2:]
-    # The booking form normally submits +62..., but accept legacy 08... values.
     if digits.startswith("0"):
         digits = "62" + digits[1:]
     return digits
@@ -33,19 +31,15 @@ def whatsapp_country_code(value: Any) -> str:
     digits = normalize_whatsapp(value)
     if not digits:
         return ""
-    # Current booking UI exposes the supported calling codes. Prefer longest match
-    # so +971/+886/etc. are not accidentally interpreted as shorter prefixes.
     known_codes = (
         "971", "886", "852", "966", "974", "972", "995", "998",
-        "974", "880", "977", "975", "976", "673", "679", "685",
+        "880", "977", "975", "976", "673", "679", "685",
         "61", "65", "62", "63", "64", "60", "66", "81", "82", "86",
         "49", "33", "31", "91", "7", "1", "39", "34", "41", "55",
     )
     for code in sorted(set(known_codes), key=len, reverse=True):
         if digits.startswith(code):
             return code
-    # For an unsupported calling code, use the leading 1-3 digits only as an
-    # international indicator. It can never become LOCAL unless it is exactly 62.
     return digits[:3]
 
 
@@ -67,6 +61,15 @@ def classify_payment_profile(country: Any, whatsapp: Any) -> dict[str, str]:
 
 
 def payment_profile_for_booking(booking: dict[str, Any]) -> dict[str, str]:
+    stored_profile = str(booking.get("payment_profile") or "").strip().lower()
+    if stored_profile in {LOCAL_PROFILE, INTERNATIONAL_PROFILE}:
+        return {
+            "profile": stored_profile,
+            "source": str(booking.get("payment_profile_source") or "country_and_whatsapp"),
+            "country": str(booking.get("payment_country") or ""),
+            "whatsapp_country_code": str(booking.get("whatsapp_country_code") or ""),
+        }
+
     customer = booking.get("customer") or {}
     country = (
         booking.get("customer_country")
