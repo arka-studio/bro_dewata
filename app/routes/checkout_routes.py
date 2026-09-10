@@ -14,8 +14,13 @@ from app.routes.payment_routes import (
     _payment_item_details,
     _serialize_payment,
 )
+from app.services.airport_transfer_pricing import AirportTransferPricingService
 from app.services.payment_flow_service import build_checkout_response, create_booking_checkout
 from app.services.payment_method_config_service import get_payment_method
+from app.services.payment_profile_service import (
+    allowed_payment_method_ids,
+    payment_profile_for_booking,
+)
 
 router = admin_products.router
 logger = logging.getLogger(__name__)
@@ -56,6 +61,63 @@ def _existing_response(payment: dict, method_config: dict) -> dict:
     )
 
 
+async def _authoritative_booking_amount(booking: dict) -> int:
+    """Recalculate transport pricing from the stored route and DB tier.
+
+    The browser's pricing.total_estimate is never used as the payment authority
+    for airport transfers. Existing rental/other service pricing flows remain
+    unchanged until their own pricing validators are introduced.
+    """
+    service_type = str(booking.get("service_type") or "").strip()
+    if service_type != "airport_transfer":
+        return _payment_amount(booking)
+
+    route = booking.get("route") or {}
+    selected_vehicle = booking.get("selected_vehicle") or {}
+    try:
+        distance_meters = int(round(float(route.get("distance_meters") or 0)))
+    except (TypeError, ValueError):
+        distance_meters = 0
+    if distance_meters <= 0:
+        raise HTTPException(status_code=422, detail="Booking route distance is not ready")
+
+    tier_id = str(
+        selected_vehicle.get("id")
+        or selected_vehicle.get("tier_id")
+        or selected_vehicle.get("tier")
+        or ""
+    ).strip()
+    if not tier_id:
+        raise HTTPException(status_code=422, detail="Selected vehicle tier is missing")
+
+    tiers = await AirportTransferPricingService.get_active_tiers()
+    tier = next(
+        (
+            item
+            for item in tiers
+            if str(item.get("id") or item.get("id_slug") or item.get("_id") or "").strip().lower()
+            in {tier_id.lower(), "standart" if tier_id.lower() == "standard" else tier_id.lower()}
+        ),
+        None,
+    )
+    if not tier:
+        raise HTTPException(status_code=422, detail="Selected vehicle tier is no longer available")
+
+    has_restaurant_stop = any(
+        isinstance(stop, dict) and str(stop.get("category") or "").strip().lower() == "restaurant"
+        for stop in (booking.get("selected_stops") or [])
+    )
+    breakdown = AirportTransferPricingService.calculate_price_breakdown(
+        tier=tier,
+        distance_meters=distance_meters,
+        has_restaurant_stop=has_restaurant_stop,
+    )
+    amount = int(round(float(breakdown.get("total") or 0)))
+    if amount <= 0:
+        raise HTTPException(status_code=422, detail="Booking amount is not ready")
+    return amount
+
+
 async def _create_payload(booking_id: str, request: Request) -> dict:
     try:
         payload = await request.json()
@@ -69,12 +131,43 @@ async def _create_payload(booking_id: str, request: Request) -> dict:
         raise HTTPException(status_code=422, detail="Unsupported or disabled payment method")
 
     booking_oid, booking = await _get_booking_or_404(booking_id)
+    payment_profile = payment_profile_for_booking(booking)
+    if method_id not in allowed_payment_method_ids(payment_profile["profile"]):
+        logger.warning(
+            "Payment intent rejected: booking=%s method=%s profile=%s reason=profile_not_allowed",
+            booking_id,
+            method_id,
+            payment_profile["profile"],
+        )
+        raise HTTPException(status_code=422, detail="Payment method is not available for this customer")
+
     if booking.get("payment_status") == "paid":
         raise HTTPException(status_code=409, detail="This booking is already paid")
 
-    total_amount = _payment_amount(booking)
+    total_amount = await _authoritative_booking_amount(booking)
     if total_amount <= 0:
         raise HTTPException(status_code=422, detail="Booking amount is not ready")
+
+    # Persist the server-authoritative amount/profile snapshot without changing
+    # any of the existing booking lifecycle fields.
+    await __import__("app.core.database", fromlist=["get_collection"]).get_collection("bookings").update_one(
+        {"_id": booking_oid},
+        {
+            "$set": {
+                "pricing.final_amount": total_amount,
+                "pricing.payable_amount": total_amount,
+                "payment_profile": payment_profile["profile"],
+                "payment_profile_source": payment_profile["source"],
+                "payment_country": payment_profile["country"],
+                "whatsapp_country_code": payment_profile["whatsapp_country_code"],
+            }
+        },
+    )
+    booking["pricing"] = {
+        **(booking.get("pricing") or {}),
+        "final_amount": total_amount,
+        "payable_amount": total_amount,
+    }
 
     existing = await _find_reusable_payment(booking_oid, method_id)
     if existing:
@@ -90,7 +183,11 @@ async def _create_payload(booking_id: str, request: Request) -> dict:
             item_details=_payment_item_details(booking, total_amount),
             booking_collection="bookings",
             payment_mode="full_payment",
-            metadata={"selected_payment_method": method_id},
+            metadata={
+                "selected_payment_method": method_id,
+                "payment_profile": payment_profile["profile"],
+                "payment_profile_source": payment_profile["source"],
+            },
             method_id=method_id,
         )
     except ValueError as exc:
