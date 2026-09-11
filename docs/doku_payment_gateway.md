@@ -93,6 +93,22 @@ https://<deployment-domain>/api/payments/doku/webhook
 
 The URL must be publicly reachable over HTTPS. The webhook verifies the access token, timestamp, partner identity, signature, amount, and duplicate-delivery fingerprint.
 
+## Checkout Expired Notification
+
+Bro Dewata treats an expired DOKU Checkout order as final. Customers do not recover or reopen an expired checkout; they must create a new booking and receive a new payment/order.
+
+Configure the DOKU Checkout **Expired URL** under **Settings → Checkout Appearance → Expired Settings**:
+
+```text
+https://<deployment-domain>/api/payments/doku/expired
+```
+
+The endpoint uses the existing DOKU Checkout (Non-SNAP) signature verification and the existing payment status service. DOKU Checkout `order.status=ORDER_EXPIRED` is mapped to the internal `expired` status even when `transaction.status` is still `PENDING`.
+
+The existing payment update flow then handles the booking update and releases booking locks for the final `expired` state. Duplicate/resend notifications are protected by the same DOKU notification fingerprint mechanism used by the existing webhook flow.
+
+**Recover Abandoned Cart must remain disabled for Bro Dewata.** `ORDER_RECOVERED` is intentionally not implemented because an expired booking must be booked again.
+
 ## Virtual Account onboarding values
 
 Each VA payment method requires values supplied by DOKU:
@@ -110,7 +126,7 @@ Configure them in **Admin → Payment Settings** for BCA, BNI, BRI, and Mandiri.
 4. Configure the SNAP Token URL.
 5. Configure QRIS Merchant ID.
 6. Configure Partner Service ID and DGPC prefix for every VA method.
-7. Register notification URLs.
+7. Register notification URLs, including the Checkout Expired URL.
 8. Test card, QRIS, and each VA end-to-end.
 9. In **Admin → Payment Settings**, click **Route All to DOKU**.
 10. Keep Midtrans and Xendit credentials available until DOKU settlement has been reconciled.
@@ -123,8 +139,9 @@ Existing payment method documents are not force-routed during application startu
 - Card success, pending, closed checkout, and failed retry.
 - QRIS success and expiry.
 - BCA, BNI, BRI, and Mandiri VA success and expiry.
-- Invalid webhook signature.
-- Duplicate webhook delivery.
+- Checkout `ORDER_EXPIRED` notification while transaction status is `PENDING`.
+- Invalid expired-notification signature.
+- Duplicate/resend expired notification.
 - Amount mismatch.
 - Unknown transaction notification.
 - Status recovery after a missed notification.
