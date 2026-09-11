@@ -49,3 +49,19 @@ def test_snap_payment_notification_without_timestamp_is_paid():
 
 def test_explicit_provider_status_still_wins():
     assert map_doku_status({"virtualAccountData": {"paymentFlagStatus": "00"}}) == "paid"
+
+
+def test_checkout_order_expired_overrides_pending_transaction_status():
+    payload = {
+        "order": {"invoice_number": "INV-123", "status": "ORDER_EXPIRED"},
+        "transaction": {"status": "PENDING"},
+    }
+    assert map_doku_status(payload, current_status="pending", integration_mode="checkout") == "expired"
+
+
+def test_checkout_order_expired_does_not_regress_paid_payment():
+    payload = {
+        "order": {"invoice_number": "INV-123", "status": "ORDER_EXPIRED"},
+        "transaction": {"status": "PENDING"},
+    }
+    assert map_doku_status(payload, current_status="paid", integration_mode="checkout") == "paid"
