@@ -197,3 +197,40 @@ async def doku_payment_webhook(request: Request):
         response["broDewata"] = {key: value for key, value in result.items() if key != "payment"}
         return JSONResponse(response)
     return JSONResponse({"ok": True, **{key: value for key, value in result.items() if key != "payment"}})
+
+
+@router.post("/api/payments/doku/expired", tags=["Payments"])
+async def doku_expired_notification(request: Request):
+    """Handle DOKU Checkout Expired Notification without changing existing webhook flow."""
+    await ensure_multi_gateway_payment_indexes()
+    raw_body = await request.body()
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid DOKU expired notification payload") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid DOKU expired notification payload")
+
+    # Expired Notification is a Checkout notification, so use the existing
+    # non-SNAP DOKU authentication/signature implementation. The signature
+    # target naturally includes this endpoint path.
+    if not request.headers.get("client-id"):
+        raise HTTPException(status_code=401, detail="Missing DOKU client ID")
+    request_id = _verify_non_snap(request, raw_body)
+
+    try:
+        result = await process_doku_webhook(
+            payload,
+            raw_body=raw_body,
+            request_id=request_id,
+            headers=safe_webhook_headers(request.headers),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return JSONResponse(
+        {
+            "ok": True,
+            **{key: value for key, value in result.items() if key != "payment"},
+        }
+    )
