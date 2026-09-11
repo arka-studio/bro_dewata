@@ -16,6 +16,7 @@ _TEXT_STATUS_MAP = {
     "FAILED": "failed",
     "DENIED": "failed",
     "EXPIRED": "expired",
+    "ORDER_EXPIRED": "expired",
     "CANCELLED": "cancelled",
     "CANCELED": "cancelled",
     "REFUNDED": "refunded",
@@ -70,6 +71,13 @@ def _payment_flag_reason(payload: dict[str, Any]) -> str:
 
 
 def provider_status(payload: dict[str, Any]) -> str:
+    # DOKU Checkout can report transaction.status=PENDING while the Checkout
+    # order itself is already ORDER_EXPIRED. Treat the explicit order lifecycle
+    # status as authoritative for expiry so the payment cannot remain pending.
+    order_status = str(_dig(payload, "order", "status") or "").strip().upper()
+    if order_status == "ORDER_EXPIRED":
+        return order_status
+
     candidates = [
         payload.get("transactionStatus"),
         payload.get("latestTransactionStatus"),
