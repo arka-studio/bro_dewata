@@ -78,15 +78,14 @@ async def homepage_seo_content_patch(request: Request):
     if not body:
         return response
     page_html = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body)
-    return HTMLResponse(
-        content=inject_homepage_seo_content(page_html),
-        status_code=response.status_code,
-        headers=dict(response.headers),
-    )
+    content = inject_homepage_seo_content(page_html)
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return HTMLResponse(content=content, status_code=response.status_code, headers=headers)
 
 
 def install_homepage_seo_content_patch(app: FastAPI) -> None:
-    """Register exactly one homepage wrapper directly on the already-built app."""
+    """Register exactly one homepage wrapper on the already-built app."""
     if getattr(app.state, "homepage_seo_content_installed", False):
         return
     app.add_api_route("/", homepage_seo_content_patch, response_class=HTMLResponse, tags=["Pages"])
