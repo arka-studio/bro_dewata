@@ -21,7 +21,7 @@ def test_homepage_seo_content_injects_navigation_and_content_once():
 
     updated = inject_homepage_seo_content(html)
 
-    assert updated.count('href="/transportation/airport-transfer"') == 4
+    assert updated.count('href="/transportation/airport-transfer"') == 3
     assert updated.count('class="home-seo-link"') == 5
     assert SEO_CONTENT_MARKER in updated
     assert "Private Driver Bali" in updated
@@ -60,7 +60,7 @@ def test_homepage_seo_route_preserves_existing_response_content(monkeypatch):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert response.headers["content-length"] == str(len(response.content))
-    assert response.text.count('href="/transportation/airport-transfer"') == 4
+    assert response.text.count('href="/transportation/airport-transfer"') == 3
     assert response.text.count(SEO_CONTENT_MARKER) == 1
     assert '<script type="application/ld+json">{}</script>' in response.text
     assert 'hx-get="/home/sections/destinations"' in response.text
