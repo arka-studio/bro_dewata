@@ -22,13 +22,14 @@ def test_homepage_seo_content_injects_navigation_and_content_once():
     updated = inject_homepage_seo_content(html)
 
     assert updated.count('href="/transportation/airport-transfer"') == 3
-    assert updated.count('class="home-seo-link"') == 5
+    assert updated.count('<strong><a href="/transportation/airport-transfer/') == 3
+    assert updated.count('<strong><a href="/packages">Bali tour packages</a></strong>') == 1
     assert SEO_CONTENT_MARKER in updated
     assert "Private Driver Bali" in updated
     assert "Bali Tour Packages" in updated
     assert updated.count(SEO_CONTENT_MARKER) == 1
-    assert 'style="color:var(--green-dark);font-weight:800;"' not in updated
-    assert 'class="home-seo-copy"' in updated
+    assert 'style="' not in updated
+    assert 'class="section-copy"' in updated
 
     assert inject_homepage_seo_content(updated) == updated
 
