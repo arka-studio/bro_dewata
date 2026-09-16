@@ -18,6 +18,7 @@ SEO_CONTENT_HTML = f"""
 <style>
   .home-seo-link {{ color: var(--green-dark); font-weight: 800; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }}
   .home-seo-link:hover {{ color: var(--green); }}
+  .home-seo-copy {{ max-width: 900px; margin: 40px auto 0; }}
 </style>
 <section id="bali-travel-services" class="section white" data-home-seo-content="{SEO_CONTENT_MARKER}">
   <div class="container">
@@ -42,7 +43,7 @@ SEO_CONTENT_HTML = f"""
       </article>
     </div>
 
-    <div style="max-width:900px;margin:40px auto 0;">
+    <div class="home-seo-copy">
       <h3 class="card-title">Private Driver Bali for Flexible Day Trips</h3>
       <p class="section-copy">For travelers who want more control over their schedule, a <strong>private driver Bali</strong> service can be a practical way to explore several places in one day. Instead of relying on a fixed group itinerary, you can arrange hotel pickup, travel between destinations, and return or drop-off around the areas included in your plan. This is especially useful for Bali day trips where the best route depends on where you are staying and which experiences you want to combine. Bro Dewata also provides private transportation for airport journeys, so your airport arrival and your sightseeing plans can be arranged as part of the same Bali trip.</p>
 
