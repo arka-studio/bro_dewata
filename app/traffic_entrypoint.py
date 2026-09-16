@@ -8,6 +8,7 @@ from app.core.airport_transfer_sitemap import install_airport_transfer_sitemap
 from app.core.traffic_logging import install_traffic_logging
 from app.core.config import settings
 from app.routes.public_home_seo_content_patch import install_homepage_seo_content_patch
+from app.routes.public_nav_airport_transfer_patch import install_public_nav_airport_transfer_patch
 
 
 @app.middleware("http")
@@ -27,4 +28,5 @@ async def block_semrushbot_in_robots(request: Request, call_next):
 
 install_airport_transfer_sitemap(app)
 install_homepage_seo_content_patch(app)
+install_public_nav_airport_transfer_patch(app)
 install_traffic_logging(app)
