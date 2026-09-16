@@ -90,4 +90,5 @@ def install_homepage_seo_content_patch(app: FastAPI) -> None:
     if getattr(app.state, "homepage_seo_content_installed", False):
         return
     app.add_api_route("/", homepage_seo_content_patch, response_class=HTMLResponse, tags=["Pages"])
+    app.router.routes.insert(0, app.router.routes.pop())
     app.state.homepage_seo_content_installed = True
