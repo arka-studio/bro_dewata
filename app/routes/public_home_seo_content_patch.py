@@ -7,12 +7,11 @@ queries are changed.
 
 from __future__ import annotations
 
-from fastapi import Request
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 
-from app.routes import admin_packages, public_home_structured_data_patch
+from app.routes import public_home_structured_data_patch
 
-router = admin_packages.router
 SEO_CONTENT_MARKER = "homepage-seo-content-v1"
 
 SEO_CONTENT_HTML = f"""
@@ -58,12 +57,12 @@ def inject_homepage_seo_content(page_html: str) -> str:
 
     updated = page_html
     anchor = '<a class="nav-link" href="/packages">Packages</a>'
-    insert = '<a class="nav-link" href="/transportation/airport-transfer">Airport Transfer</a>\n        ' + anchor
+    desktop_insert = '<a class="nav-link" href="/transportation/airport-transfer">Airport Transfer</a>\n        ' + anchor
     if anchor in updated:
-        updated = updated.replace(anchor, insert, 1)
+        updated = updated.replace(anchor, desktop_insert, 1)
     if anchor in updated:
-        insert_mobile = '<a class="nav-link" href="/transportation/airport-transfer">Airport Transfer</a>\n      ' + anchor
-        updated = updated.replace(anchor, insert_mobile, 1)
+        mobile_insert = '<a class="nav-link" href="/transportation/airport-transfer">Airport Transfer</a>\n      ' + anchor
+        updated = updated.replace(anchor, mobile_insert, 1)
 
     if "</main>" in updated:
         updated = updated.replace("</main>", SEO_CONTENT_HTML + "\n</main>", 1)
@@ -72,15 +71,23 @@ def inject_homepage_seo_content(page_html: str) -> str:
     return updated
 
 
-@router.get("/", response_class=HTMLResponse, tags=["Pages"])
 async def homepage_seo_content_patch(request: Request):
+    """Render the existing homepage, then apply only presentation changes."""
     response = await public_home_structured_data_patch.homepage_structured_data_patch(request)
     body = getattr(response, "body", b"")
     if not body:
         return response
     page_html = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body)
-    return HTMLResponse(content=inject_homepage_seo_content(page_html), status_code=response.status_code, headers=dict(response.headers))
+    return HTMLResponse(
+        content=inject_homepage_seo_content(page_html),
+        status_code=response.status_code,
+        headers=dict(response.headers),
+    )
 
 
-if router.routes:
-    router.routes.insert(0, router.routes.pop())
+def install_homepage_seo_content_patch(app: FastAPI) -> None:
+    """Register exactly one homepage wrapper directly on the already-built app."""
+    if getattr(app.state, "homepage_seo_content_installed", False):
+        return
+    app.add_api_route("/", homepage_seo_content_patch, response_class=HTMLResponse, tags=["Pages"])
+    app.state.homepage_seo_content_installed = True
