@@ -23,8 +23,6 @@ def inject_airport_transfer_nav(page_html: str) -> str:
     if not matches:
         return page_html
 
-    # The shared public navbar renders the same Packages link in desktop and mobile
-    # navigation. Replace both occurrences while preserving Packages' active class.
     updated = _PACKAGES_LINK_RE.sub(
         lambda match: f'{_AIRPORT_LINK}\n{match.group(0)}',
         page_html,
@@ -48,7 +46,13 @@ async def public_nav_airport_transfer_patch(request: Request, call_next):
     if "text/html" not in content_type.lower():
         return response
 
-    body = getattr(response, "body", b"")
+    body = getattr(response, "body", None)
+    if body is None:
+        chunks = []
+        async for chunk in response.body_iterator:
+            chunks.append(chunk)
+        body = b"".join(chunks)
+
     if not body:
         return response
 
