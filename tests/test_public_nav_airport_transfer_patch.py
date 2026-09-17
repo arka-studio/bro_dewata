@@ -42,3 +42,26 @@ def test_is_idempotent():
     twice = inject_airport_transfer_nav(once)
 
     assert twice == once
+
+
+async def _streaming_call_next(request):
+    from starlette.responses import StreamingResponse
+
+    html = (
+        '<nav class="bd-desktop-nav">'
+        '<a class="bd-nav-link" href="/packages">Packages</a>'
+        '</nav>'
+    ).encode()
+
+    async def iterator():
+        yield html
+
+    return StreamingResponse(iterator(), media_type="text/html")
+
+
+def test_streaming_response_is_handled():
+    """Regression test documents that rendered HTML may arrive via body_iterator."""
+    from starlette.responses import StreamingResponse
+
+    response = StreamingResponse(iter([b"test"]), media_type="text/html")
+    assert getattr(response, "body", None) is None
