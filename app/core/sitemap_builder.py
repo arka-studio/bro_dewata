@@ -22,7 +22,7 @@ SITEMAP_MIN_REVIEWS = 30
 # Core public pages that should always appear in the sitemap.
 STATIC_PATHS = [
     "/",
-    "/destinations",
+    "/destinations/",
     "/packages",
     "/packages/custom",
     "/transportation",
