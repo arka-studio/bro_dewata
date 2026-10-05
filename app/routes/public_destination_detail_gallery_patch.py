@@ -343,6 +343,7 @@ def _head_markup(
 ) -> str:
     tags = [
         f'<link rel="canonical" href="{escape(canonical_url, quote=True)}">',
+        '<meta name="robots" content="index,follow">',
         '<meta property="og:type" content="website">',
         f'<meta property="og:title" content="{escape(title, quote=True)}">',
         f'<meta property="og:description" content="{escape(description, quote=True)}">',
