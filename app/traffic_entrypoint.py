@@ -18,18 +18,31 @@ async def block_semrushbot_in_robots(request: Request, call_next):
         content = (
             "User-agent: SemrushBot\n"
             "Disallow: /\n\n"
-            "User-agent: *\\n"
-            "Allow: /\\n"
-            "Disallow: /login\\n"
-            "Disallow: /register\\n"
-            "Disallow: /forgot-password\\n"
-            "Disallow: /logout\\n"
-            "Disallow: /account/\\n"
-            "Disallow: /admin/\\n"
-            "Disallow: /api/\\n"
-            "Disallow: /auth/\\n"
-            "Disallow: /null\\n\\n"
-            f"Sitemap: {base_url}/sitemap.xml\\n"
+            "User-agent: *
+"
+            "Allow: /
+"
+            "Disallow: /login
+"
+            "Disallow: /register
+"
+            "Disallow: /forgot-password
+"
+            "Disallow: /logout
+"
+            "Disallow: /account/
+"
+            "Disallow: /admin/
+"
+            "Disallow: /api/
+"
+            "Disallow: /auth/
+"
+            "Disallow: /null
+
+"
+            f"Sitemap: {base_url}/sitemap.xml
+"
         )
         return Response(content=content, media_type="text/plain")
     return await call_next(request)
