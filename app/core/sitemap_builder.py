@@ -113,7 +113,7 @@ async def build_sitemap_xml() -> str:
         else:
             path = path_or_url if path_or_url.startswith("/") else f"/{path_or_url}"
             loc = f"{base_url}{path}" if path != "/" else f"{base_url}/"
-            if path != "/" and loc.endswith("/"):
+            if path != "/" and loc.endswith("/") and not path.endswith("/"):
                 loc = loc.rstrip("/")
         if loc in seen:
             return
